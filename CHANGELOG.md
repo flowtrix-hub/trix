@@ -105,11 +105,11 @@ Upgrading list at the end says what, and `/trix-upgrade` does it.
   page its `lang`.
 
 - The style guide is on the docs site. A new page,
-  [Style guide](https://trix.flowtrix.workers.dev/docs/system/style-guide),
+  [Style guide](https://trix.b2bfolio.workers.dev/docs/system/style-guide),
   says why it cannot drift and how a migration proves it, with Typography,
   Colors and Spacing rendered live by the framework's own components; the
   whole page is at
-  [/style-guide](https://trix.flowtrix.workers.dev/style-guide), indexable
+  [/style-guide](https://trix.b2bfolio.workers.dev/style-guide), indexable
   there, and linked from the header and the homepage. Installation's "style
   guide" link pointed at the Figma guide; it now points at the new page.
 - `/style-guide`'s sections are components in `src/components/content/`:
@@ -293,7 +293,7 @@ Upgrading list at the end says what, and `/trix-upgrade` does it.
   images with no alt text — to fill in before launch. The comparison
   (`scripts/cms/compare.ts`) works for any CMS with a reader.
 - A new docs page,
-  [Headless CMS](https://trix.flowtrix.workers.dev/docs/guides/headless-cms):
+  [Headless CMS](https://trix.b2bfolio.workers.dev/docs/guides/headless-cms):
   files, Webflow-headless or a new CMS; the Sanity move step by step; what
   each check proves; other CMSs and EmDash.
 - `/trix-cms` moves a site into a new headless CMS — Sanity, EmDash,
@@ -345,7 +345,7 @@ allowed in `package.json` → `trix.allow` with the reason.
 - The home, Style Guide and Components pages no longer pin the dark theme, so
   the switch changes them. A page given a `theme` through the layout keeps it
   whatever the switch says — the layout's `theme` prop now says so.
-- The docs have a [Variants](https://trix.flowtrix.workers.dev/docs/system/variants)
+- The docs have a [Variants](https://trix.b2bfolio.workers.dev/docs/system/variants)
   page: what a variant is, picking one, props that belong to one, adding one,
   and every component's variants in a table read from the source.
 - Behaviour is Trix's own code, never a library. `TRIX.md` → Behaviour: our
@@ -356,7 +356,7 @@ allowed in `package.json` → `trix.allow` with the reason.
   site, or a Finsweet `fs-` attribute; `npm run test:conventions` proves it.
   `/trix-migrate` rebuilds Swiper, GSAP, Lenis, jQuery and Finsweet Attributes
   instead of installing them, with a map for each, and the docs have an
-  [Our own code](https://trix.flowtrix.workers.dev/docs/system/own-code) page.
+  [Our own code](https://trix.b2bfolio.workers.dev/docs/system/own-code) page.
 - `Filter`, `FilterField` and `FilterItem` (`interactive/`): filter, search,
   sort and page any list — a content collection or items written by hand —
   with no library. Checkbox, radio, select, search, number and date range
@@ -366,7 +366,7 @@ allowed in `package.json` → `trix.allow` with the reason.
   or hidden; a live count, a tag per choice, clear one or all, an empty state;
   load more, infinite or numbered pages; the choice in the URL.
   `/trix-migrate` rebuilds a source site's list filtering with it. The docs
-  have a [Filter](https://trix.flowtrix.workers.dev/docs/components/filter)
+  have a [Filter](https://trix.b2bfolio.workers.dev/docs/components/filter)
   page.
 - `Choice` takes content after its label, like a count.
 - `/trix-consent` asks first whether the site needs cookie consent at all, and
@@ -930,7 +930,7 @@ SEO phase, fonts from any source and the design-change skill.
   light and dark mode; a sidebar that is a drawer on phones.
 - `npm run docs:dev`, `docs:build`, `docs:preview`, `docs:deploy`. The
   repository's `wrangler.jsonc` now deploys the website — the `trix` Worker,
-  [trix.flowtrix.workers.dev](https://trix.flowtrix.workers.dev) — and
+  [trix.b2bfolio.workers.dev](https://trix.b2bfolio.workers.dev) — and
   Cloudflare builds it on every push (`npm run docs:build`, then
   `npx wrangler deploy`). Projects get their own config from the installer.
   CI type-checks, builds and audits it.
