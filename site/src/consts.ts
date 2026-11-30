@@ -7,7 +7,7 @@ export const SITE_NAME = "Trix";
 export const SITE_DESCRIPTION =
   "A design-ready Astro framework: accessible components, a 12-column grid, tokens shared with Figma, and agent skills that move sites in.";
 /** The docs' address — change it here when a custom domain is added. */
-export const SITE_URL = "https://trix.flowtrix.workers.dev";
+export const SITE_URL = "https://trix.b2bfolio.workers.dev";
 export const SITE_LOCALE = "en-US";
 export const SITE_SOCIALS: string[] = ["https://github.com/flowtrix-hub/trix"];
 export const NOINDEX_ROUTES: string[] = ["/404"];

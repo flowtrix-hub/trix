@@ -44,7 +44,7 @@ and agent skills for Claude Code and Codex.
 
 ## Documentation
 
-[trix.flowtrix.workers.dev](https://trix.flowtrix.workers.dev) · source on
+[trix.b2bfolio.workers.dev](https://trix.b2bfolio.workers.dev) · source on
 [GitHub](https://github.com/flowtrix-hub/trix)
 
 ## License

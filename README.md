@@ -35,7 +35,7 @@ value by value against the original.
 
 ## Documentation
 
-**[trix.flowtrix.workers.dev](https://trix.flowtrix.workers.dev)** — every
+**[trix.b2bfolio.workers.dev](https://trix.b2bfolio.workers.dev)** — every
 component live with its props, the system, the guides, and search. Its source
 is [`site/`](site/), built with Trix itself:
 
