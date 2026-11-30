@@ -901,6 +901,20 @@ const stepped = paging === "more" || paging === "infinite";
       transition: background-color var(--hover-duration) var(--hover-ease);
     }
 
+    /*
+      base.css pulls a list item's opening text style up to meet its marker.
+      Tags and page numbers have no marker, so they keep their place, and a
+      page number keeps the empty row above its text that centres it.
+    */
+    .filter_tag,
+    .filter_page {
+      margin-top: 0;
+    }
+
+    .filter_page::before {
+      content: "";
+    }
+
     .filter_tag::after {
       content: "×";
       font-size: 1.25em;
