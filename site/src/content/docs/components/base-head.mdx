@@ -31,9 +31,9 @@ component: utility/BaseHead
 | text scaling                     | always: the OS text size scales the page                           |
 | the cascade layer order          | always first                                                       |
 
-Its props are the page's: `title`, `description`, `image`, `type`, `noindex`,
-`schema`, `theme`, `lang` and `alternates`, which `BaseLayout` passes
-through. A page in another language names itself and its others:
+Apart from `render`, its props are the page's: `title`, `description`,
+`image`, `type`, `noindex`, `schema`, `theme`, `lang` and `alternates`, which
+`BaseLayout` passes through. A page in another language names itself and its others:
 
 ```astro
 <BaseLayout title="À propos" lang="fr-FR" alternates={{ "en-US": "/about" }} />

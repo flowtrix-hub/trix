@@ -20,6 +20,8 @@ import {
 import { pagePath, isNoindexRoute } from "@/utils/seo.ts";
 
 interface Props extends SeoProps {
+  /** Set `false` to output nothing. */
+  render?: boolean;
   /**
    * The theme the layout pins on <html>, if any. It decides which color
    * scheme the browser is told the page uses.
@@ -28,6 +30,7 @@ interface Props extends SeoProps {
 }
 
 const {
+  render = true,
   title,
   description = SITE_DESCRIPTION,
   image = "/og-image.jpg",
@@ -129,51 +132,53 @@ const colorModeScript = `(() => {
 })();`;
 ---
 
-<meta charset="utf-8" />
-<style is:inline set:html={layerOrder}></style>
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="text-scale" content="scale" />
-<meta name="color-scheme" content={scheme} />
-{COLOR_MODE === "auto" && <script is:inline set:html={colorModeScript} />}
-{families.map((cssVariable) => <Font cssVariable={cssVariable} />)}
 {
-  preloadHref && (
-    <link
-      rel="preload"
-      href={preloadHref}
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
+  render && (
+    <>
+      <meta charset="utf-8" />
+      <style is:inline set:html={layerOrder} />
+      <meta name="viewport" content="width=device-width, initial-scale=1" />
+      <meta name="text-scale" content="scale" />
+      <meta name="color-scheme" content={scheme} />
+      {COLOR_MODE === "auto" && <script is:inline set:html={colorModeScript} />}
+      {families.map((cssVariable) => (
+        <Font cssVariable={cssVariable} />
+      ))}
+      {preloadHref && (
+        <link
+          rel="preload"
+          href={preloadHref}
+          as="font"
+          type="font/woff2"
+          crossorigin
+        />
+      )}
+      <title>{fullTitle}</title>
+      <meta name="description" content={description} />
+      <link rel="canonical" href={canonicalUrl} />
+      {Object.entries(languages).map(([tag, href]) => (
+        <link rel="alternate" hreflang={tag} href={onSite(href)} />
+      ))}
+      {hidden && <meta name="robots" content="noindex, nofollow" />}
+      <meta property="og:type" content={type} />
+      <meta property="og:locale" content={ogLocale} />
+      {ogAlternates.map((tag) => (
+        <meta property="og:locale:alternate" content={tag} />
+      ))}
+      <meta property="og:site_name" content={SITE_NAME} />
+      <meta property="og:title" content={fullTitle} />
+      <meta property="og:description" content={description} />
+      <meta property="og:url" content={canonicalUrl} />
+      <meta property="og:image" content={shareImage} />
+      <meta name="twitter:card" content="summary_large_image" />
+      <meta name="twitter:title" content={fullTitle} />
+      <meta name="twitter:description" content={description} />
+      <meta name="twitter:image" content={shareImage} />
+      <link rel="icon" href="/favicon.ico" sizes="32x32" />
+      <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+      <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+      <meta name="generator" content={Astro.generator} />
+      {schema && <JsonLd data={schema} />}
+    </>
   )
 }
-<title>{fullTitle}</title>
-<meta name="description" content={description} />
-<link rel="canonical" href={canonicalUrl} />
-{
-  Object.entries(languages).map(([tag, href]) => (
-    <link rel="alternate" hreflang={tag} href={onSite(href)} />
-  ))
-}
-{hidden && <meta name="robots" content="noindex, nofollow" />}
-<meta property="og:type" content={type} />
-<meta property="og:locale" content={ogLocale} />
-{
-  ogAlternates.map((tag) => (
-    <meta property="og:locale:alternate" content={tag} />
-  ))
-}
-<meta property="og:site_name" content={SITE_NAME} />
-<meta property="og:title" content={fullTitle} />
-<meta property="og:description" content={description} />
-<meta property="og:url" content={canonicalUrl} />
-<meta property="og:image" content={shareImage} />
-<meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content={fullTitle} />
-<meta name="twitter:description" content={description} />
-<meta name="twitter:image" content={shareImage} />
-<link rel="icon" href="/favicon.ico" sizes="32x32" />
-<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-<meta name="generator" content={Astro.generator} />
-{schema && <JsonLd data={schema} />}
