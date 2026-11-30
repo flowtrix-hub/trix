@@ -7,7 +7,7 @@ interface Props {
   /** What a click copies — `var(--brand-500)`. */
   text: string;
   /** What the button shows — `50` in a ramp. Defaults to `text`; a screen
-      reader always hears `text`. */
+      reader hears `label`, then `text`. */
   label?: string;
 }
 
@@ -21,7 +21,7 @@ const { render = true, text, label = text } = Astro.props;
         type="button"
         class="style-guide-copy_button"
         data-copy={text}
-        aria-label={label === text ? undefined : `Copy ${text}`}
+        aria-label={label === text ? undefined : `Copy ${label}, ${text}`}
       >
         <span class="sr-only">Copy </span>
         <span class="style-guide-copy_label">

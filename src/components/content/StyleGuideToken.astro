@@ -168,10 +168,10 @@ const label = variant === "step" ? token.split("-").at(-1) : `--${token}`;
         padding: var(--space-3);
         background-color: var(--_token);
         color: var(--_ink);
+        /* Full ink: `ink()` only promises 4.5:1 at full strength. */
         .style-guide-token_value,
         .style-guide-token_note {
           color: inherit;
-          opacity: 0.75;
         }
       }
     }
