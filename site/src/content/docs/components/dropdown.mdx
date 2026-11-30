@@ -1,0 +1,59 @@
+---
+title: Dropdown
+description: A button that opens a small panel — a menu, a filter, a language list.
+order: 53
+component: interactive/Dropdown
+---
+
+```astro live
+<Dropdown label="Resources">
+  <Paragraph><a href="/docs">Documentation</a></Paragraph>
+  <Paragraph><a href="/docs/guides/agent-skills">Agent skills</a></Paragraph>
+</Dropdown>
+```
+
+A button and a native popover, so it opens without JavaScript. Escape or a
+click outside closes it, Escape returns focus to the button, and tabbing past
+its last link closes it too. Its links stay in the Tab order: it is
+navigation, not a menu, so there are no arrow keys. The panel opens under the
+button and flips above it, or to its other side, when there is no room on
+the screen.
+
+## In a nav
+
+`variant="menu"` belongs to a dropdown placed inside `Nav`. Under the `medium`
+breakpoint its panel unfolds within the phone menu and shifts the links beneath
+it lower: there it simply shows and hides, since a popover would hover above
+the menu. At `medium` and wider it floats as the default does, opening toward
+the middle of the page.
+
+```astro
+<li>
+  <Dropdown variant="menu" label="Design system">
+    <ul class="nav_sub">
+      <NavLink href="/style-guide">Style Guide</NavLink>
+      <NavLink href="/components">Components</NavLink>
+    </ul>
+  </Dropdown>
+</li>
+```
+
+`variant="mega"` behaves the same inside the phone menu. At `medium` and wider
+it drops from the lower edge of the nav and stretches across all of it, its
+content spanning the page's width — space for several columns of links:
+
+```astro
+<li>
+  <Dropdown variant="mega" label="Products">
+    <Row>
+      <Col span={4}>…</Col>
+      <Col span={4}>…</Col>
+      <Col span={4}>…</Col>
+    </Row>
+  </Dropdown>
+</li>
+```
+
+## Props
+
+<Props of="interactive/Dropdown" />

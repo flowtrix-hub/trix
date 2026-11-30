@@ -1,0 +1,366 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { slug } from "@/utils/slug.ts";
+import { uid } from "@/utils/unique-id.ts";
+import Icon from "@/components/media/Icon.astro";
+import arrow from "@/assets/icons/arrow.svg";
+
+type SelectOption = string | { value: string; label: string };
+
+type SelectShared = {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** Label text. Defaults to the variant's display name. */
+  label?: string;
+  /** Value of the option chosen at first. */
+  value?: string;
+  /** Form-data key for this field. Defaults to a slug of the label. */
+  name?: string;
+  /** Text the closed select shows until an option is picked. Defaults to the variant's prompt, such as `MM` or `Select one…`. */
+  placeholder?: string;
+  /** Message shown under the field once the visitor leaves it without a valid choice. */
+  error?: string;
+  /** Blocks sending until it has an answer, and puts an asterisk after the label. */
+  required?: boolean;
+  /** Hides the label from view; screen readers still read it. */
+  labelHidden?: boolean;
+};
+
+type Props = HTMLAttributes<"select"> &
+  SelectShared &
+  (
+    | {
+        /** Where the options come from. */
+        variant?: "list";
+        /** Entries to list. A string is both the value and the label. */
+        options: SelectOption[];
+        from?: never;
+        to?: never;
+      }
+    | {
+        variant: "month" | "day" | "state";
+        options?: never;
+        from?: never;
+        to?: never;
+      }
+    | {
+        variant: "year";
+        options?: never;
+        /** First year listed. Defaults to a century before `to`. @int */
+        from?: number;
+        /** Last year listed. Defaults to the year the site is built. @int */
+        to?: number;
+      }
+  );
+
+type AllProps = HTMLAttributes<"select"> &
+  SelectShared & {
+    variant?: "list" | "month" | "day" | "year" | "state";
+    options?: SelectOption[];
+    from?: number;
+    to?: number;
+  };
+
+const {
+  render = true,
+  label,
+  value,
+  variant = "list",
+  options,
+  from,
+  to,
+  name,
+  placeholder,
+  error,
+  required = false,
+  labelHidden = false,
+  id = uid("field"),
+  class: className,
+  ...rest
+} = Astro.props as AllProps;
+
+// The 50 states by postal code; DC and the territories are left out.
+const states = {
+  AL: "Alabama",
+  AK: "Alaska",
+  AZ: "Arizona",
+  AR: "Arkansas",
+  CA: "California",
+  CO: "Colorado",
+  CT: "Connecticut",
+  DE: "Delaware",
+  FL: "Florida",
+  GA: "Georgia",
+  HI: "Hawaii",
+  ID: "Idaho",
+  IL: "Illinois",
+  IN: "Indiana",
+  IA: "Iowa",
+  KS: "Kansas",
+  KY: "Kentucky",
+  LA: "Louisiana",
+  ME: "Maine",
+  MD: "Maryland",
+  MA: "Massachusetts",
+  MI: "Michigan",
+  MN: "Minnesota",
+  MS: "Mississippi",
+  MO: "Missouri",
+  MT: "Montana",
+  NE: "Nebraska",
+  NV: "Nevada",
+  NH: "New Hampshire",
+  NJ: "New Jersey",
+  NM: "New Mexico",
+  NY: "New York",
+  NC: "North Carolina",
+  ND: "North Dakota",
+  OH: "Ohio",
+  OK: "Oklahoma",
+  OR: "Oregon",
+  PA: "Pennsylvania",
+  RI: "Rhode Island",
+  SC: "South Carolina",
+  SD: "South Dakota",
+  TN: "Tennessee",
+  TX: "Texas",
+  UT: "Utah",
+  VT: "Vermont",
+  VA: "Virginia",
+  WA: "Washington",
+  WV: "West Virginia",
+  WI: "Wisconsin",
+  WY: "Wyoming",
+};
+
+const twoDigit = (count: number) =>
+  Array.from({ length: count }, (_, i) => String(i + 1).padStart(2, "0"));
+const lastYear = to ?? new Date().getFullYear();
+const firstYear = from ?? lastYear - 100;
+const years = Array.from(
+  { length: Math.max(0, lastYear - firstYear + 1) },
+  (_, i) => String(lastYear - i),
+);
+
+// Per variant: its name, the prompt, and what it lists.
+const sources: Record<string, [string, string, SelectOption[]]> = {
+  list: ["Select", "Select one…", options ?? []],
+  month: ["Month", "MM", twoDigit(12)],
+  day: ["Day", "DD", twoDigit(31)],
+  year: ["Year", "YYYY", years],
+  state: [
+    "State",
+    "Select one…",
+    Object.entries(states).map(([code, state]) => ({
+      value: code,
+      label: state,
+    })),
+  ],
+};
+
+const [display, prompt, listed] = sources[variant];
+const choices = listed.map((option) =>
+  typeof option === "string" ? { value: option, label: option } : option,
+);
+const caption = label ?? display;
+const errorId = error ? `${id}-error` : undefined;
+---
+
+{
+  render && choices.length > 0 && (
+    <div class:list={["field form-select", className]}>
+      <label
+        for={id}
+        class:list={[
+          "field-label",
+          "text-style-main",
+          { "sr-only": labelHidden },
+        ]}
+      >
+        <span>{caption}</span>
+        {required && (
+          <span aria-hidden="true" class="field-star">
+            *
+          </span>
+        )}
+      </label>
+      <span class="form-select_control">
+        <select
+          id={id}
+          name={name ?? slug(caption)}
+          required={required}
+          data-error={errorId}
+          class="field-control form-select_field text-style-main"
+          {...rest}
+        >
+          <option hidden disabled selected={value === undefined} value="">
+            {placeholder ?? prompt}
+          </option>
+          {choices.map((choice) => (
+            <option selected={choice.value === value} value={choice.value}>
+              {choice.label}
+            </option>
+          ))}
+        </select>
+        <Icon src={arrow} variant="small" class="form-select_mark" />
+      </span>
+      {error && (
+        <p id={errorId} class="field-error text-style-small">
+          <Icon name="warning-circle" variant="small" aria-label="Error" />
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
+
+<style is:global>
+  @layer components {
+    .form-select_control {
+      position: relative;
+      display: block;
+    }
+
+    .form-select_field {
+      appearance: none;
+      padding-inline-end: 3em;
+    }
+
+    /* .field-control's inherited colour outranks base's prompt colour. */
+    .form-select_field:has(option[value=""]:checked) {
+      color: var(--text-2);
+    }
+
+    .form-select_mark {
+      position: absolute;
+      inset-inline-end: 1em;
+      top: 50%;
+      translate: 0 -50%;
+      rotate: 90deg;
+      pointer-events: none;
+      color: var(--text-2);
+    }
+
+    /* Customisable select: the picker drops from the field and joins it. */
+    @supports (appearance: base-select) {
+      .form-select_field,
+      .form-select_field::picker(select) {
+        appearance: base-select;
+      }
+
+      .form-select_field {
+        display: flex;
+        align-items: center;
+      }
+
+      .form-select_field::picker-icon {
+        display: none;
+      }
+
+      /* The text style's trim boxes would render inside a base select. */
+      .form-select_field::before,
+      .form-select_field::after {
+        content: none;
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        .form-select_mark {
+          transition: rotate var(--open-duration) var(--open-ease);
+        }
+      }
+
+      .form-select_field:open ~ .form-select_mark {
+        rotate: -90deg;
+      }
+
+      .form-select_field:open {
+        background-color: var(--background-3);
+        border-end-start-radius: 0;
+        border-end-end-radius: 0;
+      }
+
+      .form-select_field::picker(select) {
+        margin-block: 0;
+        padding: var(--space-1);
+        max-height: min(18rem, calc(100dvh - 6rem));
+        position-try-order: normal;
+        overscroll-behavior: contain;
+        background-color: var(--background-3);
+        border: var(--border-width) solid
+          color-mix(in lab, var(--text) 50%, transparent);
+        border-block-start: 0;
+        border-radius: var(--radius-small);
+        border-start-start-radius: 0;
+        border-start-end-radius: 0;
+        opacity: 0;
+        transition-property: opacity, overlay, display;
+        transition-duration: var(--open-duration);
+        transition-timing-function: var(--open-ease);
+        transition-behavior: allow-discrete;
+      }
+
+      .form-select_field:open::picker(select) {
+        opacity: 1;
+      }
+
+      @starting-style {
+        .form-select_field:open::picker(select) {
+          opacity: 0;
+        }
+      }
+
+      /* The picker also grows into place, for those who allow motion. */
+      @media (prefers-reduced-motion: no-preference) {
+        .form-select_field::picker(select) {
+          scale: 0.98;
+          transition-property: opacity, scale, overlay, display;
+        }
+
+        .form-select_field:open::picker(select) {
+          scale: 1;
+        }
+
+        @starting-style {
+          .form-select_field:open::picker(select) {
+            scale: 0.98;
+          }
+        }
+      }
+
+      .form-select_field option {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        padding: var(--space-1) var(--space-2);
+        font-size: var(--text-small);
+        line-height: var(--line-height-large);
+        color: var(--text);
+        background-color: transparent;
+        border-radius: var(--radius-small);
+        cursor: pointer;
+        transition: background-color var(--hover-duration) var(--hover-ease);
+      }
+
+      .form-select_field option:hover,
+      .form-select_field option:focus {
+        background-color: var(--background-2);
+        outline: 0;
+      }
+
+      .form-select_field option:focus-visible {
+        outline: var(--focus-width) solid var(--text);
+        outline-offset: var(--focus-offset-inner);
+      }
+
+      .form-select_field option[hidden] {
+        display: none;
+      }
+
+      .form-select_field option::checkmark {
+        order: 1;
+        margin-inline-start: auto;
+        color: var(--text-2);
+      }
+    }
+  }
+</style>

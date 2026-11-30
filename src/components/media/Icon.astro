@@ -1,0 +1,132 @@
+---
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import type { HTMLAttributes, SvgComponent } from "astro/types";
+
+interface IconFields extends HTMLAttributes<"svg"> {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** The icon's size, measured against the text around it. */
+  variant?: "small" | "medium" | "large" | "full-width";
+}
+
+type Props = IconFields &
+  (
+    | {
+        /** An imported SVG file: one of the site's icons, or its logo. Without it and without `name`, the component writes nothing. */
+        src?: SvgComponent;
+        name?: never;
+        weight?: never;
+      }
+    | {
+        src?: never;
+        /** A Phosphor icon, by the name phosphoricons.com gives it (`arrow-right`). Its markup goes into the page at build. */
+        name: string;
+        /** Which of Phosphor's weights to draw it in. */
+        weight?: "thin" | "light" | "regular" | "bold" | "fill" | "duotone";
+      }
+  );
+
+type AllProps = IconFields & {
+  src?: SvgComponent;
+  name?: string;
+  weight?: "thin" | "light" | "regular" | "bold" | "fill" | "duotone";
+};
+
+const {
+  render = true,
+  src: Own,
+  name,
+  weight = "regular",
+  variant = "medium",
+  class: utilities,
+  ...passed
+} = Astro.props as AllProps;
+
+const iconClass = utilities
+  ? `icon ${variant} ${utilities}`
+  : `icon ${variant}`;
+// `??` keeps an empty aria-label rather than falling back to aria-labelledby;
+// an empty name leaves the icon hidden, as no name does.
+const label = passed["aria-label"] ?? passed["aria-labelledby"];
+const ariaHidden = label ? undefined : "true";
+// A labelled icon is a picture with a name; an unlabelled one is hidden.
+const role = label ? "img" : undefined;
+
+if (!Own && !name && render && import.meta.env.DEV)
+  console.warn("[trix] <Icon>: no `src` and no `name`, so nothing is output.");
+
+function phosphor(icon: string) {
+  const file = weight === "regular" ? icon : `${icon}-${weight}`;
+  let source: string;
+  try {
+    source = readFileSync(
+      createRequire(import.meta.url).resolve(
+        `@phosphor-icons/core/assets/${weight}/${file}.svg`,
+      ),
+      "utf8",
+    );
+  } catch (cause) {
+    throw new Error(
+      `[trix] <Icon name="${icon}" weight="${weight}">: Phosphor has no such icon. Every name is listed at https://phosphoricons.com.`,
+      { cause },
+    );
+  }
+  const tagEnd = source.indexOf(">") + 1;
+  return {
+    viewBox: /viewBox="(.*?)"/.exec(source.slice(0, tagEnd))?.[1],
+    inner: source.slice(tagEnd).replace(/<\/svg>\s*$/, ""),
+  };
+}
+
+const named = render && name ? phosphor(name) : undefined;
+---
+
+{
+  render && Own && (
+    <Own aria-hidden={ariaHidden} role={role} class={iconClass} {...passed} />
+  )
+}
+{
+  named && (
+    <svg
+      {...{
+        xmlns: "http://www.w3.org/2000/svg",
+        viewBox: named.viewBox,
+        fill: "currentColor",
+        class: iconClass,
+        "aria-hidden": ariaHidden,
+        role,
+        ...passed,
+      }}
+      set:html={named.inner}
+    />
+  )
+}
+
+<style is:global>
+  @layer components {
+    .icon {
+      --_size: 1.5em;
+      flex: none;
+      display: block;
+      width: var(--_size);
+      height: auto;
+      aspect-ratio: 1 / 1;
+      max-width: 100%;
+    }
+
+    .icon.small {
+      --_size: 1em;
+    }
+
+    .icon.large {
+      --_size: 2em;
+    }
+
+    .icon.full-width {
+      width: 100%;
+      aspect-ratio: unset;
+    }
+  }
+</style>

@@ -1,0 +1,24 @@
+---
+title: ButtonWrapper
+description: Lines up buttons, links or tags with gaps between them, wrapping onto more lines and following the alignment around it.
+order: 14
+component: wrapper/ButtonWrapper
+---
+
+```astro live stage="stack"
+<ButtonWrapper marginTop="0">
+  <Button>Primary</Button>
+  <Button emphasis="secondary">Secondary</Button>
+  <Button variant="link" element="link" href="/docs">Link</Button>
+</ButtonWrapper>
+```
+
+It holds buttons, links or tags in a row, and the row breaks onto further lines
+once it runs out of room. Its alignment comes from the `ContentWrapper` or
+`Section` it sits in. The space above the row belongs to the row and is set by
+`marginTop`: `default`, `0`, any space step, or `auto`. Below a paragraph it
+needs no spacing class of its own.
+
+## Props
+
+<Props of="wrapper/ButtonWrapper" />

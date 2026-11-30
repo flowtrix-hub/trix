@@ -1,0 +1,457 @@
+---
+import Button from "@/components/Button.astro";
+import Input from "@/components/form/Input.astro";
+import Range from "@/components/form/Range.astro";
+import Paragraph from "@/components/typography/Paragraph.astro";
+import RichText from "@/components/typography/RichText.astro";
+import StyleGuideCopy from "@/components/content/StyleGuideCopy.astro";
+import StyleGuideGroup from "@/components/content/StyleGuideGroup.astro";
+import StyleGuideItem from "@/components/content/StyleGuideItem.astro";
+import { fontName, model, sample, sizes, value } from "@/utils/style-guide.ts";
+import { fluidAt } from "@/utils/tokens.ts";
+import type { TextStyle } from "@/styles/generated/tokens.ts";
+
+interface Props {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+}
+
+const { render = true } = Astro.props;
+
+// One entry per typeface: a role that ends up on a family already listed, or
+// on none, is left out.
+const families = model.families
+  .map((role) => ({ role, name: fontName(role) }))
+  .filter(
+    ({ name }, i, all) => name && all.findIndex((f) => f.name === name) === i,
+  );
+
+const viewportMin = Number(value("viewport-min")) || 320;
+const viewportMax = Number(value("viewport-max")) || 1440;
+
+const typeStyles = model.textStyles.map((name) => {
+  const [phone, desktop] = sizes(name);
+  const transform = model.byName.has(`${name}-text-transform`)
+    ? value(`${name}-text-transform`)
+    : "";
+  const specs = [[desktop ? "Phone" : "Size", phone]];
+  if (desktop) specs.push(["Desktop", desktop]);
+  specs.push(
+    ["Weight", value(`${name}-font-weight`)],
+    ["Line height", value(`${name}-line-height`)],
+    ["Letter spacing", value(`${name}-letter-spacing`)],
+  );
+  if (transform && transform !== "none") specs.push(["Case", transform]);
+  return {
+    cls: name.replace(/^text-/, "") as TextStyle,
+    min: fluidAt(model, name, viewportMin),
+    max: fluidAt(model, name, viewportMax),
+    specs,
+    text: /^(display|h[1-6])$/.test(name)
+      ? sample.heading
+      : name === "eyebrow"
+        ? sample.short
+        : sample.long,
+  };
+});
+
+const casing = [
+  "text-transform-uppercase",
+  "text-transform-capitalize",
+  "text-wrap-balance",
+  "text-wrap-pretty",
+];
+const clamps = [1, 2, 3, 4].map((n) => `line-clamp-${n}`);
+---
+
+{
+  render && (
+    <>
+      <StyleGuideGroup
+        title="Typefaces"
+        caption="Each family the text styles draw from, with the custom property that names it."
+      >
+        <div class="style-guide-type_specimen">
+          {families.map(({ role, name }) => (
+            <div
+              class="style-guide-type_family"
+              style={`font-family: var(--${role}-family)`}
+            >
+              <span class="style-guide-type_glyphs" aria-hidden="true">
+                Aa
+              </span>
+              <div class="style-guide-type_family-info">
+                <span class="text-style-h3">{name}</span>
+                <span class="text-style-small">
+                  <StyleGuideCopy
+                    text={`var(--${role}-family)`}
+                    label={`--${role}-family`}
+                  />
+                </span>
+                <p class="style-guide-type_alphabet text-style-large">
+                  {sample.alphabet}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </StyleGuideGroup>
+
+      <StyleGuideGroup
+        title="Text styles"
+        caption="Sizes grow with the screen. Type your own words to try them, or drag the width to see any screen between the smallest and the widest."
+        variant="rows"
+      >
+        <div class="style-guide-type_tools">
+          <Input
+            label="Preview text"
+            name="style-guide-preview"
+            placeholder="Write something to see it in every style"
+            autocomplete="off"
+          />
+          <Range
+            label="Screen width"
+            name="style-guide-width"
+            min={viewportMin}
+            max={viewportMax}
+            value={viewportMax}
+            unit="px"
+          />
+          <Button size="small" emphasis="secondary" type="button">
+            Start over
+          </Button>
+        </div>
+        {typeStyles.map(({ cls, min, max, specs, text }) => (
+          <div class="style-guide-type_row" data-min={min} data-max={max}>
+            <div class="style-guide-type_meta">
+              <StyleGuideCopy text={`text-style-${cls}`} />
+              <span class="style-guide-type_now" hidden />
+              <dl class="style-guide-type_specs">
+                {specs.map(([term, detail]) => (
+                  <div>
+                    <dt>{term}</dt>
+                    <dd>{detail}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+            <Paragraph
+              tag="div"
+              variant={cls}
+              maxWidth={70}
+              class="style-guide-type_sample"
+            >
+              {text}
+            </Paragraph>
+          </div>
+        ))}
+      </StyleGuideGroup>
+
+      <StyleGuideGroup
+        title="Rich text"
+        caption="Plain HTML inside RichText takes its spacing and styles from the tokens."
+      >
+        <StyleGuideItem label="RichText" variant="card" class="width-full">
+          <RichText>
+            <h2>Heading 2</h2>
+            <p>
+              A paragraph with <strong>bold</strong>, <em>emphasis</em>, a{" "}
+              <a href="#typography">link</a> and <code>inline code</code>.
+            </p>
+            <blockquote>Block quote</blockquote>
+            <ul>
+              <li>Unordered item</li>
+              <li>Unordered item</li>
+            </ul>
+            <ol>
+              <li>Ordered item</li>
+              <li>Ordered item</li>
+            </ol>
+          </RichText>
+        </StyleGuideItem>
+      </StyleGuideGroup>
+
+      <StyleGuideGroup
+        title="Weights"
+        caption="A class for each weight the primary family is loaded in."
+        variant="cards"
+      >
+        {model.weights.map((w) => (
+          <StyleGuideItem
+            label={`weight-${w}`}
+            copy={`weight-${w}`}
+            note={value(`primary-${w}`)}
+            variant="card"
+          >
+            <span class={`style-guide-type_weight weight-${w}`}>Aa</span>
+            <Paragraph class={`weight-${w}`}>{sample.short}</Paragraph>
+          </StyleGuideItem>
+        ))}
+      </StyleGuideGroup>
+
+      <StyleGuideGroup
+        title="Line height"
+        caption="Spacing between lines, from tight headings to roomy paragraphs."
+        variant="cards"
+      >
+        {model.lineHeights.map((n) => (
+          <StyleGuideItem
+            label={`line-height-${n}`}
+            copy={`line-height-${n}`}
+            note={value(`line-height-${n}`)}
+            variant="card"
+          >
+            <Paragraph class={`line-height-${n}`}>{sample.long}</Paragraph>
+          </StyleGuideItem>
+        ))}
+      </StyleGuideGroup>
+
+      <StyleGuideGroup
+        title="Letter spacing"
+        caption="Tracking that pulls letters closer or spreads them apart."
+        variant="cards"
+      >
+        {model.letterSpacings.map((n) => (
+          <StyleGuideItem
+            label={`letter-spacing-${n}`}
+            copy={`letter-spacing-${n}`}
+            note={value(`letter-spacing-${n}`)}
+            variant="card"
+          >
+            <Paragraph class={`letter-spacing-${n}`}>{sample.short}</Paragraph>
+          </StyleGuideItem>
+        ))}
+      </StyleGuideGroup>
+
+      <StyleGuideGroup
+        title="Case and wrapping"
+        caption="Classes that change capitals, or how a line chooses where to break."
+        variant="cards"
+      >
+        {casing.map((cls) => (
+          <StyleGuideItem label={cls} copy={cls} variant="card">
+            <Paragraph class={cls}>
+              {cls.startsWith("text-transform-") ? sample.short : sample.long}
+            </Paragraph>
+          </StyleGuideItem>
+        ))}
+      </StyleGuideGroup>
+
+      <StyleGuideGroup
+        title="Clamping"
+        caption="Long text stopped after a fixed count of lines."
+        variant="cards"
+      >
+        {clamps.map((cls) => (
+          <StyleGuideItem label={cls} copy={cls} variant="card">
+            <Paragraph class={cls}>{sample.long}</Paragraph>
+          </StyleGuideItem>
+        ))}
+      </StyleGuideGroup>
+    </>
+  )
+}
+
+<script>
+  import { mount } from "@/utils/mount.ts";
+
+  mount(".style-guide-type_tools", (tools, signal) => {
+    const words = tools.querySelector<HTMLInputElement>('input[type="text"]');
+    const width = tools.querySelector<HTMLInputElement>('input[type="range"]');
+    const reset = tools.querySelector("button");
+    if (!words || !width || !reset) return;
+    const min = Number(width.min);
+    const max = Number(width.max);
+    const rows = [
+      ...(tools.parentElement?.querySelectorAll<HTMLElement>(
+        ".style-guide-type_row",
+      ) ?? []),
+    ].map((row) => {
+      const sample = row.querySelector<HTMLElement>(".style-guide-type_sample");
+      return {
+        low: Number(row.dataset.min),
+        high: Number(row.dataset.max),
+        sample,
+        now: row.querySelector<HTMLElement>(".style-guide-type_now"),
+        original: sample?.textContent ?? "",
+      };
+    });
+
+    const preview = () => {
+      const text = words.value.trim();
+      for (const { sample, original } of rows)
+        if (sample) sample.textContent = text || original;
+    };
+
+    // Each sample at the width the slider names. Only a drag by hand fixes
+    // the sizes; otherwise the samples keep following the window.
+    const size = (set: boolean) => {
+      const w = Number(width.value);
+      const t = (w - min) / (max - min);
+      for (const { low, high, sample, now } of rows) {
+        const px = Math.round((low + (high - low) * t) * 10) / 10;
+        if (sample) sample.style.fontSize = set ? `${px / 16}rem` : "";
+        if (now) {
+          now.textContent = `${px}px at a ${w}px wide screen`;
+          now.hidden = false;
+        }
+      }
+    };
+
+    const follow = () => {
+      width.value = String(Math.min(max, Math.max(min, innerWidth)));
+      width.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+
+    words.addEventListener("input", preview);
+    width.addEventListener("input", (event) => size(event.isTrusted));
+    reset.addEventListener("click", () => {
+      words.value = "";
+      preview();
+      follow();
+    });
+    window.addEventListener(
+      "resize",
+      () => {
+        if (!rows[0]?.sample?.style.fontSize) follow();
+      },
+      { signal },
+    );
+    follow();
+  });
+</script>
+
+<style is:global>
+  @layer components {
+    .style-guide-type_specimen {
+      display: grid;
+      gap: var(--site-gutter);
+      width: 100%;
+    }
+    .style-guide-type_family {
+      display: grid;
+      gap: var(--space-5) var(--site-gutter);
+      align-items: end;
+      padding: var(--space-6);
+      border-radius: var(--radius-main);
+      background-color: var(--background-2);
+      @media (width >= 48rem) {
+        grid-template-columns: auto minmax(0, 1fr);
+      }
+    }
+    .style-guide-type_glyphs {
+      font-size: calc(var(--display) * 2);
+      font-weight: var(--display-font-weight);
+      line-height: 0.8;
+      letter-spacing: var(--display-letter-spacing);
+    }
+    .style-guide-type_family-info {
+      display: flex;
+      flex-direction: column;
+      align-items: start;
+      gap: var(--space-2);
+    }
+    .style-guide-type_alphabet {
+      max-width: 34em;
+      margin: var(--space-3) 0 0;
+      color: var(--text-2);
+      overflow-wrap: anywhere;
+    }
+    .style-guide-group_wrap.rows
+      .style-guide-group_list
+      > .style-guide-type_tools {
+      display: grid;
+      gap: var(--space-4) var(--site-gutter);
+      margin-block: var(--space-4);
+      padding: var(--space-5);
+      border: 0;
+      border-radius: var(--radius-main);
+      background-color: var(--background-2);
+      .field {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: var(--space-2) var(--space-3);
+        margin: 0;
+        > .field-control,
+        > .form-range_control {
+          grid-column: 1 / -1;
+        }
+      }
+      .form-range_output {
+        grid-area: 1 / 2;
+        margin: 0;
+        padding: 0;
+        translate: none;
+        background: none;
+        font-weight: var(--primary-medium);
+        font-variant-numeric: tabular-nums;
+      }
+      > .button_wrap {
+        justify-self: start;
+      }
+      @media (width >= 48rem) {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+        grid-template-rows: auto auto;
+        row-gap: var(--space-2);
+        .field {
+          grid-row: span 2;
+          grid-template-rows: subgrid;
+        }
+        > .button_wrap {
+          grid-area: 2 / 3;
+          align-self: center;
+        }
+      }
+    }
+    .style-guide-type_now {
+      margin: 0;
+      color: var(--text-2);
+      font-variant-numeric: tabular-nums;
+    }
+    .style-guide-type_row {
+      display: grid;
+      gap: var(--space-4) var(--site-gutter);
+      align-items: start;
+      @media (width >= 62rem) {
+        grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      }
+    }
+    .style-guide-type_meta {
+      font-size: var(--text-small);
+      line-height: var(--text-small-line-height);
+      display: flex;
+      flex-direction: column;
+      align-items: start;
+      gap: var(--space-2);
+      > .style-guide-copy_wrap {
+        font-weight: var(--primary-medium);
+      }
+    }
+    .style-guide-type_specs {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+      gap: var(--space-1) var(--space-3);
+      width: 100%;
+      margin: 0;
+      font-variant-numeric: tabular-nums;
+      @media (width >= 62rem) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      dt {
+        color: var(--text-2);
+      }
+      dd {
+        margin: 0;
+      }
+    }
+    .style-guide-type_sample {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+    .style-guide-type_weight {
+      font-size: var(--h1);
+      line-height: 1;
+    }
+  }
+</style>

@@ -1,0 +1,362 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import type { Theme } from "@/styles/generated/tokens.ts";
+import { slotContent } from "@/utils/slots.ts";
+
+type ContentWrapperVariant =
+  | "stack"
+  | "auto-width"
+  | "columns"
+  | "breakout"
+  | "contain"
+  | "sticky-content"
+  | "sticky-visual"
+  | "card";
+
+type Shared = HTMLAttributes<"div"> & {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** How the content and the media are laid out. */
+  variant?: ContentWrapperVariant;
+};
+
+type Columns = {
+  /** Extra classes on the first column's wrapper div. */
+  column1Class?: string;
+  /** Extra classes on the second column's wrapper div. */
+  column2Class?: string;
+};
+
+type Layouts =
+  | {
+      variant?: "stack";
+      reverse?: never;
+      /** Centres what each column holds. */
+      centered?: boolean;
+      /**
+       * Fills the parent's height and spreads the first column's blocks from
+       * its top to its bottom.
+       */
+      distribute?: boolean;
+      mediaOpacity?: never;
+      theme?: never;
+    }
+  | {
+      variant: "auto-width";
+      reverse?: never;
+      centered?: never;
+      distribute?: never;
+      mediaOpacity?: never;
+      theme?: never;
+    }
+  | {
+      variant: "columns" | "breakout" | "contain";
+      /** Swaps the visual order of the two columns. */
+      reverse?: boolean;
+      centered?: never;
+      distribute?: never;
+      mediaOpacity?: never;
+      theme?: never;
+    }
+  | {
+      variant: "sticky-content" | "sticky-visual";
+      reverse?: never;
+      centered?: never;
+      distribute?: never;
+      mediaOpacity?: never;
+      theme?: never;
+    }
+  | {
+      variant: "card";
+      reverse?: never;
+      centered?: never;
+      distribute?: never;
+      /** Opacity percentage of the card's background media. Defaults to `70`. @min 0 @max 100 @int */
+      mediaOpacity?: number;
+      /** The card's colours. Dark by default, so text laid over a photo stays legible; `inherit` keeps whichever theme surrounds the card. */
+      theme?: "inherit" | Theme;
+    };
+
+type Props = Shared & Columns & Layouts;
+
+const {
+  render = true,
+  variant = "stack",
+  reverse = false,
+  centered = false,
+  distribute = false,
+  mediaOpacity,
+  theme = "dark",
+  column1Class,
+  column2Class,
+  class: extra,
+  ...passed
+} = Astro.props;
+
+const first = render ? await slotContent(Astro.slots) : "";
+const second = render ? await slotContent(Astro.slots, "column2") : "";
+
+const card = variant === "card";
+const opacityUsable =
+  typeof mediaOpacity === "number" && 0 <= mediaOpacity && mediaOpacity <= 100;
+function opacityProblem() {
+  if (mediaOpacity === undefined) return;
+  if (!opacityUsable) return "falls back to 70: use a number from 0 to 100";
+  if (!card)
+    return `does nothing on variant "${variant}"; set variant="card" to use it`;
+}
+const problem = import.meta.env.DEV ? opacityProblem() : undefined;
+if (problem)
+  console.warn(
+    `[trix] <ContentWrapper mediaOpacity={${mediaOpacity}}> ${problem}.`,
+  );
+
+const classes = ["layout"];
+if (card) {
+  classes.push("card-layout");
+  if (theme !== "inherit") classes.push(`theme-${theme}`);
+} else if (variant !== "stack") classes.push(variant);
+if (reverse) classes.push("reversed");
+if (centered) classes.push("centered");
+if (distribute) classes.push("distributed");
+if (extra) classes.push(extra);
+const fade = card && opacityUsable && mediaOpacity !== 70;
+const attributes = {
+  style: fade ? `--_media-opacity: ${mediaOpacity}` : undefined,
+  ...passed,
+};
+---
+
+{
+  (first || second) && (
+    <div class={classes.join(" ")} {...attributes}>
+      {first && <div class={column1Class || undefined} set:html={first} />}
+      {second && <div class={column2Class || undefined} set:html={second} />}
+    </div>
+  )
+}
+
+<style is:global>
+  @layer components {
+    .layout {
+      --_visual-ratio: 3 / 2;
+      --_alignment: start;
+      --_column-count: 1;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      column-gap: var(--site-gutter);
+      row-gap: var(--space-8);
+      align-items: stretch;
+      grid-template-columns: repeat(var(--_column-count), minmax(0, 1fr));
+
+      & > * {
+        display: flex;
+        flex-direction: column;
+        align-items: var(--_alignment, start);
+        text-align: var(--_alignment, start);
+        width: 100%;
+        max-width: 100%;
+      }
+
+      & > :first-child {
+        align-self: center;
+      }
+
+      /* A last column holding nothing but media keeps the visual's ratio. */
+      &
+        > :last-child:not(
+          :has(> :not(.image, .video, .overlay, .video_toggle, script))
+        ) {
+        position: relative;
+        border-radius: var(--radius-small);
+        aspect-ratio: var(--_visual-ratio);
+
+        & > :is(.image, .video, .overlay) {
+          border-radius: inherit;
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+        }
+      }
+
+      &.centered {
+        --_alignment: center;
+      }
+
+      &.distributed {
+        height: 100%;
+
+        & > :first-child {
+          flex: 1;
+          align-self: stretch;
+          justify-content: space-between;
+          gap: var(--space-6);
+        }
+      }
+
+      /*
+        The variants below come after the media column on purpose: where they
+        tie with it, theirs is the value that holds.
+      */
+      &.auto-width {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: end;
+        row-gap: var(--space-6);
+
+        & > * {
+          width: auto;
+          align-self: unset;
+        }
+
+        & > :last-child {
+          min-width: min(4rem, 100%);
+        }
+      }
+
+      &.columns {
+        display: grid;
+        column-gap: var(--section-space-small);
+
+        @media (width >= 62rem) {
+          --_column-count: 2;
+
+          &.reversed > :last-child {
+            order: -1;
+          }
+        }
+      }
+
+      &.sticky-content {
+        --_visual-ratio: 1 / 1;
+        display: grid;
+
+        @media (width >= 62rem) {
+          --_column-count: 2;
+
+          & > :first-child {
+            align-self: start;
+            position: sticky;
+            top: calc(var(--site-margin) + var(--nav-height));
+          }
+        }
+      }
+
+      &.sticky-visual {
+        --_visual-ratio: 1 / 1;
+        display: grid;
+
+        @media (width >= 62rem) {
+          --_column-count: 2;
+
+          & > :first-child {
+            align-self: start;
+          }
+
+          & > :last-child {
+            align-self: start;
+            position: sticky;
+            top: calc(var(--site-margin) + var(--nav-height));
+            max-height: calc(
+              100svh - var(--nav-height) - var(--site-margin) * 2
+            );
+          }
+        }
+      }
+
+      &.breakout {
+        display: grid;
+        width: 100cqw;
+        flex-shrink: 0;
+        align-self: center;
+        column-gap: 0;
+        row-gap: 0;
+
+        & > :first-child {
+          margin-inline: auto;
+          width: var(--site-width);
+          padding-block: var(--section-space-medium);
+        }
+
+        & > :last-child {
+          border-radius: 0;
+        }
+
+        @media (width >= 62rem) {
+          --_column-count: 2;
+
+          & > :first-child {
+            max-width: calc(var(--max-width-main) / 2);
+          }
+
+          & > :last-child {
+            border-top-left-radius: var(--radius-small);
+            border-bottom-left-radius: var(--radius-small);
+          }
+
+          &.reversed > :last-child {
+            order: -1;
+            border-top-left-radius: 0;
+            border-bottom-left-radius: 0;
+            border-top-right-radius: var(--radius-small);
+            border-bottom-right-radius: var(--radius-small);
+          }
+        }
+      }
+
+      &.contain {
+        display: grid;
+        column-gap: 0;
+        row-gap: 0;
+        background-color: var(--background-2);
+        border-radius: var(--radius-main);
+        position: relative;
+        overflow: clip;
+
+        & > :first-child {
+          padding: var(--space-6);
+        }
+
+        & > :last-child {
+          border-radius: 0;
+        }
+
+        @media (width >= 62rem) {
+          --_column-count: 2;
+
+          &.reversed > :last-child {
+            order: -1;
+          }
+        }
+      }
+
+      &.card-layout {
+        border-radius: var(--radius-main);
+        position: relative;
+        overflow: clip;
+        min-height: 26rem;
+        justify-content: center;
+
+        & > :first-child {
+          --_alignment: center;
+          position: relative;
+          z-index: 1;
+          padding: var(--section-space-medium) var(--space-5);
+        }
+
+        & > :last-child {
+          position: absolute;
+          inset: 0;
+          border-radius: 0;
+          width: 100%;
+          height: 100%;
+          opacity: calc(var(--_media-opacity, 70) / 100);
+          pointer-events: none;
+        }
+      }
+    }
+  }
+</style>

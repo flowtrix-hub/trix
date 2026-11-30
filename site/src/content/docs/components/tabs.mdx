@@ -1,0 +1,60 @@
+---
+title: Tabs
+description: Panels that switch in place — horizontal or down the side, optionally advancing on their own.
+order: 51
+component: interactive/Tabs
+---
+
+```astro live stage="stack"
+<Tabs id="docs-tabs" label="How we work">
+  <Fragment slot="links">
+    <TabLink>Strategy</TabLink>
+    <TabLink>Design</TabLink>
+    <TabLink>Development</TabLink>
+  </Fragment>
+  <Paragraph>Strategy: what to build, and why.</Paragraph>
+  <Paragraph>Design: how it looks and feels.</Paragraph>
+  <Paragraph>Development: building it, and proving it works.</Paragraph>
+</Tabs>
+```
+
+`TabLink`s go in the `links` slot; every other child is a panel, in the same
+order. `label` is what screen readers call the row of tabs, `Tabs` unless you
+set it, so make it say what the tabs switch between. Arrow keys move between
+tabs, Home and End to the first and last.
+
+The server already marks the first tab as selected, so the tabs read correctly
+before any script has loaded. Each panel not on show carries
+`hidden="until-found"`, which lets the browser's find-in-page search its text
+and, on a match, switch to its tab (in Chrome and Firefox; Safari's search
+skips hidden panels). Every panel sits inside a wrapper, and the wrapper is
+what gets hidden, so a panel's own padding, border or background never shows
+while it is out of view.
+
+Beyond the change of color, the selected tab gets a line beneath it, or a bar
+along its leading edge when the tabs run down the side. That mark is drawn as
+a border, so it survives forced-colors mode. When a row of tabs is wider than
+its space, it scrolls sideways and fades out at whichever end has more tabs
+past it.
+
+The selected tab is in the URL, so a link can open a page on the right panel:
+`?tab=design` names the tab by its text, in any language, and a tab with no
+text (an icon alone) by its position, `?tab=2`. Each Tabs on a page keeps its
+own place: its `id`, or for those without one, `tab` for the first and then
+`tab-2`, `tab-3`.
+
+| Prop              | Does                                                     |
+| ----------------- | -------------------------------------------------------- |
+| `variant="side"`  | from 48rem, the tabs stack in a column beside the panels |
+| `playback="auto"` | the panels advance every 6 s, with a pause control       |
+
+Auto playback holds and restarts on these rules:
+
+- Off screen, or once the visitor presses Pause, the panels always hold.
+- Focus inside, or arriving by a link to a tab, holds them only until Play.
+- After Play, each focus or off-screen change restarts the 6 s timer.
+- With reduced motion they start still, until Play sets them going.
+
+## Tabs props
+
+<Props of="interactive/Tabs" />

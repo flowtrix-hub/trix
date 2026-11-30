@@ -1,0 +1,169 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import Icon from "@/components/media/Icon.astro";
+import { slotContent } from "@/utils/slots.ts";
+
+type Props = HTMLAttributes<"div"> & {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** What screen readers call the control that moves the divider. Defaults to `Compare`. */
+  label?: string;
+  /**
+   * The divider's opening position, in percent: 0 puts it against the left side, 100 against the right. Defaults to `50`.
+   * @min 0
+   * @max 100
+   */
+  start?: number;
+};
+
+const {
+  render = true,
+  label = "Compare",
+  start = 50,
+  class: utilities,
+  ...passed
+} = Astro.props;
+
+const [beforeHtml, afterHtml, knobHtml] = await Promise.all(
+  ["before", "after", "handle"].map((slot) => slotContent(Astro.slots, slot)),
+);
+---
+
+{
+  render && beforeHtml && afterHtml && (
+    <div
+      class:list={["compare_wrap", utilities]}
+      style={`--_position: ${start}%`}
+      {...passed}
+    >
+      <div class="compare_side" set:html={beforeHtml} />
+      <div class="compare_side after" set:html={afterHtml} />
+      <div class="compare_handle" aria-hidden="true">
+        <span class="compare_knob">
+          {knobHtml ? (
+            <Fragment set:html={knobHtml} />
+          ) : (
+            <Icon name="arrows-horizontal" />
+          )}
+        </span>
+      </div>
+      <input
+        class="compare_range"
+        type="range"
+        min="0"
+        max="100"
+        value={start}
+        aria-label={label}
+        aria-valuetext={`${start}%`}
+        data-compare
+      />
+    </div>
+  )
+}
+
+<script>
+  import { mount } from "@/utils/mount.ts";
+
+  // The divider sits wherever the range's value says, on the wrapper, and
+  // screen readers hear the value as a percentage.
+  mount<HTMLInputElement>("[data-compare]", (input) => {
+    const moveLine = () => {
+      const share = `${input.value}%`;
+      input.parentElement?.style.setProperty("--_position", share);
+      input.setAttribute("aria-valuetext", share);
+    };
+    moveLine();
+    input.addEventListener("input", moveLine);
+  });
+</script>
+
+<style is:global>
+  @layer components {
+    /* The five line and knob properties are the documented way to restyle
+       the divider. */
+    .compare_wrap {
+      --_position: 50%;
+      --_knob-size: 3rem;
+      --_line-width: var(--border-width);
+      --_line-color: currentcolor;
+      --_knob-background: var(--background);
+      --_knob-color: var(--text);
+      position: relative;
+      display: grid;
+      width: 100%;
+      overflow: clip;
+    }
+
+    /* Both sides fill the same cell, so they need the same size. */
+    .compare_side {
+      grid-area: 1 / 1;
+    }
+
+    .compare_side.after {
+      clip-path: inset(0 0 0 var(--_position));
+    }
+
+    .compare_handle {
+      position: absolute;
+      inset-block: 0;
+      left: var(--_position);
+      width: var(--_line-width);
+      translate: -50% 0;
+      background-color: var(--_line-color);
+      pointer-events: none;
+    }
+
+    .compare_knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      display: grid;
+      place-items: center;
+      width: var(--_knob-size);
+      aspect-ratio: 1;
+      translate: -50% -50%;
+      border: var(--_line-width) solid var(--_line-color);
+      border-radius: 50%;
+      background-color: var(--_knob-background);
+      color: var(--_knob-color);
+    }
+
+    /* The range can't be seen, so its focus ring goes on the knob. */
+    .compare_wrap:has(.compare_range:focus-visible) .compare_knob {
+      outline: var(--focus-width) solid var(--text);
+      outline-offset: var(--focus-offset);
+    }
+
+    /* Invisible and on top. It reaches half a knob past each side, so the
+       thumb's middle covers the full width; vertical page scrolls pass
+       through. */
+    .compare_range {
+      position: absolute;
+      inset-block: 0;
+      left: calc(var(--_knob-size) / -2);
+      width: calc(100% + var(--_knob-size));
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: ew-resize;
+      touch-action: pan-y;
+      /* Low values on the left, as the divider has them, on any page. */
+      direction: ltr;
+      appearance: none;
+    }
+
+    /* Kept apart: a browser that doesn't know one of these pseudo-elements
+       drops any rule that names it. */
+    .compare_range::-webkit-slider-thumb {
+      width: var(--_knob-size);
+      height: var(--_knob-size);
+      appearance: none;
+    }
+
+    .compare_range::-moz-range-thumb {
+      width: var(--_knob-size);
+      height: var(--_knob-size);
+      border: 0;
+    }
+  }
+</style>

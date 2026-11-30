@@ -1,0 +1,38 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import type { TextStyle } from "@/styles/generated/tokens.ts";
+import { slotContent } from "@/utils/slots.ts";
+
+type HeadingStyle = "inherit" | TextStyle;
+
+interface Props extends HTMLAttributes<"div"> {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** Which heading level the element is. */
+  tag?: "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
+  /** The text style it is set in. */
+  variant?: HeadingStyle;
+  /** Caps the measure at this many characters. @min 1 @int */
+  maxWidth?: number;
+}
+
+const {
+  render = true,
+  tag: Tag = "h2",
+  variant = Tag,
+  maxWidth,
+  class: extra,
+  ...passed
+} = Astro.props;
+
+const html = render ? await slotContent(Astro.slots) : "";
+const classes = ["heading"];
+if (variant !== "inherit") classes.push(`text-style-${variant}`);
+if (extra) classes.push(extra);
+const attributes = {
+  style: maxWidth ? `--_mw: ${maxWidth}ch;` : undefined,
+  ...passed,
+};
+---
+
+{html && <Tag class={classes.join(" ")} {...attributes} set:html={html} />}

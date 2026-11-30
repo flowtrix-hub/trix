@@ -1,0 +1,58 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { slotContent } from "@/utils/slots.ts";
+
+type Props = HTMLAttributes<"a"> & {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** Makes the whole banner a link to this address; without one the banner is plain text. */
+  href?: string;
+};
+
+const { render = true, href, class: className, ...rest } = Astro.props;
+
+const markup = render && (await slotContent(Astro.slots));
+const Tag = href ? "a" : "div";
+---
+
+{
+  markup && (
+    <Tag
+      href={href}
+      {...rest}
+      class:list={["nav-banner_wrap theme-brand", className]}
+    >
+      <p class="nav-banner_text text-style-small" set:html={markup} />
+    </Tag>
+  )
+}
+
+<style is:global>
+  @layer components {
+    /* theme-brand is on the banner itself, so these tokens take the brand
+       theme's values on this very element. */
+    .nav-banner_wrap {
+      display: block;
+      padding: var(--space-2) var(--site-margin);
+      background-color: var(--background);
+      color: var(--text);
+      text-align: center;
+      text-decoration: none;
+      transition: background-color var(--hover-duration) var(--hover-ease);
+
+      @media (hover: hover) {
+        &:is(a):hover {
+          background-color: color-mix(
+            in lab,
+            var(--background),
+            var(--text) 12%
+          );
+        }
+      }
+    }
+
+    .nav-banner_text {
+      margin: 0;
+    }
+  }
+</style>

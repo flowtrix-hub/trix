@@ -1,0 +1,27 @@
+---
+import Layout from "@/layouts/BaseLayout.astro";
+import Section from "@/components/wrapper/Section.astro";
+import Tabs from "@/components/interactive/Tabs.astro";
+import TabLink from "@/components/interactive/TabLink.astro";
+import Paragraph from "@/components/typography/Paragraph.astro";
+---
+
+<Layout title="Two mounts on one selector">
+  <Section>
+    <Tabs>
+      <Fragment slot="links">
+        <TabLink>North</TabLink>
+        <TabLink>South</TabLink>
+      </Fragment>
+      <Paragraph>Cold</Paragraph>
+      <Paragraph>Warm</Paragraph>
+    </Tabs>
+  </Section>
+</Layout>
+
+<script>
+  import { mount } from "@/utils/mount.ts";
+
+  // Tabs mounts .tabs_wrap too; both setups have to run.
+  mount(".tabs_wrap", (tabs) => tabs.setAttribute("data-also", ""));
+</script>

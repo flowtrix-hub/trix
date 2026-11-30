@@ -1,0 +1,420 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import Choice from "@/components/form/Choice.astro";
+import Fieldset from "@/components/form/Fieldset.astro";
+import Input from "@/components/form/Input.astro";
+import Select from "@/components/form/Select.astro";
+import type { Operator } from "@/utils/filter.ts";
+
+type Option = string | { value: string; label: string };
+
+type Base = {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** Text naming the field. Defaults to its `field`, with a capital first letter. */
+  label?: string;
+};
+
+type Facets = {
+  /** Shows beside each option how many results choosing it would leave. */
+  counts?: boolean;
+  /** What an option that would leave no results does: stays, is disabled, or is hidden. */
+  empty?: "show" | "disable" | "hide";
+};
+
+type Kind =
+  | (Facets & {
+      /** The control shown. */
+      variant?: "checkbox";
+      /** The `FilterItem` field this control filters by. */
+      field: string;
+      /** Options to choose from. A string is both the value and the label. */
+      options: Option[];
+      /** How an item's field is compared with the option chosen. Defaults to `equal`. */
+      operator?: Operator;
+      /** With several options checked, an item meets `any` one of them, or `all`. */
+      match?: "any" | "all";
+      /** The look of each option. */
+      choice?: "default" | "chip" | "toggle";
+      /** Adds a button that clears this field. */
+      clear?: boolean;
+      allLabel?: never;
+      fields?: never;
+      name?: never;
+      placeholder?: never;
+      fuzzy?: never;
+      highlight?: never;
+      type?: never;
+      min?: never;
+      max?: never;
+      step?: never;
+      fromLabel?: never;
+      toLabel?: never;
+    })
+  | (Facets & {
+      variant: "radio";
+      field: string;
+      options: Option[];
+      operator?: Operator;
+      choice?: "default" | "chip";
+      clear?: boolean;
+      /** Label of the first option, the one that filters nothing. Defaults to `All`. */
+      allLabel?: string;
+      match?: never;
+      fields?: never;
+      name?: never;
+      placeholder?: never;
+      fuzzy?: never;
+      highlight?: never;
+      type?: never;
+      min?: never;
+      max?: never;
+      step?: never;
+      fromLabel?: never;
+      toLabel?: never;
+    })
+  | (Facets & {
+      variant: "select";
+      field: string;
+      options: Option[];
+      operator?: Operator;
+      allLabel?: string;
+      match?: never;
+      choice?: never;
+      clear?: never;
+      fields?: never;
+      name?: never;
+      placeholder?: never;
+      fuzzy?: never;
+      highlight?: never;
+      type?: never;
+      min?: never;
+      max?: never;
+      step?: never;
+      fromLabel?: never;
+      toLabel?: never;
+    })
+  | {
+      variant: "search";
+      /** Fields searched. Defaults to each item's whole text. */
+      fields?: string[];
+      /** Key in the URL. Defaults to `search`. */
+      name?: string;
+      /** Hint shown while the field is empty. */
+      placeholder?: string;
+      /** Allows one typo for every four letters. */
+      fuzzy?: boolean;
+      /** Marks the words found in the results. */
+      highlight?: boolean;
+      field?: never;
+      options?: never;
+      operator?: never;
+      match?: never;
+      choice?: never;
+      clear?: never;
+      allLabel?: never;
+      counts?: never;
+      empty?: never;
+      type?: never;
+      min?: never;
+      max?: never;
+      step?: never;
+      fromLabel?: never;
+      toLabel?: never;
+    }
+  | {
+      variant: "range";
+      field: string;
+      clear?: boolean;
+      /** Whether the bounds are numbers or dates. */
+      type?: "number" | "date";
+      /** Lowest value allowed. */
+      min?: number | string;
+      /** Highest value allowed. */
+      max?: number | string;
+      /** Gap between allowed values.
+       *
+       * @min 0 */
+      step?: number;
+      /** Label of the lower bound. Defaults to `From`. */
+      fromLabel?: string;
+      /** Label of the upper bound. Defaults to `To`. */
+      toLabel?: string;
+      options?: never;
+      operator?: never;
+      match?: never;
+      choice?: never;
+      allLabel?: never;
+      fields?: never;
+      name?: never;
+      placeholder?: never;
+      fuzzy?: never;
+      highlight?: never;
+      counts?: never;
+      empty?: never;
+    }
+  | {
+      variant: "sort";
+      /** Orders, as `field-asc` or `field-desc`, or `""` for the page's own; the first is the default. */
+      options: Option[];
+      field?: never;
+      operator?: never;
+      match?: never;
+      choice?: never;
+      clear?: never;
+      allLabel?: never;
+      fields?: never;
+      name?: never;
+      placeholder?: never;
+      fuzzy?: never;
+      highlight?: never;
+      counts?: never;
+      empty?: never;
+      type?: never;
+      min?: never;
+      max?: never;
+      step?: never;
+      fromLabel?: never;
+      toLabel?: never;
+    };
+
+type Props = HTMLAttributes<"div"> & Base & Kind;
+
+type AllProps = HTMLAttributes<"div"> &
+  Base &
+  Facets & {
+    variant?: "checkbox" | "radio" | "select" | "search" | "range" | "sort";
+    field?: string;
+    options?: Option[];
+    operator?: Operator;
+    match?: "any" | "all";
+    choice?: "default" | "chip" | "toggle";
+    clear?: boolean;
+    allLabel?: string;
+    fields?: string[];
+    name?: string;
+    placeholder?: string;
+    fuzzy?: boolean;
+    highlight?: boolean;
+    type?: "number" | "date";
+    min?: number | string;
+    max?: number | string;
+    step?: number;
+    fromLabel?: string;
+    toLabel?: string;
+  };
+
+const {
+  render = true,
+  label,
+  variant = "checkbox",
+  field,
+  options = [],
+  operator,
+  match = "any",
+  choice = "default",
+  clear = false,
+  allLabel = "All",
+  fields = [],
+  name,
+  placeholder,
+  fuzzy = false,
+  highlight = false,
+  counts = false,
+  empty = "show",
+  type = "number",
+  min,
+  max,
+  step,
+  fromLabel = "From",
+  toLabel = "To",
+  class: className,
+  ...rest
+} = Astro.props as AllProps;
+
+const entries = options.map((option) =>
+  typeof option === "string" ? { value: option, label: option } : option,
+);
+
+const key = (
+  variant === "sort"
+    ? "sort"
+    : variant === "search"
+      ? (name ?? "search")
+      : field
+) as string;
+
+const text =
+  label ??
+  (variant === "sort"
+    ? "Sort by"
+    : variant === "search"
+      ? "Search"
+      : key.charAt(0).toUpperCase() + key.slice(1).replace(/[-_]/g, " "));
+
+// Filter's script reads this to find the fields and build its conditions.
+const control = JSON.stringify({
+  kind: variant,
+  key,
+  label: text,
+  fields: field !== undefined ? [field] : fields,
+  op: operator ?? (variant === "search" ? "contain" : "equal"),
+  match,
+  fuzzy: fuzzy || undefined,
+  highlight: highlight || undefined,
+  counts: counts || undefined,
+  empty: empty === "show" ? undefined : empty,
+  type: variant === "range" ? type : undefined,
+});
+
+const choices = variant === "checkbox" || variant === "radio";
+const bound = (value: number | string | undefined) =>
+  type === "number" ? String(value ?? "") : undefined;
+---
+
+{
+  render && (
+    <div
+      class:list={["filter-field", className]}
+      data-filter-control={control}
+      {...rest}
+    >
+      {choices && (
+        <Fieldset
+          legend={text}
+          variant={choice === "chip" ? "inline" : "stack"}
+          legendStyle="label"
+        >
+          {variant === "radio" && (
+            <Choice
+              type="radio"
+              name={key}
+              value=""
+              label={allLabel}
+              variant={choice}
+              checked
+            >
+              {counts && <span class="filter-field_count" data-filter-count />}
+            </Choice>
+          )}
+          {entries.map((entry) => (
+            <Choice
+              type={variant as "checkbox"}
+              name={key}
+              value={entry.value}
+              label={entry.label}
+              variant={choice}
+            >
+              {counts && <span class="filter-field_count" data-filter-count />}
+            </Choice>
+          ))}
+        </Fieldset>
+      )}
+      {variant === "select" && (
+        <Select
+          label={text}
+          name={key}
+          options={[{ value: "", label: allLabel }, ...entries]}
+          value=""
+        />
+      )}
+      {variant === "sort" && (
+        <Select
+          label={text}
+          name={key}
+          options={entries}
+          value={entries[0]?.value}
+        />
+      )}
+      {variant === "search" && (
+        <Input
+          variant="search"
+          label={text}
+          name={key}
+          placeholder={placeholder}
+        />
+      )}
+      {variant === "range" && (
+        <Fieldset legend={text} variant="columns" legendStyle="label">
+          <Input
+            variant={type}
+            label={fromLabel}
+            name={`${key}-from`}
+            placeholder={bound(min)}
+            min={min}
+            max={max}
+            step={step}
+            autocomplete="off"
+          />
+          <Input
+            variant={type}
+            label={toLabel}
+            name={`${key}-to`}
+            placeholder={bound(max)}
+            min={min}
+            max={max}
+            step={step}
+            autocomplete="off"
+          />
+        </Fieldset>
+      )}
+      {clear && (
+        <button
+          class="filter-field_clear text-style-small"
+          type="button"
+          hidden
+        >
+          {`Clear ${text}`}
+        </button>
+      )}
+    </div>
+  )
+}
+
+<style is:global>
+  @layer components {
+    .filter-field {
+      position: relative;
+      display: grid;
+      gap: var(--space-3);
+      min-width: 0;
+    }
+
+    .filter-field_count {
+      color: var(--text-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .filter-field_count::before {
+      content: "(";
+    }
+
+    .filter-field_count::after {
+      content: ")";
+    }
+
+    /* Holds back the brackets until the script has a number for them. */
+    .filter-field_count:empty {
+      display: none;
+    }
+
+    .form-choice.chip:has(:checked) .filter-field_count {
+      color: inherit;
+    }
+
+    .filter-field_clear {
+      justify-self: start;
+      padding: 0;
+      background: none;
+      color: var(--text-2);
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+
+    @media (hover: hover) {
+      .filter-field_clear:hover {
+        color: var(--text);
+      }
+    }
+  }
+</style>

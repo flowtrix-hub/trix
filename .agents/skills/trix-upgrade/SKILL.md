@@ -1,0 +1,328 @@
+---
+name: trix-upgrade
+description: >-
+  A three-way merge between the Trix release a site was made from, the site as
+  it stands today, and the newest release. It carries the owner's own edits
+  across and brings the framework code around them up to date. Use when someone
+  wants the newest Trix components in an existing site, the framework updated,
+  or Trix upgraded.
+---
+
+# Upgrading to the newest Trix
+
+A Trix site holds its own copy of the framework instead of installing it as a
+package, so taking a new release means merging, not reinstalling. Three trees
+take part. **`base`** is Trix at the exact commit the site was made from. **The
+site** is the project as it is today. **`latest`** is the release you are
+moving to. Wherever the site differs from `base`, that difference is the
+owner's work; wherever `latest` differs from `base`, it is Trix's.
+
+When the trees disagree and the merge can't settle it, ask the owner.
+
+## Which release, which commit
+
+- `latest` is a tagged release, pinned with `#<tag>`. Step 3 says how to find
+  the tag.
+- The merge base is always the commit in the site's stamp, whichever release
+  `latest` is. Step 3 says where to find a commit from before Trix 1.0.0.
+- `CHANGELOG.md` says what every release changed. Read it in step 4, before you
+  look at any diff.
+- Trix records its version twice: in `CHANGELOG.md`, and as `trix.version` in
+  `package.json`.
+- This skill: version `1.2.0`.
+
+## The starting point
+
+The stamp is the `trix` object in the site's `package.json`, shaped
+`{ version, commit, created }`. `npm create trix-astro` writes it when it makes
+a site; a site set up by hand gets one by following `/trix-new-project`. Read
+it from the project root:
+
+```bash
+node -p "JSON.parse(require('fs').readFileSync('package.json')).trix ?? 'unstamped'"
+```
+
+- `base` is Trix at `commit`; `version` may be absent.
+- The site's own `version` field, at the top of `package.json`, is not read.
+- **No stamp**: `base` is Trix's first release, `v0.4.0` in its old home
+  (step 3), and the report opens by saying so.
+
+## Steps
+
+Keep to this order. Each step works on what the one before it left.
+
+### 1. A clean tree and an anchor commit
+
+```bash
+git status --porcelain
+```
+
+The output must be empty. If anything is listed, stop.
+
+Then mark the starting line:
+
+```bash
+git commit --allow-empty -m "Before Trix upgrade"
+```
+
+Note this commit's SHA as `<anchor>`. At the end, `git diff <anchor>` shows the
+whole upgrade.
+
+### 2. A record of how every page looks now
+
+Do this before a single file changes.
+
+Start the dev server and ask it for its address:
+
+```bash
+npx astro dev --background
+npx astro dev status
+```
+
+Set `TRIX_BASE` to that address (normally `http://localhost:4321`) and capture:
+
+```bash
+TRIX_BASE=<address> node .agents/skills/trix-upgrade/visual-check.mjs capture before
+```
+
+Every static route is taken at two widths, desktop and mobile, into
+`.trix-upgrade/before/`. Step 8 measures against this set. If the script stops
+because nothing answered at the address, the server isn't up: start it and run
+the capture again.
+
+### 3. Local copies of `base` and `latest`
+
+Fetch both before sorting or merging anything.
+
+For `base`, make the folder first, then unpack Trix into it at `<commit>`, the
+`trix.commit` you read from the stamp:
+
+```bash
+mkdir -p .trix-upgrade/base
+curl -fsSL https://codeload.github.com/flowtrix-hub/trix/tar.gz/<commit> | tar -xz -C .trix-upgrade/base --strip-components=1
+```
+
+If that fails, the commit isn't in flowtrix-hub/trix. Trix moved there at 1.0.0
+with a new history, so a commit stamped before the move exists only in Trix's
+old home, aditya-flowtrix/trix. Go by the stamp's `version`:
+
+- **1.0.0 or later**: put `v<version>` in place of `<commit>` and run the
+  command again. The report says the base is that release, not the exact
+  commit.
+- **Below 1.0.0, or absent**: the old home is private, so download through the
+  GitHub CLI, signed in to an account that can read it:
+
+  ```bash
+  gh api repos/aditya-flowtrix/trix/tarball/<commit> | tar -xz -C .trix-upgrade/base --strip-components=1
+  ```
+
+  If that fails as well, the account can't read the old home and there is no
+  `base` to merge from. Stop and tell the owner.
+
+For `latest`, list the published tags:
+
+```bash
+git ls-remote --tags https://github.com/flowtrix-hub/trix
+```
+
+`<tag>` is the highest `vX.Y.Z` in that list. Its commit is the SHA on the
+tag's `^{}` line when there is one, and on the tag's own line otherwise. Note
+both; step 9 writes them into the stamp. Then:
+
+```bash
+npx degit flowtrix-hub/trix#<tag> .trix-upgrade/latest
+```
+
+`.gitignore` already lists `.trix-upgrade/`, so none of this is ever committed.
+
+### 4. A decision for every framework file
+
+Start with `CHANGELOG.md`: read every release from the stamp's up to `<tag>`, so
+you know what changed before you open a diff. Then settle each path:
+
+| Path                                                                                 | What happens to it                                                                     |
+| ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `.agents/skills`                                                                     | Replaced whole by `latest`'s copy. No Trix skill holds project data.                   |
+| `src/styles/generated/`, `design/tokens/`, `docs/tokens.md`                          | Never merged. `npm run tokens` regenerates them from the merged tokens in step 5.      |
+| `src/styles/tokens.css`, `src/styles/themes.css`                                     | Merged one token at a time (step 5).                                                   |
+| Components, layouts, styles, utils, `scripts/`, `tests/`, `.github/workflows/ci.yml` | Merged file by file, by the grid below.                                                |
+| `src/pages`, `src/content`, `src/assets`, `PROJECT.md`                               | The owner's, always. Never overwritten, though their code still gets step 6's updates. |
+
+`PROJECT.md` is the project's record: its migration notes and its design-system
+decisions. Older sites kept that record in a skill file instead, under a
+**This project** section. If a skill you are about to replace has that section
+filled in, copy it unchanged onto the end of `PROJECT.md` first, then swap in
+`latest`'s skill and mention the move in the report. That append is the only
+edit an upgrade is allowed to make to `PROJECT.md`.
+
+For each remaining file, ask two things: has the site changed it since `base`,
+and has `latest`?
+
+|                         | `latest` same as `base`                        | `latest` changed it                                                         |
+| ----------------------- | ---------------------------------------------- | --------------------------------------------------------------------------- |
+| **Site same as `base`** | Nobody touched it: leave it.                   | Only Trix changed it: take `latest`'s copy.                                 |
+| **Site changed it**     | The owner's override: keep the site's version. | Both sides changed it: merge three ways; every conflict goes in the report. |
+
+### 5. Merged token files
+
+Neither `tokens.css` nor `themes.css` is swapped whole: each token is settled
+on its own.
+
+A site still on Trix 0.2 takes 0.3's names before any merging. Run the rename
+once to see what it would do, then again to do it:
+
+```bash
+node .agents/skills/trix-upgrade/rename-scale-names.mjs
+node .agents/skills/trix-upgrade/rename-scale-names.mjs --write
+```
+
+One run covers the whole rename:
+
+- `--space-N` becomes `--space-(N-1)`, and the `gap-N`, `padding-*-N` and
+  `margin-*-N` utilities and the spacing props step down with it.
+- `--radius-medium` becomes `--radius-main`, and some line-height and
+  letter-spacing names change too.
+- 0.3 renamed scale tokens and changed no value, so step 8 should find nothing
+  on screen moved by the rename.
+
+Rename `.trix-upgrade/base` the same way, running the script from inside that
+folder, so both sides of the merge use 0.3 names.
+
+Three 0.2 tokens have no 0.3 name:
+
+| Token                    | Value in 0.2 |
+| ------------------------ | ------------ |
+| `--letter-spacing-tight` | -0.02em      |
+| `--line-height-medium`   | 1.2          |
+| `--space-1`              | 4px          |
+
+If the site uses any of them, the script stops and lists every place. For each
+token, the owner picks: keep it as a token of the site's own, or write its value
+in place.
+
+Then merge, token by token:
+
+| Token                      | Result                                                                                                          |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Added by Trix              | Trix's value, placed in the section `latest` puts it in.                                                        |
+| Edited by the owner        | The owner's value. If Trix changed it too, the report gives both values and the owner decides.                  |
+| Untouched by the owner     | `latest`'s value.                                                                                               |
+| Removed or renamed by Trix | Handled by the rename script above for 0.2 → 0.3, with the owner's choice for the three tokens it can't rename. |
+
+For example, the owner set `--radius-main` to `0` for square corners, and the
+new release changes Trix's default for it. The merged file still says `0`, and
+the report shows `0` beside Trix's new value.
+
+Only after the merge:
+
+```bash
+npm run tokens
+```
+
+It rebuilds the derived CSS, the prop types, the Figma variable files and the
+token docs from the merged result.
+
+### 6. Site code on the current conventions
+
+Work out from the `base`-to-`latest` diff what Trix renamed, moved or removed.
+Then bring `src/pages`, and any code of the owner's outside it, in line with
+each of those changes.
+
+- **A prop or class renamed**, say a prop `tone` → `theme`: change every use.
+- **A component renamed or moved**: change every import and every tag.
+- **A component Trix deleted**: the `base` file goes into a components folder
+  the site owns, and build and capture must show no change. Kept alive lists
+  it, with its successor when there is one.
+- **A prop Trix removed**: each one goes to the owner, one at a time, before
+  anything changes. The owner's options:
+  - keep it, as a local override in the site;
+  - remove every use of it;
+  - adopt its successor.
+
+  Record each answer under Answered.
+
+### 7. A passing check and build
+
+Dependencies and versions:
+
+- [ ] Compare `astro` in the site's dependencies with the version the merged
+      release declares. Bumping is optional.
+- [ ] Bump Astro and the `@astrojs/*` integrations only with
+      `npx @astrojs/upgrade`, never by hand. After a bump, the gate's build
+      below must leave the sitemap in `dist/`.
+- [ ] If Astro is a major version behind, list it under Still open for the
+      owner to decide.
+- [ ] If the merged release's `engines.node` floor is higher than the site's,
+      raise the site's to it. The floor comes from Astro, and CI reads it to
+      pick its Node. Left stale, `npm ci --engine-strict` fails on the site's
+      first push.
+
+Then the gate:
+
+```bash
+npm run check && npm run build
+```
+
+Both must come back clean before step 8 captures anything.
+
+### 8. Every visual difference explained
+
+The dev server must still be running. If Astro or the config changed, restart
+it and read the address again with `npx astro dev status`. Then, with
+`TRIX_BASE` set as in step 2:
+
+```bash
+TRIX_BASE=<address> node .agents/skills/trix-upgrade/visual-check.mjs capture after
+node .agents/skills/trix-upgrade/visual-check.mjs compare
+```
+
+The script drives a headless Chrome (Chromium and Edge also work). `compare`
+matches each route against step 2, allowing for antialiasing noise. Where over
+0.1% of a view's pixels differ, a diff image (changed pixels in red over a
+greyed copy) goes to `.trix-upgrade/diff/`; a changed, resized or missing view
+makes the script exit non-zero.
+
+Before step 9, trace each difference to the file in step 4's grid it came
+from. The owner may accept an upstream fix; anything else is reopened and
+merged again.
+
+### 9. A restamped, committed upgrade
+
+In this order:
+
+1. Restamp `package.json`: set `trix.commit` to the commit you noted with
+   `<tag>` in step 3, and `trix.version` to the tag's number minus its leading
+   `v`. Don't touch `created`.
+2. Commit, with `<commit>` the one you just stamped:
+
+   ```bash
+   git add -A && git commit -m "Upgrade Trix to <commit>"
+   ```
+
+3. Delete `.trix-upgrade/`.
+
+## The report
+
+Open with the base: the stamped commit, or, for an unstamped site, a plain
+statement that the base was inferred. Then give these eight lists, under these
+names:
+
+| List               | What goes in it                                                                                                                  |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| Answered           | Each removed prop and what the owner decided.                                                                                    |
+| Kept alive         | Components Trix removed that now live on as site copies, each with its successor.                                                |
+| Kept as yours      | Overrides that stayed, and the upstream edits not taken. A **This project** section moved to `PROJECT.md` goes here.             |
+| Merged             | Files changed on both sides and where each part came from, with their conflicts; tokens changed on both sides, with both values. |
+| Migrated           | How many renames and moves were made in the owner's own files.                                                                   |
+| Still open         | Anything not settled when the upgrade ends, such as Astro a major version behind.                                                |
+| Taken from latest  | Files the owner never touched, now replaced by the new version.                                                                  |
+| Visual differences | Every view the compare flagged, with the cause you traced.                                                                       |
+
+## Using this without skill loading
+
+Without an agent that loads skills, you lose its noticing when a task fits and
+the `/trix-upgrade` call, and that is all. Every step is a git or Node command
+you can type yourself. The visual check has two requirements of its own:
+`sharp`, and a Chromium-family browser it runs headless. `sharp` is installed
+along with Astro, so it is present on a Mac as on any other machine. The
+browser is not; install Chrome, Chromium or Edge if there is none.

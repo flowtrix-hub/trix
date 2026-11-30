@@ -1,0 +1,221 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { slug } from "@/utils/slug.ts";
+
+interface Props extends Omit<HTMLAttributes<"input">, "type" | "value"> {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** Label text. Nothing renders without it. */
+  label?: string;
+  /** Value the slider starts at. Defaults to halfway between `min` and `max`. @min 0 @max 100 @int */
+  value?: number;
+  /** Lowest value. Defaults to `0`. @int */
+  min?: number;
+  /** Highest value. Defaults to `100`. @int */
+  max?: number;
+  /** Distance between one allowed value and the next. Defaults to `1`. @min 1 @int */
+  step?: number;
+  /** Text shown after the number, such as `%`. */
+  unit?: string;
+  /** Form-data key for this field. Defaults to a slug of the label. */
+  name?: string;
+  /** Blocks sending until it has an answer, and puts an asterisk after the label. */
+  required?: boolean;
+}
+
+const {
+  render = true,
+  label,
+  value,
+  min = 0,
+  max = 100,
+  step = 1,
+  unit,
+  name,
+  required = false,
+  id,
+  class: className,
+  ...rest
+} = Astro.props;
+
+const initial = value ?? Math.round((max + min) / 2);
+const span = max - min;
+const fill = span ? (initial - min) / span : 0;
+const key = slug(label ?? "");
+const inputId = id ?? `range-${key}`;
+---
+
+{
+  label && render && (
+    <div
+      style={`--_progress: ${fill};`}
+      class:list={["field form-range", className]}
+    >
+      <label for={inputId} class="field-label text-style-main">
+        <span>{label}</span>
+        {required && (
+          <span aria-hidden="true" class="field-star">
+            *
+          </span>
+        )}
+      </label>
+      <span class="form-range_control">
+        <input
+          type="range"
+          id={inputId}
+          name={name ?? key}
+          value={initial}
+          min={min}
+          max={max}
+          step={step}
+          required={required}
+          aria-valuetext={unit ? `${initial} ${unit}` : undefined}
+          data-unit={unit}
+          class="form-range_input"
+          {...rest}
+        />
+        <span aria-hidden="true" class="form-range_track" />
+        <span aria-hidden="true" class="form-range_fill" />
+        <span aria-hidden="true" class="form-range_handle" />
+      </span>
+      <output for={inputId} class="form-range_output text-style-small">
+        <span class="form-range_value">{initial}</span>
+        {unit && <span>{unit}</span>}
+      </output>
+    </div>
+  )
+}
+
+<script>
+  import { mount } from "@/utils/mount.ts";
+
+  mount(".form-range", (root) => {
+    const input = root.querySelector<HTMLInputElement>(".form-range_input");
+    if (!input) return;
+    const readout = root.querySelector(".form-range_value");
+    const unit = input.dataset.unit;
+
+    // Read back from the input: the browser has clamped and snapped its value.
+    const draw = () => {
+      const low = Number(input.min || 0);
+      const high = Number(input.max || 100);
+      const at = (Number(input.value) - low) / (high - low);
+      root.style.setProperty("--_progress", String(high === low ? 0 : at));
+      if (readout) readout.textContent = input.value;
+      // Read out with its unit, so 40 is heard as 40 %.
+      if (unit) input.setAttribute("aria-valuetext", `${input.value} ${unit}`);
+    };
+
+    input.addEventListener("input", draw);
+    draw();
+    root.classList.add("is-drawn");
+  });
+</script>
+
+<style is:global>
+  @layer components {
+    .form-range {
+      --_handle: 1.75rem;
+      --_handle-face: currentColor;
+      --_rail: 0.25rem;
+      /* Where the handle's centre sits along the control. */
+      --_at: calc(
+        var(--_progress, 0) * (100% - var(--_handle)) + var(--_handle) / 2
+      );
+    }
+
+    /* Until the script draws the handle, the native thumb stands in. */
+    .form-range.is-drawn {
+      --_handle-face: transparent;
+    }
+
+    .form-range:not(.is-drawn) :is(.form-range_fill, .form-range_handle) {
+      display: none;
+    }
+
+    .form-range_control {
+      position: relative;
+      display: flex;
+      align-items: center;
+      height: max(var(--_handle), 2.75rem);
+    }
+
+    .form-range_input {
+      appearance: none;
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      background: none;
+      cursor: grab;
+
+      &:active {
+        cursor: grabbing;
+      }
+
+      &::-webkit-slider-thumb {
+        appearance: none;
+        width: var(--_handle);
+        height: var(--_handle);
+        border-radius: var(--radius-round);
+        background: var(--_handle-face);
+      }
+
+      &::-moz-range-thumb {
+        width: var(--_handle);
+        height: var(--_handle);
+        border: 0;
+        border-radius: var(--radius-round);
+        background: var(--_handle-face);
+      }
+    }
+
+    .form-range_input:focus-visible ~ .form-range_handle {
+      outline: var(--focus-width) solid var(--text);
+      outline-offset: var(--focus-offset);
+    }
+
+    .form-range_track,
+    .form-range_fill {
+      position: absolute;
+      inset-inline-start: 0;
+      height: var(--_rail);
+      border-radius: var(--radius-round);
+      pointer-events: none;
+    }
+
+    .form-range_track {
+      inset-inline-end: 0;
+      background-color: color-mix(in lab, var(--text) 50%, transparent);
+    }
+
+    .form-range_fill {
+      width: var(--_at);
+      background-color: var(--text);
+    }
+
+    .form-range_handle {
+      position: absolute;
+      inset-inline-start: var(--_at);
+      translate: -50% 0;
+      width: var(--_handle);
+      height: var(--_handle);
+      border: calc(var(--border-width) * 2) solid var(--text);
+      border-radius: var(--radius-round);
+      background-color: var(--background);
+      pointer-events: none;
+    }
+
+    .form-range_output {
+      display: flex;
+      align-self: start;
+      margin-inline-start: var(--_at);
+      translate: -50% 0;
+      padding: var(--space-1) var(--space-3);
+      background-color: var(--background-2);
+      border-radius: var(--radius-small);
+      white-space: nowrap;
+    }
+  }
+</style>

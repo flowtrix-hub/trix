@@ -1,0 +1,45 @@
+---
+import Layout from "@/layouts/BaseLayout.astro";
+import Section from "@/components/wrapper/Section.astro";
+import Tabs from "@/components/interactive/Tabs.astro";
+import TabLink from "@/components/interactive/TabLink.astro";
+import Paragraph from "@/components/typography/Paragraph.astro";
+import Icon from "@/components/media/Icon.astro";
+---
+
+<Layout title="Tabs in any script">
+  <Section>
+    <Tabs playback="auto">
+      <Fragment slot="links">
+        <TabLink>概要</TabLink>
+        <TabLink>料金</TabLink>
+        <TabLink>サポート</TabLink>
+      </Fragment>
+      <Paragraph>サービスの概要です。</Paragraph>
+      <Paragraph>料金プランの一覧です。</Paragraph>
+      <Paragraph>お問い合わせの方法です。</Paragraph>
+    </Tabs>
+  </Section>
+  <!-- Tall enough that the rotating tabs above would show any scroll they cause. -->
+  <div style="height: 200vh"></div>
+  <Section>
+    <Tabs>
+      <Fragment slot="links">
+        <TabLink>من نحن</TabLink>
+        <TabLink>اتصل</TabLink>
+      </Fragment>
+      <Paragraph>قصتنا</Paragraph>
+      <Paragraph>راسلنا</Paragraph>
+    </Tabs>
+  </Section>
+  <Section>
+    <Tabs>
+      <Fragment slot="links">
+        <TabLink aria-label="Home"><Icon name="house" /></TabLink>
+        <TabLink aria-label="Settings"><Icon name="gear" /></TabLink>
+      </Fragment>
+      <Paragraph>Home</Paragraph>
+      <Paragraph>Settings</Paragraph>
+    </Tabs>
+  </Section>
+</Layout>

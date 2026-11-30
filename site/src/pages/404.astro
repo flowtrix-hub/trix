@@ -1,0 +1,25 @@
+---
+import Layout from "~/layouts/Layout.astro";
+import Section from "@/components/wrapper/Section.astro";
+import Heading from "@/components/typography/Heading.astro";
+import Paragraph from "@/components/typography/Paragraph.astro";
+import ButtonWrapper from "@/components/wrapper/ButtonWrapper.astro";
+import Button from "@/components/Button.astro";
+---
+
+<Layout title="Page not found" noindex>
+  <Section paddingTop="xlarge" paddingBottom="xlarge" align="center">
+    <Heading tag="h1" variant="h2">Nothing at this address</Heading>
+    <Paragraph maxWidth={36} class="alignment-center">
+      It has moved, or it was never here. Search the docs, or begin again with
+      the introduction.
+    </Paragraph>
+    <ButtonWrapper>
+      {/* The docs search binds every [data-search-open]. */}
+      <Button data-search-open>Search the docs</Button>
+      <Button element="link" href="/docs" emphasis="secondary">
+        Introduction
+      </Button>
+    </ButtonWrapper>
+  </Section>
+</Layout>

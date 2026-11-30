@@ -1,0 +1,66 @@
+---
+title: Motion
+description: Reveal on scroll with one prop, timing from tokens, and nothing moving for visitors who asked it not to.
+order: 10
+---
+
+## Reveal on scroll
+
+`Section`, `Row`, `Col` and `Grid` take `animate`. Their children fade up one
+after another the first time they scroll into view:
+
+```astro
+<Row animate>
+  <Col span={4}>…</Col>
+  <Col span={4}>…</Col>
+  <Col span={4}>…</Col>
+</Row>
+```
+
+Timing is four tokens: `--reveal-duration`, `--reveal-ease`,
+`--reveal-distance` and `--reveal-stagger`. The script is the `Reveal`
+component, which `BaseLayout` includes — a custom layout must include it too.
+
+The content is never hidden from anyone who can't see it animate: visitors who
+prefer reduced motion, printed pages, and browsers without JavaScript see it
+straight away.
+
+## Hover and open
+
+`--hover-duration` and `--hover-ease` time every hover; `--open-duration` and
+`--open-ease` every accordion, dropdown and menu. One change in `tokens.css`
+retimes the site.
+
+## Reduced motion
+
+Every component keeps its movement — a slide, a scale, a rotation, a stagger —
+behind a `@media (prefers-reduced-motion: no-preference)` block inside the rule
+that owns it. Someone whose system requests reduced motion sees each element
+already in its final state. Color and opacity transitions still play. Trix
+sets no global reset that shrinks every duration to zero: done that way, some
+animations lurch harder instead of softer. Follow the same pattern in your own
+CSS:
+
+```css
+.card_image {
+  @media (prefers-reduced-motion: no-preference) {
+    transition: scale var(--hover-duration) var(--hover-ease);
+  }
+}
+```
+
+## Moving content can be paused
+
+WCAG 2.2.2: anything that moves for more than five seconds must be pausable.
+
+- **Video** that autoplays shows a pause button — `pauseButton`, on by default
+  with `autoplay`, in any of nine `pausePosition`s.
+- **Marquee** comes with a pause control. Keyboard focus anywhere inside it
+  freezes the strip, which keeps a focused link in place for whoever is moving
+  through the page by keyboard.
+- **Tabs** with `playback="auto"` have a pause control. Off screen, and after
+  the visitor's Pause, they always hold; focus holds them only until Play, and
+  after Play each focus or off-screen change restarts the 6 s timer.
+
+With reduced motion, autoplaying video starts paused, and marquees and tabs
+both start still; Play starts each one.

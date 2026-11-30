@@ -1,0 +1,66 @@
+---
+title: How components work
+description: The contract every component keeps — render, props in one order, variants as props, utilities only on the outside — and the naming rules for your own.
+order: 7
+---
+
+## The contract
+
+- **`render`** — every component takes it, and `render={false}` renders
+  nothing. So does a missing required prop or empty required slot: an empty
+  `Card` never draws an empty box.
+- **Other attributes pass to the root element** — `id`, `aria-*`, `data-*`,
+  event handlers.
+- **`class` takes utility classes only.** One instance can be adjusted
+  (`class="margin-top-0"`); a new look for the component is a
+  [variant](/docs/system/variants).
+- **Props describe intent, not CSS.** `emphasis="secondary"`, not
+  `background="transparent"`.
+- **Mismatched props fail `astro check`.** Variant props form a
+  discriminated union: `direction` exists only on `variant="arrow"`, `href`
+  only on `element="link"`.
+
+## Props in one order
+
+Props follow one fixed order in every component, so your editor's suggestions
+always come up in the same predictable sequence: `render` first, the content an
+instance supplies next, `variant` after that, then any props tied to particular
+variants, then rarely used options, and finally `class` followed by whatever
+attributes pass through. `/trix-audit-props` verifies the order.
+
+## When a new component is worth it
+
+A guess at later reuse, a shorter page and markup gathered into tidy groups all
+fall short as reasons: only an element with a script or CSS of its own justifies
+a new component. Most sections are a `Section`, a `ContentWrapper`, and the
+typography and buttons inside it.
+
+## Naming
+
+| Thing                        | Name                                              | Example                                   |
+| ---------------------------- | ------------------------------------------------- | ----------------------------------------- |
+| a content block              | role, then variant: in `src/components/content/`  | `HeroHome`, `CtaMain`, `PricingTable`     |
+| a section that owns a script | the same, in `src/components/section/`            | `ScrollStory`                             |
+| a component's root           | the family, then `_wrap`                          | `.press-list_wrap`                        |
+| an element inside it         | the family and an underscore, then what it is for | `.press-list_layout`, `.press-list_title` |
+| a variant                    | unprefixed: it joins the root's class list        | `.tabs_wrap.side`                         |
+| a token                      | kebab-case, scale steps numbered or sized         | `--space-7`, `--radius-small`             |
+| a utility                    | the property and the step                         | `padding-top-7`, `gap-3`                  |
+
+Why `_wrap`: variant classes carry no prefix, so a root named just `.card`
+would also catch every variant someone names `card`. The CSS
+behind a child may change later, and a name describing how it works would then
+mislead, so a child is named after its purpose: `_layout`, not `_grid`.
+
+## Styling a component
+
+- A component's CSS sits in its own file's `<style is:global>` block, inside
+  `@layer components`.
+- Tokens only, never `px`: `em` where a size follows the text, `ch` to cap a
+  line, `rem` for the rest.
+- Aim for a single media query in each component, placed inside the selector
+  it restyles and set at a [breakpoint](/docs/system/fluid-sizing#breakpoints-still-exist).
+- Never style a library component from outside it. Style the plain HTML your
+  component owns.
+
+`TRIX.md` in the project has the full acceptance lists.

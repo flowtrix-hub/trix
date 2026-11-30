@@ -1,0 +1,90 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { slotContent } from "@/utils/slots.ts";
+
+interface Props extends HTMLAttributes<"div"> {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** Text of the group's heading. */
+  title: string;
+  /** A short line under the heading saying what the group holds. */
+  caption?: string;
+  /** Layout of the items. Defaults to `list`. */
+  variant?: "list" | "rows" | "tiles" | "cards";
+}
+
+const {
+  render = true,
+  title,
+  caption,
+  variant = "list",
+  class: extra,
+  ...passed
+} = Astro.props;
+
+const members = render ? await slotContent(Astro.slots) : "";
+const classes = ["style-guide-group_wrap"];
+if (variant !== "list") classes.push(variant);
+if (extra) classes.push(extra);
+---
+
+{
+  title && members && (
+    <div class={classes.join(" ")} {...passed}>
+      <div class="style-guide-group_head">
+        <h3 class="style-guide-group_title text-style-h5">{title}</h3>
+        {caption && (
+          <p class="style-guide-group_caption text-style-small">{caption}</p>
+        )}
+      </div>
+      <div class="style-guide-group_list" set:html={members} />
+    </div>
+  )
+}
+
+<style is:global>
+  @layer components {
+    .style-guide-group_wrap {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-5);
+      width: 100%;
+      .style-guide-group_head {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+      }
+      .style-guide-group_title,
+      .style-guide-group_caption {
+        margin: 0;
+      }
+      .style-guide-group_caption {
+        max-width: 60ch;
+        color: var(--text-2);
+      }
+      .style-guide-group_list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-6);
+      }
+      &.rows .style-guide-group_list {
+        gap: 0;
+        border-top: var(--border-width) solid var(--border);
+        > * {
+          padding-block: var(--space-4);
+          border-bottom: var(--border-width) solid var(--border);
+        }
+      }
+      &:is(.tiles, .cards) .style-guide-group_list {
+        display: grid;
+        gap: var(--site-gutter);
+      }
+      &.tiles .style-guide-group_list {
+        grid-template-columns: repeat(auto-fill, minmax(min(11rem, 40%), 1fr));
+      }
+      &.cards .style-guide-group_list {
+        grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+      }
+    }
+  }
+</style>

@@ -1,0 +1,31 @@
+---
+title: Select
+description: The native select element, filled from a list of your own or from built-in sets of months, days, years and US states.
+order: 64
+component: form/Select
+---
+
+```astro live stage="stack"
+<Select label="Role" options={["Designer", "Developer", "Producer"]} />
+<Select variant="state" />
+```
+
+A native `<select>`, so keyboards, screen readers and the pickers on phones
+all work the way people expect. With `variant="list"`, the default, the
+choices come from `options`, each entry a plain string or a `{ label, value }`
+object. `month`, `day`, `year` and `state` carry their own lists and take no
+`options`. `from` and `to` set the range of years `year` offers; `state` lists
+the 50 US states, leaving out DC and the territories.
+
+In browsers that let the dropdown list itself be styled, the list fades in as
+it opens, growing slightly into place unless the visitor prefers reduced
+motion, and the option the keyboard is on wears a focus ring.
+
+`error` behaves as it does on [`Input`](/docs/components/input): its message
+appears beneath the field once the visitor leaves it with no valid choice or
+tries to send the form. Inside a `Form` it becomes part of what screen readers
+say for the field, and is spoken aloud as it shows.
+
+## Props
+
+<Props of="form/Select" />

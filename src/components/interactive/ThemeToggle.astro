@@ -1,0 +1,139 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { COLOR_MODE } from "@/consts.ts";
+
+type Props = HTMLAttributes<"button"> & {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** The switch's name for screen readers while the page is light. */
+  darkLabel?: string;
+  /** The switch's name for screen readers while the page is dark. */
+  lightLabel?: string;
+};
+
+const {
+  render = true,
+  darkLabel = "Switch to dark mode",
+  lightLabel = "Switch to light mode",
+  class: utilities,
+  ...passed
+} = Astro.props;
+---
+
+{
+  render && COLOR_MODE === "auto" && (
+    <button
+      type="button"
+      class:list={["theme-toggle_wrap", utilities]}
+      {...passed}
+    >
+      <span class="theme-toggle_thumb" aria-hidden="true" />
+      {/* Named by what a press does. The CSS shows the one that fits. */}
+      <span class="theme-toggle_to-dark sr-only">{darkLabel}</span>
+      <span class="theme-toggle_to-light sr-only">{lightLabel}</span>
+    </button>
+  )
+}
+
+<script>
+  import { COLOR_MODE } from "@/consts.ts";
+  import { mount } from "@/utils/mount.ts";
+
+  // A site held in light or dark builds without any of this. The switch keeps
+  // no state of its own: the CSS draws it from the mode on <html> or, with
+  // none, from the system, so it is right on any page and after any swap.
+  if (COLOR_MODE === "auto") {
+    const html = document.documentElement;
+
+    mount(".theme-toggle_wrap", (button) => {
+      button.addEventListener("click", () => {
+        const system = matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light";
+        const next =
+          (html.dataset.mode ?? system) === "dark" ? "light" : "dark";
+        // Landing on the system's own mode forgets the choice, so the page
+        // follows the system again.
+        const mode = next === system ? null : next;
+        try {
+          if (mode) localStorage.setItem("trix-mode", mode);
+          else localStorage.removeItem("trix-mode");
+        } catch {
+          // Storage refused: the switch still works until the page is left.
+        }
+        if (mode) html.dataset.mode = mode;
+        else delete html.dataset.mode;
+        document
+          .querySelector('meta[name="color-scheme"]')
+          ?.setAttribute("content", mode ?? "light dark");
+      });
+    });
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    /* In em, so the switch grows with the text around it. */
+    .theme-toggle_wrap {
+      position: relative;
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      width: 2.75em;
+      height: 1.5em;
+      padding: 0.1875em;
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-round);
+      background-color: var(--background-2);
+      transition: background-color var(--hover-duration) var(--hover-ease);
+    }
+
+    .theme-toggle_wrap .theme-toggle_thumb {
+      width: 1.125em;
+      height: 1.125em;
+      border-radius: var(--radius-round);
+      background-color: var(--text);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .theme-toggle_wrap .theme-toggle_thumb {
+        transition: translate var(--open-duration) var(--open-ease);
+      }
+    }
+
+    /* The thumb keeps a colour the system's palette can't blank out. */
+    @media (forced-colors: active) {
+      .theme-toggle_wrap .theme-toggle_thumb {
+        forced-color-adjust: none;
+        background: ButtonText;
+      }
+    }
+
+    .theme-toggle_wrap .theme-toggle_to-light {
+      display: none;
+    }
+
+    /* Dark: the mode the visitor picked, or the system's when none is. */
+    :root[data-mode="dark"] .theme-toggle_wrap .theme-toggle_thumb {
+      translate: 1.25em 0;
+    }
+    :root[data-mode="dark"] .theme-toggle_wrap .theme-toggle_to-dark {
+      display: none;
+    }
+    :root[data-mode="dark"] .theme-toggle_wrap .theme-toggle_to-light {
+      display: inline;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-mode="light"]) .theme-toggle_wrap .theme-toggle_thumb {
+        translate: 1.25em 0;
+      }
+      :root:not([data-mode="light"]) .theme-toggle_wrap .theme-toggle_to-dark {
+        display: none;
+      }
+      :root:not([data-mode="light"]) .theme-toggle_wrap .theme-toggle_to-light {
+        display: inline;
+      }
+    }
+  }
+</style>

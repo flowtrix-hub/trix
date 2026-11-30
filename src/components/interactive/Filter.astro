@@ -1,0 +1,1043 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import Button from "@/components/Button.astro";
+import { slotContent } from "@/utils/slots.ts";
+
+type Props = HTMLAttributes<"div"> & {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** Puts the controls above the results, or in a column to their side. */
+  variant?: "top" | "side";
+  /** Across fields, an item has to meet `all` the chosen ones, or `any` one. */
+  match?: "all" | "any";
+  /** Results follow every keystroke and pick (`input`), or wait for Apply (`submit`). */
+  on?: "input" | "submit";
+  /** How a long list is split up. */
+  paging?: "none" | "more" | "infinite" | "pages";
+  /** Items on each page. Defaults to `12`.
+   *
+   * @int
+   * @min 1 */
+  pageSize?: number;
+  /** Page numbers listed either side of the current one. Defaults to `1`.
+   *
+   * @int
+   * @min 0 */
+  siblings?: number;
+  /** Page numbers always listed at the start and the end. Defaults to `1`.
+   *
+   * @int
+   * @min 1 */
+  boundary?: number;
+  /** Keeps the choice in the URL, so a shared or reloaded link shows the same results. Defaults to `true`. */
+  url?: boolean;
+  /** How results come in. */
+  animation?: "fade" | "slide" | "none";
+  /** Template of the count line. `{results}` is how many match, `{total}` how many there are, `{shown}` how many are on screen, and `{from}` and `{to}` the span of this page. */
+  countText?: string;
+  /** Text of the button that clears every field. Defaults to `Clear all`. */
+  clearText?: string;
+  /** Text of the load-more button. Defaults to `Load more`. */
+  moreText?: string;
+  /** Text of the Apply button, shown when `on` is `submit`. Defaults to `Apply`. */
+  applyText?: string;
+};
+
+const {
+  render = true,
+  variant = "top",
+  match = "all",
+  on = "input",
+  paging = "none",
+  pageSize = 12,
+  siblings = 1,
+  boundary = 1,
+  url = true,
+  animation = "fade",
+  countText,
+  clearText = "Clear all",
+  moreText = "Load more",
+  applyText = "Apply",
+  class: className,
+  ...rest
+} = Astro.props;
+
+const size = Math.max(1, Math.floor(pageSize));
+
+const counted = {
+  pages: "Showing {from}–{to} of {results}",
+  none: "Showing {results} of {total}",
+  more: "Showing {shown} of {results}",
+  infinite: "Showing {shown} of {results}",
+};
+
+const config = JSON.stringify({
+  match,
+  on,
+  paging,
+  pageSize: size,
+  siblings,
+  boundary,
+  url,
+  countText: countText ?? counted[paging],
+});
+
+// Items past the first page are marked here, so the stylesheet can hold
+// them back until the script takes over, with no jump on load.
+let items = await slotContent(Astro.slots);
+if (paging !== "none") {
+  let seen = 0;
+  items = items.replaceAll(" data-filter-item=", (hit) =>
+    ++seen > size ? ` data-filter-later${hit}` : hit,
+  );
+}
+
+const stepped = paging === "more" || paging === "infinite";
+---
+
+{
+  render && (
+    <div
+      class:list={[
+        "filter_wrap",
+        variant === "side" && "side",
+        animation !== "none" && animation,
+        className,
+      ]}
+      data-filter={config}
+      {...rest}
+    >
+      <search class="filter_controls">
+        <form class="filter_form" method="get">
+          <slot name="controls" />
+          {on === "submit" && (
+            <Button class="filter_apply" type="submit">
+              {applyText}
+            </Button>
+          )}
+        </form>
+      </search>
+      <div class="filter_main">
+        <div class="filter_bar">
+          <p class="filter_count text-style-main" role="status" />
+          <ul class="filter_tags" role="list" aria-label="Active filters" />
+          <button class="filter_clear text-style-small" type="button" hidden>
+            {clearText}
+          </button>
+        </div>
+        <div class="filter_results" tabindex="-1">
+          <Fragment set:html={items} />
+        </div>
+        <div class="filter_empty text-style-main" hidden>
+          <slot name="empty">
+            Nothing matches. Remove a filter or try another search.
+          </slot>
+        </div>
+        {stepped && (
+          <div class="filter_paging" hidden>
+            <Button emphasis="secondary" data-filter-more>
+              {moreText}
+            </Button>
+          </div>
+        )}
+        {paging === "pages" && (
+          <nav class="filter_paging" aria-label="Pages" hidden>
+            <Button
+              variant="arrow"
+              emphasis="secondary"
+              direction="back"
+              label="Previous page"
+              data-filter-step="-1"
+            />
+            <ol class="filter_pages" />
+            <Button
+              variant="arrow"
+              emphasis="secondary"
+              label="Next page"
+              data-filter-step="1"
+            />
+          </nav>
+        )}
+      </div>
+    </div>
+  )
+}
+
+<script>
+  import { mount } from "@/utils/mount.ts";
+  import {
+    compareBy,
+    matches,
+    pageRange,
+    parseSort,
+    type Condition,
+    type Fields,
+    type Operator,
+  } from "@/utils/filter.ts";
+
+  const QUIET = 250;
+  const MAX_STAGGER = 8;
+  const MARK = "filter-match";
+  // Longest stretch of counting before the page gets a turn.
+  const SLICE = 50;
+
+  const breathe = (): Promise<void> =>
+    globalThis.scheduler?.yield?.() ??
+    new Promise((done) => window.setTimeout(done));
+  const canMove = "moveBefore" in Element.prototype;
+
+  type Settings = {
+    match?: "all" | "any";
+    on?: "input" | "submit";
+    paging?: "none" | "more" | "infinite" | "pages";
+    pageSize?: number;
+    siblings?: number;
+    boundary?: number;
+    url?: boolean;
+    countText?: string;
+  };
+
+  /** What FilterField writes into `data-filter-control`. */
+  type Description = {
+    kind: "checkbox" | "radio" | "select" | "search" | "range" | "sort";
+    key: string;
+    label: string;
+    fields: string[];
+    op: Operator;
+    match: "any" | "all";
+    fuzzy?: boolean;
+    highlight?: boolean;
+    counts?: boolean;
+    empty?: "disable" | "hide";
+    type?: "number" | "date";
+  };
+
+  type Choice = HTMLOptionElement | HTMLInputElement;
+  type Control = { element: HTMLElement; is: Description; choices: Choice[] };
+  type Row = {
+    element: HTMLElement;
+    index: number;
+    fields: Fields;
+    text: string;
+    /** Its text nodes, gathered the first time a search marks it. */
+    nodes?: Text[];
+  };
+  type Chosen = Condition & { control: Control; bound?: "from" | "to" };
+  type Field = HTMLInputElement | HTMLSelectElement;
+
+  const isToggle = (field: Field): field is HTMLInputElement =>
+    field instanceof HTMLInputElement &&
+    (field.type === "checkbox" || field.type === "radio");
+
+  mount(".filter_wrap", (wrap, signal) => {
+    // First of all: should anything below fail, the held-back items show.
+    wrap.classList.add("is-ready");
+
+    const {
+      match = "all",
+      on = "input",
+      paging: mode = "none",
+      pageSize = 12,
+      siblings = 1,
+      boundary = 1,
+      url: inUrl = true,
+      countText = "",
+    }: Settings = JSON.parse(wrap.dataset.filter ?? "{}");
+
+    const form = wrap.querySelector<HTMLFormElement>(".filter_form");
+    const results = wrap.querySelector<HTMLElement>(".filter_results");
+    const status = wrap.querySelector<HTMLElement>(".filter_count");
+    const tagList = wrap.querySelector<HTMLElement>(".filter_tags");
+    const clearAll = wrap.querySelector<HTMLElement>(".filter_clear");
+    const empty = wrap.querySelector<HTMLElement>(".filter_empty");
+    if (!form || !results || !status || !tagList || !clearAll || !empty) return;
+    const pager = wrap.querySelector<HTMLElement>(".filter_paging");
+    const more = wrap.querySelector<HTMLElement>("[data-filter-more]");
+    const numbers = wrap.querySelector<HTMLElement>(".filter_pages");
+    const steps = [
+      ...wrap.querySelectorAll<HTMLButtonElement>("[data-filter-step]"),
+    ];
+
+    const locale = document.documentElement.lang || undefined;
+    const prefix = wrap.id ? `${wrap.id}-` : "";
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+
+    const rows: Row[] = [
+      ...results.querySelectorAll<HTMLElement>("[data-filter-item]"),
+    ].map((element, index) => ({
+      element,
+      index,
+      fields: JSON.parse(element.dataset.filterItem || "{}"),
+      text: element.textContent ?? "",
+    }));
+
+    const fields = [...form.querySelectorAll<Field>("input, select")].filter(
+      (field) => field.name,
+    );
+    const fieldsNamed = (name: string) =>
+      fields.filter((field) => field.name === name);
+
+    const controls: Control[] = [
+      ...form.querySelectorAll<HTMLElement>("[data-filter-control]"),
+    ].map((element) => {
+      const is: Description = JSON.parse(element.dataset.filterControl ?? "");
+      const choices = fieldsNamed(is.key).flatMap((field): Choice[] => {
+        if (field instanceof HTMLSelectElement)
+          // The prompt Select adds is hidden and empty; it is no choice.
+          return [...field.options].filter((o) => !(o.hidden && !o.value));
+        return isToggle(field) ? [field] : [];
+      });
+      return { element, is, choices };
+    });
+
+    // Tags name a choice the way its control shows it.
+    const labels = new Map<string, string>();
+    const labelKey = (key: string, value: string) => `${key}\n${value}`;
+    for (const { is, choices } of controls)
+      for (const choice of choices) {
+        let text: string;
+        if (choice instanceof HTMLOptionElement) {
+          text = choice.text;
+          choice.dataset.label = text;
+        } else {
+          text =
+            choice.closest("label")?.querySelector(".form-choice_text")
+              ?.textContent ?? choice.value;
+        }
+        labels.set(labelKey(is.key, choice.value), text.trim());
+      }
+
+    const count = new Intl.NumberFormat(locale);
+    const day = new Intl.DateTimeFormat(locale, {
+      dateStyle: "medium",
+      timeZone: "UTC",
+    });
+    const shown = (is: Description, value: string) => {
+      if (is.type === "date") {
+        const time = Date.parse(value);
+        if (!Number.isNaN(time)) return day.format(time);
+      }
+      if (is.type === "number" && value.trim() && Number.isFinite(+value))
+        return count.format(+value);
+      return value;
+    };
+
+    const keys = new Set(
+      [...form.querySelectorAll("[name]")].map((el) =>
+        el.getAttribute("name")!,
+      ),
+    );
+    const firstSort = form.querySelector('[name="sort"]');
+    const sortDefault =
+      firstSort instanceof HTMLSelectElement ? firstSort.value : "";
+
+    let page = 1;
+    if (inUrl) {
+      const params = new URLSearchParams(location.search);
+      for (const name of keys) {
+        if (!params.has(prefix + name)) continue;
+        const values = params.getAll(prefix + name);
+        for (const field of fieldsNamed(name)) {
+          if (isToggle(field)) field.checked = values.includes(field.value);
+          else if (
+            !(field instanceof HTMLSelectElement) ||
+            [...field.options].some((o) => o.value === values[0])
+          )
+            field.value = values[0];
+        }
+      }
+      page = Math.max(1, Number(params.get(`${prefix}page`)) || 1);
+    }
+
+    const canMark = "highlights" in CSS;
+    let marked: Range[] = [];
+    let pages = 1;
+    let applied = "";
+    let order = rows;
+    let typing: number | undefined;
+
+    const read = () => {
+      const data = new FormData(form);
+      const chosen: Chosen[] = [];
+      for (const control of controls) {
+        const { is } = control;
+        if (is.kind === "sort") continue;
+        if (is.kind === "range") {
+          for (const bound of ["from", "to"] as const) {
+            const key = `${is.key}-${bound}`;
+            const value = String(data.get(key) ?? "").trim();
+            if (!value) continue;
+            const op = bound === "from" ? "greater-equal" : "less-equal";
+            chosen.push({
+              key,
+              op,
+              values: [value],
+              fields: is.fields,
+              match: is.match,
+              control,
+              bound,
+            });
+          }
+          continue;
+        }
+        const values = data
+          .getAll(is.key)
+          .map((v) => String(v).trim())
+          .filter(Boolean);
+        if (values.length)
+          chosen.push({
+            key: is.key,
+            op: is.op,
+            fields: is.fields,
+            match: is.match,
+            values,
+            fuzzy: is.fuzzy,
+            control,
+          });
+      }
+      return { data, chosen, sort: String(data.get("sort") ?? "") };
+    };
+
+    /** Puts the items in `sort` order; says whether that order is new. */
+    const arrange = (sort: string) => {
+      if (sort === applied) return false;
+      applied = sort;
+      const by = parseSort(sort);
+      const compare = by && compareBy(by.field, by.direction, locale);
+      order = rows.toSorted(
+        (a, b) => (compare ? compare(a, b) : 0) || a.index - b.index,
+      );
+      // Each item stays under its own parent, wherever that is. Moving
+      // rather than re-inserting keeps focus and running media in place.
+      for (const { element } of order) {
+        const parent = element.parentElement;
+        if (canMove) parent?.moveBefore(element, null);
+        else parent?.append(element);
+      }
+      return true;
+    };
+
+    const unmark = () => {
+      const shared = canMark ? CSS.highlights.get(MARK) : undefined;
+      for (const range of marked) shared?.delete(range);
+      marked = [];
+    };
+
+    const mark = (chosen: Chosen[], visible: Row[]) => {
+      if (!canMark) return;
+      unmark();
+      const terms = chosen
+        .filter((c) =>
+          controls.some((k) => k.is.highlight && k.is.key === c.key),
+        )
+        .flatMap((c) => c.values.join(" ").toLowerCase().split(/\s+/))
+        .filter((term) => term.length > 1);
+      if (!terms.length) return;
+
+      for (const row of visible) {
+        if (!row.nodes) {
+          row.nodes = [];
+          const walk = document.createTreeWalker(
+            row.element,
+            NodeFilter.SHOW_TEXT,
+          );
+          for (let node = walk.nextNode(); node; node = walk.nextNode())
+            row.nodes.push(node as Text);
+        }
+        for (const node of row.nodes) {
+          const lower = (node.nodeValue ?? "").toLowerCase();
+          for (const term of terms) {
+            let at = lower.indexOf(term);
+            while (at >= 0) {
+              const range = new Range();
+              range.setStart(node, at);
+              range.setEnd(node, at + term.length);
+              marked.push(range);
+              at = lower.indexOf(term, at + term.length);
+            }
+          }
+        }
+      }
+
+      // Every Filter on the page adds to one highlight and removes only its own.
+      let shared = CSS.highlights.get(MARK);
+      if (!shared) {
+        shared = new Highlight();
+        CSS.highlights.set(MARK, shared);
+      }
+      for (const range of marked) shared.add(range);
+    };
+
+    const clearName = (name: string, value?: string) => {
+      for (const field of fieldsNamed(name)) {
+        if (field instanceof HTMLSelectElement || !isToggle(field))
+          field.value = "";
+        else if (field.type === "radio") field.checked = field.value === "";
+        else if (value === undefined || field.value === value)
+          field.checked = false;
+      }
+    };
+
+    const clearControl = ({ is }: Control) => {
+      if (is.kind !== "range") return clearName(is.key);
+      clearName(`${is.key}-from`);
+      clearName(`${is.key}-to`);
+    };
+
+    const focusFirst = (within: ParentNode) =>
+      within.querySelector<HTMLElement>("input, select")?.focus();
+
+    const makeTag = (text: string, remove: () => void) => {
+      const item = document.createElement("li");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "filter_tag text-style-small";
+      button.setAttribute("aria-label", `Remove ${text}`);
+      button.textContent = text;
+      button.addEventListener("click", () => {
+        const at = [...tagList.children].indexOf(item);
+        remove();
+        change();
+        const left = tagList.querySelectorAll("button");
+        const next = left[Math.min(at, left.length - 1)];
+        if (next) next.focus();
+        else focusFirst(form);
+      });
+      item.append(button);
+      return item;
+    };
+
+    const tagsFor = (c: Chosen) => {
+      const { is } = c.control;
+      if (is.kind === "search")
+        return [
+          makeTag(`${is.label}: “${c.values.join(" ")}”`, () =>
+            clearName(c.key),
+          ),
+        ];
+      if (is.kind === "range") {
+        const sign = c.bound === "from" ? "≥" : "≤";
+        return [
+          makeTag(`${is.label} ${sign} ${shown(is, c.values[0])}`, () =>
+            clearName(c.key),
+          ),
+        ];
+      }
+      return c.values.map((value) =>
+        makeTag(
+          `${is.label}: ${labels.get(labelKey(is.key, value)) ?? value}`,
+          () => clearName(c.key, is.kind === "checkbox" ? value : undefined),
+        ),
+      );
+    };
+
+    const pageButton = (n: number | "…") => {
+      const item = document.createElement("li");
+      if (n === "…") {
+        item.className = "filter_gap";
+        item.setAttribute("aria-hidden", "true");
+        item.textContent = "…";
+        return item;
+      }
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "filter_page text-style-main";
+      button.dataset.page = String(n);
+      button.textContent = count.format(n);
+      button.setAttribute("aria-label", `Page ${button.textContent}`);
+      if (n === page) button.setAttribute("aria-current", "page");
+      item.append(button);
+      return item;
+    };
+
+    // What each option would leave is counted after the results have painted,
+    // a slice at a time. A newer update makes an older run stop.
+    let run = 0;
+    const recount = async (chosen: Chosen[]) => {
+      const mine = ++run;
+      let since = -Infinity;
+      // Hands the page a turn; true once a newer run or the teardown wins.
+      const rest = async () => {
+        await breathe();
+        since = performance.now();
+        return mine !== run || signal.aborted;
+      };
+      // Every count and state waits here until the run ends, so the page
+      // changes once and a run that lost the race changes nothing.
+      const writes: (() => void)[] = [];
+      for (const control of controls) {
+        const { is, choices } = control;
+        if (!is.counts && !is.empty) continue;
+        const others = chosen.filter((c) => c.control !== control);
+        const own = chosen.find((c) => c.control === control)?.values ?? [];
+        for (const choice of choices) {
+          if (performance.now() - since > SLICE && (await rest())) return;
+          const value = choice.value;
+          const trial: Condition[] = value
+            ? [
+                ...others,
+                {
+                  key: is.key,
+                  fields: is.fields,
+                  op: is.op,
+                  match: is.match,
+                  values:
+                    is.match === "all"
+                      ? [...new Set([...own, value])]
+                      : [value],
+                },
+              ]
+            : others;
+          // One choice can mean a fuzzy pass over every row, so the clock is
+          // read between rows too.
+          let total = 0;
+          for (const row of rows) {
+            if (performance.now() - since > SLICE && (await rest())) return;
+            if (matches(row, trial, match)) total++;
+          }
+          const empty = value !== "" && total === 0;
+          // The option in hand stays usable, even when it leaves nothing.
+          // Focus and the checked state are read as the writes land: a
+          // keyboard can reach an option while the run is still counting.
+          const none = () => empty && choice !== document.activeElement;
+
+          if (choice instanceof HTMLOptionElement) {
+            const label = choice.dataset.label ?? "";
+            const text = is.counts
+              ? `${label} (${count.format(total)})`
+              : label;
+            writes.push(() => {
+              const off = !choice.selected && none() && !!is.empty;
+              choice.text = text;
+              choice.disabled = off;
+              choice.hidden = off && is.empty === "hide";
+            });
+          } else {
+            const holder = choice.closest("label");
+            const slot = holder?.querySelector("[data-filter-count]");
+            const text = count.format(total);
+            writes.push(() => {
+              const gone = !choice.checked && none();
+              if (slot) slot.textContent = text;
+              choice.disabled = gone && is.empty === "disable";
+              if (holder) holder.hidden = gone && is.empty === "hide";
+            });
+          }
+        }
+      }
+      if (mine !== run || signal.aborted) return;
+      for (const write of writes) write();
+    };
+
+    const update = (focus?: "results" | "arrival") => {
+      const { data, chosen, sort } = read();
+      const sorted = arrange(sort) && wrap.hasAttribute("data-changed");
+
+      const found = order.filter((row) => matches(row, chosen, match));
+      const size = mode === "none" ? Infinity : pageSize;
+      pages = Math.max(1, Math.ceil(found.length / size));
+      page = Math.min(page, pages);
+      // `more` and `infinite` keep every page so far, from the top.
+      const start = mode === "pages" ? (page - 1) * size : 0;
+      const end = Math.min(found.length, page * size);
+      const visible = found.slice(start, end);
+      const onScreen = new Set(visible);
+
+      // Only items coming in are staggered, in the order they arrive.
+      let arrived = 0;
+      let firstArrival: HTMLElement | undefined;
+      for (const row of order) {
+        const { element } = row;
+        const show = onScreen.has(row);
+        if (show && element.hidden) {
+          element.style.setProperty(
+            "--_i",
+            String(Math.min(arrived++, MAX_STAGGER)),
+          );
+          firstArrival ??= element;
+        }
+        element.hidden = !show;
+      }
+
+      const tokens: Record<string, number> = {
+        results: found.length,
+        total: rows.length,
+        shown: visible.length,
+        from: visible.length ? start + 1 : 0,
+        to: end,
+      };
+      empty.hidden = found.length > 0;
+      status.textContent = found.length
+        ? countText.replace(/\{(\w+)\}/g, (token, name: string) =>
+            Object.hasOwn(tokens, name) ? count.format(tokens[name]) : token,
+          )
+        : (empty.textContent ?? "").trim();
+      // A new order is heard, not seen: the sort control already shows it.
+      if (sorted) {
+        const said = document.createElement("span");
+        said.className = "sr-only";
+        said.textContent = `Sorted by ${labels.get(labelKey("sort", sort)) ?? sort}, `;
+        status.prepend(said);
+      }
+
+      tagList.replaceChildren(...chosen.flatMap(tagsFor));
+      clearAll.hidden = chosen.length === 0;
+
+      for (const control of controls) {
+        const active = chosen.some((c) => c.control === control);
+        control.element.classList.toggle("is-active", active);
+        const own = control.element.querySelector<HTMLElement>(
+          ".filter-field_clear",
+        );
+        if (own) own.hidden = !active;
+      }
+
+      if (pager) pager.hidden = pages <= 1 || (!!more && end >= found.length);
+      for (const step of steps) {
+        const to = page + Number(step.dataset.filterStep);
+        step.disabled = to < 1 || to > pages;
+      }
+      numbers?.replaceChildren(
+        ...pageRange(page, pages, siblings, boundary).map(pageButton),
+      );
+
+      mark(chosen, visible);
+
+      if (inUrl) {
+        const next = new URL(location.href);
+        for (const name of keys) next.searchParams.delete(prefix + name);
+        next.searchParams.delete(`${prefix}page`);
+        for (const [name, value] of data) {
+          if (value === "" || (name === "sort" && value === sortDefault))
+            continue;
+          next.searchParams.append(prefix + name, String(value));
+        }
+        if (page > 1) next.searchParams.set(`${prefix}page`, String(page));
+        if (next.href !== location.href)
+          history.replaceState(history.state, "", next);
+      }
+
+      if (focus === "results") results.focus({ preventScroll: true });
+      else if (focus === "arrival" && firstArrival) {
+        firstArrival.tabIndex = -1;
+        firstArrival.focus({ preventScroll: true });
+      }
+
+      void recount(chosen);
+    };
+
+    // Entry motion is keyed to data-changed, so the first paint stays still.
+    const change = () => {
+      wrap.setAttribute("data-changed", "");
+      page = 1;
+      update();
+    };
+
+    const goTo = (n: number) => {
+      wrap.setAttribute("data-changed", "");
+      page = Math.min(Math.max(n, 1), pages);
+      update("results");
+      if (results.getBoundingClientRect().top < 0)
+        results.scrollIntoView({
+          block: "start",
+          behavior: reduce.matches ? "auto" : "smooth",
+        });
+    };
+
+    const loadMore = (focus: boolean) => {
+      wrap.setAttribute("data-changed", "");
+      page++;
+      update(focus ? "arrival" : undefined);
+    };
+
+    form.addEventListener("input", (event) => {
+      const target = event.target as Field;
+      if (on === "submit" && target.name !== "sort") return;
+      window.clearTimeout(typing);
+      if (target instanceof HTMLSelectElement || isToggle(target)) change();
+      else typing = window.setTimeout(change, QUIET);
+    });
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      window.clearTimeout(typing);
+      change();
+    });
+
+    clearAll.addEventListener("click", () => {
+      for (const control of controls)
+        if (control.is.kind !== "sort") clearControl(control);
+      change();
+      focusFirst(form);
+    });
+
+    for (const control of controls)
+      control.element
+        .querySelector(".filter-field_clear")
+        ?.addEventListener("click", () => {
+          clearControl(control);
+          change();
+          focusFirst(control.element);
+        });
+
+    for (const step of steps)
+      step.addEventListener("click", () =>
+        goTo(page + Number(step.dataset.filterStep)),
+      );
+
+    numbers?.addEventListener("click", (event) => {
+      const hit = (event.target as Element).closest<HTMLElement>("[data-page]");
+      if (hit) goTo(Number(hit.dataset.page));
+    });
+
+    more?.addEventListener("click", () => loadMore(true));
+
+    let near: IntersectionObserver | undefined;
+    if (mode === "infinite" && more) {
+      near = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((e) => e.isIntersecting) || pager?.hidden) return;
+          loadMore(false);
+          // Watching afresh asks again, so short items keep loading while
+          // the button stays near.
+          near?.unobserve(more);
+          near?.observe(more);
+        },
+        { rootMargin: "0px 0px 50% 0px" },
+      );
+      near.observe(more);
+    }
+
+    signal.addEventListener("abort", () => {
+      window.clearTimeout(typing);
+      unmark();
+      near?.disconnect();
+    });
+
+    update();
+  });
+</script>
+
+<style is:global>
+  @layer components {
+    .filter_wrap {
+      --_stagger: 50ms;
+      display: grid;
+      gap: var(--space-6);
+      width: 100%;
+    }
+
+    .filter_form {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: start;
+      gap: var(--space-5);
+    }
+
+    .filter_form > .filter-field {
+      flex: 1 1 14rem;
+    }
+
+    @media (width >= 48rem) {
+      .filter_wrap.side {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+        align-items: start;
+      }
+
+      .filter_wrap.side .filter_form {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .filter_wrap.side .filter_form > .filter-field {
+        flex: none;
+      }
+    }
+
+    .filter_apply {
+      flex: none;
+      align-self: end;
+    }
+
+    .filter_main {
+      display: grid;
+      gap: var(--space-5);
+      min-width: 0;
+    }
+
+    /* Count, active tags and clear-all */
+
+    .filter_bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-3);
+    }
+
+    .filter_count {
+      margin-inline-end: auto;
+      color: var(--text-2);
+    }
+
+    .filter_tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      padding: 0;
+      list-style: none;
+    }
+
+    .filter_tags:empty {
+      display: none;
+    }
+
+    .filter_tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5em;
+      padding: 0.4em 0.9em;
+      background-color: var(--background-2);
+      border-radius: var(--radius-round);
+      transition: background-color var(--hover-duration) var(--hover-ease);
+    }
+
+    .filter_tag::after {
+      content: "×";
+      font-size: 1.25em;
+      line-height: 1;
+    }
+
+    .filter_clear {
+      padding: 0;
+      background: none;
+      color: var(--text-2);
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+
+    @media (hover: hover) {
+      .filter_tag:hover {
+        background-color: var(--background-3);
+      }
+
+      .filter_clear:hover {
+        color: var(--text);
+      }
+
+      .filter_page:not([aria-current]):hover {
+        border-color: var(--border);
+      }
+    }
+
+    /* Results */
+
+    .filter_results {
+      scroll-margin-top: calc(var(--nav-height) + var(--space-4));
+    }
+
+    .filter_item:focus-visible {
+      outline: var(--focus-width) solid var(--text);
+      outline-offset: var(--focus-offset);
+    }
+
+    .filter_empty {
+      padding-block: var(--space-6);
+      color: var(--text-2);
+      text-align: center;
+    }
+
+    ::highlight(filter-match) {
+      background-color: var(--text);
+      color: var(--background);
+    }
+
+    /* Paging */
+
+    .filter_paging {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-2);
+    }
+
+    .filter_pages {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-1);
+      padding: 0;
+      list-style: none;
+    }
+
+    .filter_page,
+    .filter_gap {
+      display: grid;
+      place-items: center;
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .filter_page {
+      padding-inline: 0.5em;
+      background: none;
+      border: var(--border-width) solid transparent;
+      border-radius: var(--radius-round);
+      transition:
+        background-color var(--hover-duration) var(--hover-ease),
+        color var(--hover-duration) var(--hover-ease);
+    }
+
+    .filter_page[aria-current] {
+      background-color: var(--text);
+      color: var(--background);
+    }
+
+    .filter_gap {
+      color: var(--text-2);
+    }
+
+    /* Without the script the whole list shows and the controls step aside */
+
+    @media (scripting: enabled) {
+      .filter_wrap:not(.is-ready) [data-filter-later] {
+        display: none;
+      }
+    }
+
+    @media (scripting: none) {
+      .filter_controls,
+      .filter_bar {
+        display: none;
+      }
+    }
+
+    /* Entry */
+
+    /* Under reduced motion only the fade stays; the rise and the stagger are
+       dropped */
+
+    .filter_wrap:is(.fade, .slide)[data-changed] .filter_item {
+      transition: opacity var(--open-duration) var(--open-ease);
+    }
+
+    @starting-style {
+      .filter_wrap:is(.fade, .slide)[data-changed] .filter_item {
+        opacity: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .filter_wrap:is(.fade, .slide)[data-changed] .filter_item {
+        transition-property: opacity, translate;
+        transition-delay: calc(var(--_i, 0) * var(--_stagger));
+      }
+
+      @starting-style {
+        .filter_wrap.slide[data-changed] .filter_item {
+          translate: 0 1rem;
+        }
+      }
+    }
+  }
+</style>

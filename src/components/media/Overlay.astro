@@ -1,0 +1,72 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"div"> {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** An even tint, or one that deepens toward the bottom where text usually sits. */
+  variant?: "solid" | "gradient";
+  /** Depth of the tint, mixed from the theme's background: at 100 it reaches 80% for `solid` and 60–62% for `gradient`, at 0 it vanishes. @min 0 @max 100 @int */
+  strength?: number;
+}
+
+const {
+  render = true,
+  variant = "solid",
+  strength = 50,
+  class: utilities,
+  ...passed
+} = Astro.props;
+
+const tint = variant === "gradient" ? "overlay gradient" : "overlay";
+---
+
+{
+  render && (
+    <div
+      {...{
+        class: utilities ? `${tint} ${utilities}` : tint,
+        style: `--_strength: ${strength};`,
+        ...passed,
+      }}
+    />
+  )
+}
+
+<style is:global>
+  @layer components {
+    /* The tint is the background colour of the theme in force here, so that
+       theme's text stays readable over the picture: a dark theme darkens it,
+       a light one washes it pale. */
+    .overlay {
+      --_tint: var(--background);
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background-color: color-mix(
+        in srgb,
+        var(--_tint) calc(var(--_strength, 50) / 100 * 80%),
+        transparent
+      );
+    }
+
+    .overlay.gradient {
+      background-color: color-mix(
+        in srgb,
+        var(--_tint) calc(var(--_strength, 50) / 100 * 60%),
+        transparent
+      );
+      background-image: linear-gradient(
+        to bottom,
+        transparent,
+        color-mix(
+            in srgb,
+            var(--_tint) calc(var(--_strength, 50) / 100 * 62%),
+            transparent
+          )
+          84%
+      );
+    }
+  }
+</style>

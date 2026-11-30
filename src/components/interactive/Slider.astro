@@ -1,0 +1,695 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import Button from "@/components/Button.astro";
+import { slotContent, topElements } from "@/utils/slots.ts";
+
+type Props = HTMLAttributes<"div"> & {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** What screen readers call the carousel. Defaults to `Slider`. */
+  label?: string;
+  /** Which content edges the slides can cross. Defaults to `bleed`. */
+  variant?: "bleed" | "crop-start" | "contained";
+  /**
+   * How many slides fit across below 30rem; a fraction shows a sliver of the next. Defaults to `1.02`.
+   * @min 1
+   * @max 12
+   */
+  xsmall?: number;
+  /**
+   * How many slides fit across from 30rem up; unset, `xsmall`'s number carries over.
+   * @min 1
+   * @max 12
+   */
+  small?: number;
+  /**
+   * How many slides fit across from 48rem up; unset, `small`'s number carries over.
+   * @min 1
+   * @max 12
+   */
+  medium?: number;
+  /**
+   * How many slides fit across from 62rem up; unset, `medium`'s number carries over.
+   * @min 1
+   * @max 12
+   */
+  large?: number;
+  /** Lets the arrow at either end carry on round to the far end, once there are three slides or more. Set `false` to stop at the ends. */
+  loop?: boolean;
+  /** With `auto` the row advances a step every 6 seconds, wrapping round at the end, and a pause button joins the arrows. */
+  playback?: "manual" | "auto";
+  /** Where the arrows and dots sit. At `top` they share the first row with the `header` slot. */
+  controls?: "bottom" | "top";
+  /** Shows a dot for each place the row can stop at. The arrows stay either way. */
+  markers?: boolean;
+};
+
+const {
+  render = true,
+  label = "Slider",
+  variant = "bleed",
+  xsmall = 1.02,
+  small,
+  medium,
+  large,
+  loop = true,
+  playback = "manual",
+  controls = "bottom",
+  markers = true,
+  class: utilities,
+  ...passed
+} = Astro.props;
+
+const [slidesHtml, headerHtml] = await Promise.all(
+  ["default", "header"].map((name) => slotContent(Astro.slots, name)),
+);
+
+// Each top-level element is a slide; text between them is dropped. The
+// script tag Astro writes after a component joins that component's slide.
+const slides: string[] = [];
+for (const html of topElements(slidesHtml))
+  if (html.startsWith("<script") && slides.length)
+    slides[slides.length - 1] += html;
+  else slides.push(html);
+const count = slides.length;
+
+// A count has to be a finite number above 0. Others are dropped with a
+// warning, and an xsmall of 1.02 is left out since the stylesheet says so.
+const dropped: string[] = [];
+const inline = [`--_slides: ${count}`];
+for (const [key, value] of [
+  ["xs", xsmall],
+  ["sm", small],
+  ["md", medium],
+  ["lg", large],
+] as const) {
+  if (value === undefined) continue;
+  if (!(Number.isFinite(value) && value > 0)) dropped.push(key);
+  else if (key !== "xs" || value !== 1.02)
+    inline.push(`--_visible-${key}: ${value}`);
+}
+if (dropped.length && import.meta.env.DEV)
+  console.warn(
+    `[trix] <Slider> ignores ${dropped.join(", ")}: the visible-slide count must be above 0.`,
+  );
+
+// class:list writes each key whose value is true, in this order.
+const modifiers = {
+  [variant]: variant !== "bleed",
+  loop,
+  auto: playback === "auto",
+  "controls-top": controls === "top",
+};
+---
+
+{
+  render && count > 0 && (
+    <div
+      class:list={["slider_wrap", modifiers, utilities]}
+      style={inline.join("; ")}
+      role="region"
+      aria-roledescription="carousel"
+      aria-label={label}
+      {...passed}
+    >
+      {headerHtml && <div class="slider_header" set:html={headerHtml} />}
+      {/* The controls come before the slides they move, so a keyboard
+          reaches them first. */}
+      <div class="slider_controls">
+        {markers && <div class="slider_markers" />}
+        <div class="slider_steps">
+          <Button
+            variant="arrow"
+            emphasis="secondary"
+            direction="back"
+            label="Previous slide"
+            data-step="-1"
+          />
+          <Button
+            variant="arrow"
+            emphasis="secondary"
+            label="Next slide"
+            data-step="1"
+          />
+        </div>
+        {playback === "auto" && (
+          <Button
+            variant="play"
+            emphasis="secondary"
+            label="Pause automatic rotation"
+            pressed
+            data-toggle
+          />
+        )}
+      </div>
+      <div class="slider_list" role="group" aria-label="Slides" tabindex="0">
+        {slides.map((html, i) => (
+          <div
+            class="slider_slide"
+            role="group"
+            aria-roledescription="slide"
+            aria-label={`${i + 1} of ${count}`}
+            set:html={html}
+          />
+        ))}
+      </div>
+      <p class="slider_status sr-only" role="status" />
+    </div>
+  )
+}
+
+<script>
+  import { mount } from "@/utils/mount.ts";
+
+  // Time between automatic steps, in milliseconds.
+  const INTERVAL = 6000;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const glideMode = (): ScrollBehavior => (calm.matches ? "auto" : "smooth");
+  const hasScrollEnd = "onscrollend" in window;
+
+  mount(".slider_wrap", (host, signal) => {
+    // Only this component's own parts: a slide may hold another Slider.
+    const bar = host.querySelector(":scope > .slider_controls");
+    const rail = host.querySelector<HTMLElement>(":scope > .slider_list");
+    const status = host.querySelector(":scope > .slider_status");
+    const dotRow = bar?.querySelector(":scope > .slider_markers");
+    const playButton = bar?.querySelector(":scope > [data-toggle]");
+    const steppers = [
+      ...(bar?.querySelectorAll<HTMLElement>(
+        ":scope > .slider_steps > [data-step]",
+      ) ?? []),
+    ];
+    const cells = rail ? [...rail.children] : [];
+    if (!rail || cells.length === 0) return;
+    const many = cells.length;
+    const rotates = host.classList.contains("auto");
+    const endless = rotates || (many >= 3 && host.classList.contains("loop"));
+    const rtl = getComputedStyle(rail).direction === "rtl";
+
+    // Every distance is measured from the start edge, left or right.
+    const scrolled = () => Math.abs(rail.scrollLeft);
+    const range = () => rail.scrollWidth - rail.clientWidth;
+    const atStart = (at = scrolled()) => at <= 1;
+    const atEnd = (at = scrolled()) => at >= range() - 1;
+    const scrollTo = (to: number, behavior: ScrollBehavior = "auto") =>
+      rail.scrollTo({ left: rtl ? -to : to, behavior });
+    const edge = (cell: Element) => {
+      const box = cell.getBoundingClientRect();
+      const frame = rail.getBoundingClientRect();
+      return rtl ? frame.right - box.right : box.left - frame.left;
+    };
+    // Where the row comes to rest with this slide first in view.
+    const restOf = (cell: Element) => {
+      const inset = parseFloat(getComputedStyle(rail).paddingInlineStart);
+      return Math.min(Math.max(edge(cell) + scrolled() - inset, 0), range());
+    };
+    const nearest = (at = scrolled()) => {
+      const gaps = cells.map((cell) => Math.abs(restOf(cell) - at));
+      return gaps.indexOf(Math.min(...gaps));
+    };
+    const positions = () => {
+      const { width } = cells[0].getBoundingClientRect();
+      if (width <= 0) return 1;
+      const style = getComputedStyle(rail);
+      const view =
+        rail.clientWidth -
+        parseFloat(style.paddingInlineStart) -
+        parseFloat(style.paddingInlineEnd);
+      const fit = Math.round(view / (width + parseFloat(style.columnGap)));
+      return Math.min(many, Math.max(1, many - fit + 1));
+    };
+
+    // With one slide to a page, the slides at either end of a looping row
+    // trade places (the stylesheet orders them by --_current), so each
+    // arrow always has a neighbour to glide to.
+    const parks = () => endless && many >= 3 && positions() === many;
+    // Reorders the row and leaves in view whatever was. Snapping and
+    // scrolling stay off for two frames, so neither undoes the jump.
+    const arrange = (current: string) => {
+      if (rail.style.getPropertyValue("--_current") === current) return;
+      const anchor = cells[nearest()];
+      const was = edge(anchor);
+      Object.assign(rail.style, {
+        scrollSnapType: "none",
+        overflowX: "hidden",
+      });
+      if (current) rail.style.setProperty("--_current", current);
+      else rail.style.removeProperty("--_current");
+      scrollTo(scrolled() + edge(anchor) - was);
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() =>
+          Object.assign(rail.style, { scrollSnapType: "", overflowX: "" }),
+        ),
+      );
+    };
+    const park = () => arrange(parks() ? `${nearest()}` : "");
+
+    // The slide a glide is headed for, kept until the row settles.
+    let target: number | undefined;
+    const go = (i: number) => {
+      const to = restOf(cells[i]);
+      // A row already there doesn't scroll, so nothing would clear it.
+      target = Math.abs(to - scrolled()) > 1 ? i : undefined;
+      scrollTo(to, glideMode());
+    };
+
+    // A marker trip runs in slide order, so the row is unparked for it. A
+    // step pressed meanwhile waits for the row to arrive.
+    let leaving = false;
+    let tripping = false;
+    let held = 0;
+    const visit = (i: number) => {
+      if (i === nearest()) return;
+      if (!parks()) return go(i);
+      tripping = leaving = true;
+      arrange("");
+      // The reorder's own jump fires a scrollend first; set off after it.
+      requestAnimationFrame(() => {
+        leaving = false;
+        go(i);
+      });
+    };
+    const step = (by: number) => {
+      if (tripping) {
+        held = by;
+        return;
+      }
+      // Counted from where a glide under way will stop, so a second press
+      // goes one further instead of aiming at the same slide again.
+      const at = target === undefined ? scrolled() : restOf(cells[target]);
+      const from = nearest(at);
+      if (parks()) {
+        const to = (from + by + many) % many;
+        // Mid-glide, the row may still be parked for an earlier slide.
+        if (Math.sign(restOf(cells[to]) - scrolled()) === by) go(to);
+        else held = by;
+      } else if (endless && (by > 0 ? atEnd(at) : atStart(at)))
+        go(by > 0 ? 0 : many - 1);
+      else go(Math.min(Math.max(from + by, 0), many - 1));
+    };
+
+    let dotCount = 0;
+    const paintDots = () => {
+      if (!dotRow) return;
+      const wanted = positions();
+      if (wanted === dotCount) return;
+      dotCount = wanted;
+      const fresh: HTMLButtonElement[] = [];
+      for (let n = 1; n <= wanted; n++) {
+        const dot = Object.assign(document.createElement("button"), {
+          type: "button",
+          className: "slider_marker",
+        });
+        dot.setAttribute("aria-label", `Go to slide ${n}`);
+        dot.addEventListener("click", () => visit(n - 1));
+        fresh.push(dot);
+      }
+      dotRow.replaceChildren(...fresh);
+    };
+    const mark = () => {
+      const at = Math.min(nearest(), dotCount - 1);
+      for (const [i, dot] of [...(dotRow?.children ?? [])].entries())
+        if (i === at) dot.setAttribute("aria-current", "true");
+        else dot.removeAttribute("aria-current");
+    };
+    const update = () => {
+      paintDots();
+      for (const stepper of steppers) {
+        const blocked =
+          !endless && (Number(stepper.dataset.step) < 0 ? atStart() : atEnd());
+        // A step about to switch off hands its focus to the other one.
+        if (blocked && stepper === document.activeElement)
+          steppers.find((other) => other !== stepper)?.focus();
+        stepper.toggleAttribute("disabled", blocked);
+      }
+      bar?.classList.toggle("is-empty", range() <= 1);
+      mark();
+    };
+
+    let told = 0;
+    const settle = () => {
+      if (grab.held || leaving) return;
+      tripping = false;
+      target = undefined;
+      park();
+      update();
+      const at = nearest();
+      if (status && at !== told)
+        status.textContent = `Slide ${at + 1} of ${many}`;
+      told = at;
+      const by = held;
+      held = 0;
+      if (by) step(by);
+    };
+
+    // Mouse only: touch and pens scroll the rail natively. Snapping returns
+    // when the settling glide ends, or after 400ms at most.
+    const grab = { held: false, moved: false, x: 0, from: 0 };
+    const drop = () => {
+      if (!grab.held) return;
+      grab.held = false;
+      if (grab.moved) {
+        const to = restOf(cells[nearest()]);
+        if (Math.abs(to - scrolled()) > 1) scrollTo(to, glideMode());
+        else settle();
+      }
+      const unmark = () => {
+        clearTimeout(late);
+        rail.removeEventListener("scrollend", unmark);
+        if (!grab.held) rail.classList.remove("is-dragging");
+      };
+      const late = setTimeout(unmark, 400);
+      rail.addEventListener("scrollend", unmark, { once: true });
+    };
+    const onPointer = (e: PointerEvent) => {
+      switch (e.type) {
+        case "pointerdown": {
+          const scrolls = rail.scrollWidth > rail.clientWidth;
+          if (e.pointerType === "mouse" && !e.button && scrolls)
+            Object.assign(grab, {
+              held: true,
+              moved: false,
+              x: e.clientX,
+              from: rail.scrollLeft,
+            });
+          break;
+        }
+        case "pointermove": {
+          if (!grab.held) break;
+          const shift = e.clientX - grab.x;
+          // Under 4 pixels of travel it is still a click.
+          if (!grab.moved && Math.abs(shift) >= 4) {
+            grab.moved = true;
+            rail.setPointerCapture(e.pointerId);
+            rail.classList.add("is-dragging");
+          }
+          if (grab.moved) rail.scrollLeft = grab.from - shift;
+          break;
+        }
+        default:
+          drop();
+      }
+    };
+    for (const name of [
+      "pointerdown",
+      "pointermove",
+      "pointerup",
+      "pointercancel",
+    ] as const)
+      rail.addEventListener(name, onPointer);
+    rail.addEventListener("dragstart", (start) => start.preventDefault());
+    // The click a drag ends with must not open a link in the slide.
+    rail.addEventListener(
+      "click",
+      (click) => {
+        if (!grab.moved) return;
+        click.preventDefault();
+        click.stopPropagation();
+      },
+      { capture: true },
+    );
+
+    // Any one of these holds rotation: reduced motion, focus in the row, the
+    // row off screen, or the visitor's own Pause. Play lifts only the last.
+    const holds = {
+      system: calm.matches,
+      focused: false,
+      unseen: false,
+      stopped: false,
+    };
+    const resting = () => !rotates || Object.values(holds).some(Boolean);
+    let tick: ReturnType<typeof setTimeout> | undefined;
+    const rearm = () => {
+      clearTimeout(tick);
+      if (resting()) return;
+      tick = setTimeout(() => {
+        step(1);
+        rearm();
+      }, INTERVAL);
+    };
+
+    for (const stepper of steppers)
+      stepper.addEventListener("click", () => {
+        step(Number(stepper.dataset.step));
+        rearm();
+      });
+
+    if (rotates) {
+      // The button shows the visitor's own choice; the other holds wait
+      // on their own.
+      const apply = () => {
+        const still = resting();
+        host.classList.toggle("is-paused", still);
+        playButton?.toggleAttribute("data-playing", !holds.stopped);
+        playButton?.setAttribute(
+          "aria-label",
+          `${holds.stopped ? "Start" : "Pause"} automatic rotation`,
+        );
+        // Announced, every automatic step would talk over the page.
+        status?.setAttribute("aria-live", still ? "polite" : "off");
+        rearm();
+      };
+      const hold = (key: keyof typeof holds, on: boolean) => {
+        holds[key] = on;
+        apply();
+      };
+      playButton?.addEventListener("click", () =>
+        hold("stopped", !holds.stopped),
+      );
+      calm.addEventListener("change", (e) => hold("system", e.matches), {
+        signal,
+      });
+      rail.addEventListener("focusin", () => hold("focused", true));
+      rail.addEventListener("focusout", ({ relatedTarget }) => {
+        if (!rail.contains(relatedTarget as Node | null))
+          hold("focused", false);
+      });
+      const watcher = new IntersectionObserver(([first]) =>
+        hold("unseen", !first.isIntersecting),
+      );
+      watcher.observe(host);
+      signal.addEventListener("abort", () => watcher.disconnect());
+      apply();
+    }
+
+    let queued = 0;
+    let quiet: ReturnType<typeof setTimeout> | undefined;
+    rail.addEventListener(
+      "scroll",
+      () => {
+        cancelAnimationFrame(queued);
+        queued = requestAnimationFrame(update);
+        // Without scrollend, a row 100ms without a scroll has settled.
+        if (hasScrollEnd) return;
+        clearTimeout(quiet);
+        quiet = setTimeout(settle, 100);
+      },
+      { passive: true },
+    );
+    rail.addEventListener("scrollend", settle);
+
+    host.classList.add("is-ready");
+
+    // A new width can start or end the parking.
+    const refresh = () => {
+      const parked = rail.style.getPropertyValue("--_current") !== "";
+      if (!tripping && !grab.held && parks() !== parked) park();
+      update();
+    };
+    // The slides as well as the rail: they change size when their images
+    // arrive, and the rail's own box need not.
+    const sizes = new ResizeObserver(refresh);
+    for (const box of [rail, ...cells]) sizes.observe(box);
+    window.addEventListener("load", refresh, { signal });
+    refresh();
+
+    signal.addEventListener("abort", () => {
+      clearTimeout(tick);
+      clearTimeout(quiet);
+      cancelAnimationFrame(queued);
+      sizes.disconnect();
+    });
+  });
+</script>
+
+<style is:global>
+  @layer components {
+    .slider_wrap {
+      --_gap-size: var(--site-gutter);
+      /* Side space to the section edge: the margin, or more beside a
+         centred column. */
+      --_edge: max(var(--site-margin), (100cqw - var(--max-width-main)) / 2);
+      --_visible: var(--_visible-xs);
+      --_visible-xs: 1.02;
+      --_visible-sm: var(--_visible-xs);
+      --_visible-md: var(--_visible-sm);
+      --_visible-lg: var(--_visible-md);
+      display: grid;
+      gap: var(--space-6);
+      width: 100%;
+
+      @media (width >= 30rem) {
+        --_visible: var(--_visible-sm);
+      }
+
+      @media (width >= 48rem) {
+        --_visible: var(--_visible-md);
+      }
+
+      @media (width >= 62rem) {
+        --_visible: var(--_visible-lg);
+      }
+    }
+
+    .slider_list {
+      display: flex;
+      gap: var(--_gap-size);
+      min-width: 0;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      touch-action: manipulation;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+      cursor: grab;
+      margin-inline: calc(-1 * var(--_edge));
+      padding-inline: var(--_edge);
+      scroll-padding-inline: var(--_edge);
+
+      /* Only while the script parks a looping row: the first slide moves to
+         the back near the end, the last to the front near the start. */
+      & > :first-child {
+        order: clamp(0, var(--_current) - max(var(--_slides) - 3, 1), 1);
+      }
+
+      & > :last-child {
+        order: calc(
+          -1 * clamp(0, min(2, var(--_slides) - 2) - var(--_current), 1)
+        );
+      }
+    }
+
+    .slider_list::-webkit-scrollbar {
+      display: none;
+    }
+
+    .slider_list:active {
+      cursor: grabbing;
+    }
+
+    .slider_list.is-dragging {
+      scroll-snap-type: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .slider_wrap:not(.is-ready) .slider_list,
+    .slider_wrap:has(.slider_controls.is-empty) .slider_list {
+      cursor: auto;
+    }
+
+    .slider_list > * {
+      flex: 0 0
+        calc(
+          (100% - (var(--_visible) - 1) * var(--_gap-size)) / var(--_visible)
+        );
+      min-width: 0;
+      scroll-snap-align: start;
+    }
+
+    /* The author's slide fills its wrapper, however wide it would be. */
+    .slider_slide {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .slider_wrap.crop-start .slider_list {
+      margin-inline-start: 0;
+      padding-inline-start: 0;
+      scroll-padding-inline-start: 0;
+    }
+
+    .slider_wrap.contained .slider_list {
+      margin-inline: 0;
+      padding-inline: 0;
+      scroll-padding-inline: 0;
+    }
+
+    .slider_controls {
+      order: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      touch-action: manipulation;
+    }
+
+    .slider_wrap:not(.is-ready) .slider_controls,
+    .slider_controls.is-empty {
+      display: none;
+    }
+
+    .slider_controls:not(:has(.slider_markers)) {
+      justify-content: end;
+    }
+
+    .slider_wrap.controls-top {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .slider_wrap.controls-top > .slider_header {
+      grid-area: 1 / 1;
+      align-self: end;
+    }
+
+    .slider_wrap.controls-top > .slider_controls {
+      grid-area: 1 / 2;
+      align-self: end;
+    }
+
+    .slider_wrap.controls-top > .slider_list {
+      grid-row: 2;
+      grid-column: 1 / -1;
+    }
+
+    .slider_markers {
+      display: flex;
+      align-items: center;
+    }
+
+    /* The button is a full touch target; the dot inside it is smaller. */
+    .slider_marker {
+      display: grid;
+      place-items: center;
+      width: 1.5rem;
+      height: 1.5rem;
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+
+    .slider_marker::before {
+      content: "";
+      width: 0.75rem;
+      height: 0.75rem;
+      border: var(--border-width) solid var(--text);
+      border-radius: var(--radius-round);
+      transition: background-color var(--hover-duration) var(--hover-ease);
+    }
+
+    /* A border half the dot's width fills it. */
+    .slider_marker[aria-current="true"]::before {
+      border-width: 0.375rem;
+    }
+
+    @media (hover: hover) {
+      .slider_marker:hover::before {
+        background-color: var(--text);
+      }
+    }
+
+    .slider_steps {
+      display: flex;
+      gap: var(--space-2);
+    }
+  }
+</style>

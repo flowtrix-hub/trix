@@ -1,0 +1,52 @@
+---
+title: Input
+description: A labelled text field whose variant sets the type, keyboard and autofill — so phones show the right keys and browsers fill it in.
+order: 62
+component: form/Input
+---
+
+```astro live stage="stack"
+<Input variant="email" required />
+<Input variant="phone" placeholder="000 000 0000" />
+<Input variant="date" label="Start date" />
+```
+
+| Variant                               | Type, keyboard and autofill            |
+| ------------------------------------- | -------------------------------------- |
+| `text`                                | plain text                             |
+| `first-name`, `last-name`             | `given-name`, `family-name` autofill   |
+| `email`                               | email keyboard, `email` autofill       |
+| `phone`                               | phone keypad, `tel` autofill           |
+| `date`                                | the native date picker, autofill off   |
+| `zip-code`                            | numeric keypad, `postal-code` autofill |
+| `number`, `search`, `url`, `password` | their native types                     |
+
+Without a label, the field is labelled with the variant's display name, and
+`name` is that label turned into a slug.
+`required` marks the label and the browser enforces it. `labelHidden` hides the
+label visually and keeps it for screen readers. The dev server warns whenever
+it is set: with the label gone, only the placeholder names the field on screen,
+and that vanishes at the first keystroke.
+
+`email`, `url` and `search` switch off autocorrect, automatic capitals and
+spellcheck, because addresses and search terms have to arrive exactly as
+typed. An `autocomplete` you pass yourself replaces the one the variant picks.
+
+`error` holds a message for under the field, kept out of sight until the
+visitor leaves the field with an answer the browser rejects, or tries to send
+the form. A warning icon leads it, and screen readers read that icon as
+"Error". Word the message as the fix, so the visitor knows what to change.
+Inside a [`Form`](/docs/components/form), it also becomes part of what screen
+readers say for the field, and is spoken aloud as it shows.
+
+```astro live stage="stack"
+<Input
+  variant="email"
+  required
+  error="Use a full address, such as name@example.com."
+/>
+```
+
+## Props
+
+<Props of="form/Input" />

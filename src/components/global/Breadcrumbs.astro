@@ -1,0 +1,112 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import JsonLd from "@/components/utility/JsonLd.astro";
+import { breadcrumbList } from "@/utils/schema.ts";
+import { pagePath } from "@/utils/seo.ts";
+
+interface Props extends HTMLAttributes<"nav"> {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** Every step from the home page down to this one. The final step is this page, which can leave out `href`. */
+  items: { label: string; href?: string }[];
+  /** Writes the same trail as BreadcrumbList structured data for search engines. */
+  schema?: boolean;
+}
+
+const {
+  render = true,
+  items,
+  schema = true,
+  class: extra,
+  ...rest
+} = Astro.props;
+
+const shown = render && items.length > 0;
+const lastIndex = items.length - 1;
+
+// The last step is this page: without an href, it links to where it is.
+const here = pagePath(Astro.url);
+const trail =
+  shown && schema
+    ? breadcrumbList(
+        items.map(({ label, href }) => ({ name: label, url: href ?? here })),
+      )
+    : undefined;
+---
+
+{
+  shown && (
+    <nav
+      aria-label="Breadcrumb"
+      class:list={["breadcrumbs_wrap text-style-small", extra]}
+      {...rest}
+    >
+      <ol class="breadcrumbs_list">
+        {items.map(({ label, href }, index) => (
+          <li class="breadcrumbs_item">
+            {index === lastIndex ? (
+              <a
+                class="breadcrumbs_link"
+                href={href ?? here}
+                aria-current="page"
+              >
+                {label}
+              </a>
+            ) : href ? (
+              <a class="breadcrumbs_link" href={href}>
+                {label}
+              </a>
+            ) : (
+              <span>{label}</span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )
+}
+{trail && <JsonLd data={trail} />}
+
+<style is:global>
+  @layer components {
+    .breadcrumbs_list {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-1);
+      padding: 0;
+      list-style: none;
+    }
+
+    .breadcrumbs_item {
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+    }
+
+    /* The empty alternative keeps screen readers from reading the slash. */
+    .breadcrumbs_item + .breadcrumbs_item::before {
+      content: "/" / "";
+      color: color-mix(in lab, currentcolor 40%, transparent);
+    }
+
+    .breadcrumbs_link {
+      color: inherit;
+      text-decoration: underline;
+      text-decoration-color: var(--link-border);
+      text-underline-offset: 0.2em;
+      transition: text-decoration-color var(--hover-duration) var(--hover-ease);
+
+      @media (hover: hover) {
+        &:hover {
+          text-decoration-color: var(--link-border-hover);
+        }
+      }
+
+      &[aria-current="page"] {
+        color: var(--text-2);
+        text-decoration: none;
+      }
+    }
+  }
+</style>

@@ -1,0 +1,57 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import type { SpaceStep } from "@/styles/generated/tokens.ts";
+import { slotContent } from "@/utils/slots.ts";
+
+type Props = HTMLAttributes<"div"> & {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /**
+   * Space between columns and between rows. Left unset, it is the site
+   * gutter, the same gutter as the layout grid's.
+   */
+  gap?: "0" | SpaceStep;
+  /** Space between rows only. */
+  rowGap?: "0" | SpaceStep;
+  /** How the columns line up vertically. Defaults to `stretch`. */
+  align?: "stretch" | "start" | "center" | "end";
+  /** Reveals the columns in turn as they scroll into view. */
+  animate?: boolean;
+};
+
+const {
+  render = true,
+  gap,
+  rowGap,
+  align = "stretch",
+  animate = false,
+  class: extra,
+  ...passed
+} = Astro.props;
+
+const html = render ? await slotContent(Astro.slots) : "";
+const classes = ["row"];
+if (gap) classes.push(`gap-${gap}`);
+if (rowGap) classes.push(`gap-row-${rowGap}`);
+if (align !== "stretch") classes.push(`align-items-${align}`);
+if (extra) classes.push(extra);
+const attributes = {
+  "data-animate": animate ? "" : undefined,
+  ...passed,
+};
+---
+
+{html && <div class={classes.join(" ")} {...attributes} set:html={html} />}
+
+<style is:global>
+  @layer components {
+    .row {
+      --_gap-size: var(--site-gutter);
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+      grid-column-gap: var(--_gap-size);
+      grid-row-gap: var(--_gap-size);
+    }
+  }
+</style>

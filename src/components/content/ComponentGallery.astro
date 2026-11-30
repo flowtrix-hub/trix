@@ -1,0 +1,933 @@
+---
+/**
+ * Everything on the /components page below its layout: each component and
+ * each layout variant, shown at its defaults. Both the framework's
+ * /components page and the one on the docs site render it.
+ */
+import Section from "@/components/wrapper/Section.astro";
+import ContentWrapper from "@/components/wrapper/ContentWrapper.astro";
+import Eyebrow from "@/components/typography/Eyebrow.astro";
+import Heading from "@/components/typography/Heading.astro";
+import Paragraph from "@/components/typography/Paragraph.astro";
+import ButtonWrapper from "@/components/wrapper/ButtonWrapper.astro";
+import Button from "@/components/Button.astro";
+import Img from "@/components/media/Img.astro";
+import bg from "@/assets/shared/graphics/background.svg";
+import logoMark from "@/assets/logo/logo-icon.svg";
+import Grid from "@/components/wrapper/Grid.astro";
+import Breadcrumbs from "@/components/global/Breadcrumbs.astro";
+import Spacer from "@/components/wrapper/Spacer.astro";
+import Row from "@/components/wrapper/Row.astro";
+import Col from "@/components/wrapper/Col.astro";
+import Card from "@/components/item/Card.astro";
+import Form from "@/components/form/Form.astro";
+import Fieldset from "@/components/form/Fieldset.astro";
+import Input from "@/components/form/Input.astro";
+import Select from "@/components/form/Select.astro";
+import Choice from "@/components/form/Choice.astro";
+import Range from "@/components/form/Range.astro";
+import Textarea from "@/components/form/Textarea.astro";
+import Tabs from "@/components/interactive/Tabs.astro";
+import TabLink from "@/components/interactive/TabLink.astro";
+import Dropdown from "@/components/interactive/Dropdown.astro";
+import Overlay from "@/components/media/Overlay.astro";
+import Modal from "@/components/interactive/Modal.astro";
+import Slider from "@/components/interactive/Slider.astro";
+import Accordion from "@/components/interactive/Accordion.astro";
+import Marquee from "@/components/interactive/Marquee.astro";
+import Compare from "@/components/interactive/Compare.astro";
+import Filter from "@/components/interactive/Filter.astro";
+import FilterField from "@/components/interactive/FilterField.astro";
+import FilterItem from "@/components/interactive/FilterItem.astro";
+import AccordionItem from "@/components/interactive/AccordionItem.astro";
+import Video from "@/components/media/Video.astro";
+import Icon from "@/components/media/Icon.astro";
+import RichText from "@/components/typography/RichText.astro";
+import arrow from "@/assets/icons/arrow.svg";
+import play from "@/assets/icons/play.svg";
+import close from "@/assets/icons/close.svg";
+import check from "@/assets/icons/check.svg";
+import { sample } from "@/utils/style-guide.ts";
+
+interface Props {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+}
+
+const { render = true } = Astro.props;
+
+const headline = "Trix components at work, each with its common variants";
+const sentence =
+  "Change a token or a component default and this page shows the result straight away.";
+// Long on purpose: the column has to outlast the image beside it.
+const scroll = [
+  "This column runs longer than the image next to it, so there is something to scroll past.",
+  "As the text moves up, the image holds its place near the top of the screen and keeps the reader company. It stays in view for as long as there is text beside it to read.",
+  "A layout like this suits a page that explains one thing in several steps. The picture stays put while each step goes by, so the reader never has to look back up to find it.",
+  "Each paragraph here is ordinary body text. It takes the size, line height and colour the design system gives every paragraph, and changes with them when they change.",
+  "The space between the paragraphs comes from the same spacing tokens as every other section. Adjust a spacing token and this column opens up or closes in along with everything else.",
+  "Nothing on this side is fixed in height. The column grows with what it holds, and the image beside it simply waits for the text to catch up.",
+  "On a wide screen the two columns sit side by side, the text on one side and the image on the other, with the grid's gutter between them. Both columns share the same width, so neither one crowds the other.",
+  "It lets go once the text ends, and the two columns leave the screen together. From there the page carries on as usual, one section after the next.",
+  "On a narrower screen the columns stack, one after the other, and nothing sticks.",
+];
+const linkLabel = "View tokens";
+const card = {
+  heading: "Sample card",
+  text: "A line or two on what the card leads to.",
+  buttonHref: "/style-guide",
+  buttonLabel: "Read more",
+};
+
+// Written into each item's data-filter-item, so every character is output.
+// Not in date order: the script sorts them newest first once it runs.
+const posts = [
+  [
+    "Strategy",
+    "Finding the one thing to build first",
+    "2026-10-02",
+    "Picking the feature that earns its place before any other.",
+  ],
+  [
+    "Design",
+    "A type scale that survives real content",
+    "2026-09-18",
+    "Heading sizes tried against long names, short titles and all between.",
+  ],
+  [
+    "Development",
+    "Shipping a site with no libraries",
+    "2026-11-05",
+    "What launching on the browser's own features alone looks like.",
+  ],
+  [
+    "Design",
+    "Color that holds in light and dark",
+    "2026-08-21",
+    "Pairs of colours that keep their contrast in either mode.",
+  ],
+  [
+    "Strategy",
+    "Measuring what a redesign changed",
+    "2026-07-30",
+    "Reading the numbers before and after, and which of them matter.",
+  ],
+  [
+    "Development",
+    "Pages that work before the script runs",
+    "2026-10-27",
+    "Content that arrives whole, with the script only adding to it.",
+  ],
+  [
+    "Design",
+    "Motion that respects the reader",
+    "2026-06-12",
+    "Animation that helps, and steps aside when a visitor asks for less.",
+  ],
+  [
+    "Development",
+    "Filtering a list without a framework",
+    "2026-11-12",
+    "Search, filters and sorting kept to one small script.",
+  ],
+  [
+    "Strategy",
+    "Writing the brief the team will use",
+    "2026-05-08",
+    "One page that answers the questions before anyone asks them.",
+  ],
+].map(([category, title, date, about]) => ({ category, title, date, about }));
+
+const marqueeWords = ["Tokens", "Spacing", "Motion", "Themes"];
+const features = [
+  ["squares-four", "Layout grid"],
+  ["lightning", "Fast pages"],
+  ["shield-check", "Accessible defaults"],
+  ["chart-line-up", "Measured results"],
+];
+const questions = [
+  "Where do the design tokens live?",
+  "Can I change a component's default?",
+  "Does every component work without JavaScript?",
+  "How do I add a theme of my own?",
+  "What happens when a visitor prefers less motion?",
+];
+---
+
+{
+  render && (
+    <>
+      <Section paddingTop="small" paddingBottom="none">
+        <Breadcrumbs
+          items={[
+            { label: "Home", href: "/" },
+            { label: "Framework", href: "/style-guide" },
+            { label: "Components" },
+          ]}
+        />
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <ContentWrapper>
+          <Eyebrow>content wrapper · stack</Eyebrow>
+          <Heading tag="h2" variant="h3" maxWidth={17}>
+            {headline}
+          </Heading>
+          <Paragraph maxWidth={36}>{sentence}</Paragraph>
+          <ButtonWrapper>
+            <Button element="link" href="/style-guide">
+              {linkLabel}
+            </Button>
+            <Dropdown label="Details">
+              <Paragraph>More detail</Paragraph>
+            </Dropdown>
+          </ButtonWrapper>
+          <Img src={bg} slot="column2" />
+        </ContentWrapper>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <ContentWrapper centered>
+          <Eyebrow>content wrapper · centered</Eyebrow>
+          <Heading tag="h2" variant="h3" maxWidth={17}>
+            {headline}
+          </Heading>
+          <Paragraph maxWidth={36}>{sentence}</Paragraph>
+          <ButtonWrapper>
+            <Button element="link" href="/style-guide">
+              {linkLabel}
+            </Button>
+            <Button emphasis="secondary">Second action</Button>
+          </ButtonWrapper>
+          <Img src={bg} slot="column2" />
+        </ContentWrapper>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <ContentWrapper variant="auto-width">
+          <Eyebrow>content wrapper · auto width</Eyebrow>
+          <Heading tag="h2" variant="h3" maxWidth={17}>
+            {headline}
+          </Heading>
+          <Paragraph maxWidth={28} slot="column2">
+            {sentence}
+          </Paragraph>
+          <ButtonWrapper slot="column2" marginTop="4">
+            <Button element="link" href="/style-guide">
+              {linkLabel}
+            </Button>
+          </ButtonWrapper>
+        </ContentWrapper>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <ContentWrapper variant="columns">
+          <Eyebrow>content wrapper · columns</Eyebrow>
+          <Heading tag="h2" variant="h3" maxWidth={17}>
+            {headline}
+          </Heading>
+          <Paragraph maxWidth={36}>{sentence}</Paragraph>
+          <ButtonWrapper>
+            <Button element="link" href="/style-guide">
+              {linkLabel}
+            </Button>
+          </ButtonWrapper>
+          <Img slot="column2" src={bg} width={1920} height={1080} />
+        </ContentWrapper>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <ContentWrapper variant="columns" reverse>
+          <Eyebrow>content wrapper · columns · reverse</Eyebrow>
+          <Heading tag="h2" variant="h3" maxWidth={17}>
+            {headline}
+          </Heading>
+          <Paragraph maxWidth={36}>{sentence}</Paragraph>
+          <ButtonWrapper>
+            <Button element="link" href="/style-guide">
+              {linkLabel}
+            </Button>
+          </ButtonWrapper>
+          <Img slot="column2" src={bg} width={1920} height={1080} />
+        </ContentWrapper>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <ContentWrapper variant="breakout">
+          <Eyebrow>content wrapper · breakout</Eyebrow>
+          <Heading tag="h2" variant="h3" maxWidth={17}>
+            {headline}
+          </Heading>
+          <Paragraph maxWidth={36}>{sentence}</Paragraph>
+          <ButtonWrapper>
+            <Button element="link" href="/style-guide">
+              {linkLabel}
+            </Button>
+          </ButtonWrapper>
+          <Img slot="column2" src={bg} width={1920} height={1080} />
+        </ContentWrapper>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <ContentWrapper variant="breakout" reverse>
+          <Eyebrow>content wrapper · breakout · reverse</Eyebrow>
+          <Heading tag="h2" variant="h3" maxWidth={17}>
+            {headline}
+          </Heading>
+          <Paragraph maxWidth={36}>{sentence}</Paragraph>
+          <ButtonWrapper>
+            <Button element="link" href="/style-guide">
+              {linkLabel}
+            </Button>
+          </ButtonWrapper>
+          <Img slot="column2" src={bg} width={1920} height={1080} />
+        </ContentWrapper>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <ContentWrapper variant="contain">
+          <Eyebrow>content wrapper · contain</Eyebrow>
+          <Heading tag="h2" variant="h3" maxWidth={17}>
+            {headline}
+          </Heading>
+          <Paragraph maxWidth={36}>{sentence}</Paragraph>
+          <ButtonWrapper>
+            <Button element="link" href="/style-guide">
+              {linkLabel}
+            </Button>
+          </ButtonWrapper>
+          <Img slot="column2" src={bg} width={1920} height={1080} />
+        </ContentWrapper>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <ContentWrapper variant="contain" reverse>
+          <Eyebrow>content wrapper · contain · reverse</Eyebrow>
+          <Heading tag="h2" variant="h3" maxWidth={17}>
+            {headline}
+          </Heading>
+          <Paragraph maxWidth={36}>{sentence}</Paragraph>
+          <ButtonWrapper>
+            <Button element="link" href="/style-guide">
+              {linkLabel}
+            </Button>
+          </ButtonWrapper>
+          <Img slot="column2" src={bg} width={1920} height={1080} />
+        </ContentWrapper>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <ContentWrapper variant="sticky-content">
+          <Eyebrow>content wrapper · sticky content</Eyebrow>
+          <Heading tag="h2" variant="h3" maxWidth={17}>
+            {headline}
+          </Heading>
+          <Paragraph maxWidth={36}>{sentence}</Paragraph>
+          <ButtonWrapper>
+            <Button element="link" href="/style-guide">
+              {linkLabel}
+            </Button>
+          </ButtonWrapper>
+          <Img slot="column2" src={bg} width={1920} height={1080} />
+        </ContentWrapper>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <ContentWrapper variant="sticky-visual">
+          <Eyebrow>content wrapper · sticky visual</Eyebrow>
+          <Heading tag="h2" variant="h3" maxWidth={17}>
+            {headline}
+          </Heading>
+          {scroll.map((text) => (
+            <Paragraph>{text}</Paragraph>
+          ))}
+          <ButtonWrapper>
+            <Button element="link" href="/style-guide">
+              {linkLabel}
+            </Button>
+          </ButtonWrapper>
+          <Img slot="column2" src={bg} width={1920} height={1080} />
+        </ContentWrapper>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="large">
+        <ContentWrapper variant="card" theme="inherit" mediaOpacity={50}>
+          <Eyebrow variant="tag">card · media at half strength</Eyebrow>
+          <Heading tag="h2" variant="h3" maxWidth={17}>
+            {headline}
+          </Heading>
+          <Paragraph maxWidth={36}>{sentence}</Paragraph>
+          <ButtonWrapper>
+            <Button element="link" href="/style-guide">
+              {linkLabel}
+            </Button>
+          </ButtonWrapper>
+          <Img slot="column2" src={bg} width={1920} height={1080} />
+        </ContentWrapper>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <ContentWrapper variant="auto-width">
+          <Eyebrow>card · default · cover · stacked</Eyebrow>
+          <Heading tag="h2" variant="h3" maxWidth={17}>
+            {headline}
+          </Heading>
+          <Paragraph maxWidth={28} slot="column2">
+            {sentence}
+          </Paragraph>
+          <ButtonWrapper slot="column2" marginTop="4">
+            <Button element="link" href="/style-guide">
+              {linkLabel}
+            </Button>
+          </ButtonWrapper>
+        </ContentWrapper>
+        <Grid medium={3}>
+          <Card {...card} />
+          <Card {...card} variant="cover" image={bg} />
+          <Card {...card} variant="stacked" image={bg} />
+        </Grid>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <Eyebrow>spacer · xlarge</Eyebrow>
+        <Heading tag="h2" variant="h3" maxWidth={17}>
+          {headline}
+        </Heading>
+        <Spacer size="xlarge" />
+        <Paragraph maxWidth={36}>{sentence}</Paragraph>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <Row align="center" rowGap="8">
+          <Col span={6}>
+            <Eyebrow>row · col with offset</Eyebrow>
+            <Heading tag="h2" variant="h3" maxWidth={17}>
+              {headline}
+            </Heading>
+            <Paragraph maxWidth={36}>{sentence}</Paragraph>
+            <ButtonWrapper>
+              <Button element="link" href="/style-guide">
+                {linkLabel}
+              </Button>
+            </ButtonWrapper>
+          </Col>
+          <Col span={5} offset={1}>
+            <Img
+              src={bg}
+              width={1920}
+              height={1080}
+              class="ratio-4-5 radius-small"
+            />
+          </Col>
+        </Row>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <Row>
+          <Col span={8} offset="center" class="alignment-center">
+            <Eyebrow>col · offset center</Eyebrow>
+            <Heading tag="h2" variant="h3">
+              {headline}
+            </Heading>
+            <Paragraph>{sample.long}</Paragraph>
+          </Col>
+        </Row>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <Row rowGap="8">
+          <Col span={8}>
+            <RichText>
+              <h3>Reading order</h3>
+              <p>{sample.long}</p>
+              <p>{sentence}</p>
+            </RichText>
+          </Col>
+          <Col span={4} order="first">
+            <Eyebrow>col · order first</Eyebrow>
+            <Heading tag="h2" variant="h4">
+              Second in the markup, first on desktop
+            </Heading>
+          </Col>
+        </Row>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <Eyebrow>row · animate</Eyebrow>
+        <Row animate rowGap="8">
+          {features.map(([name, title]) => (
+            <Col span={3}>
+              <Icon name={name} variant="large" />
+              <Heading tag="h3" variant="h6">
+                {title}
+              </Heading>
+              <Paragraph variant="small">{sentence}</Paragraph>
+            </Col>
+          ))}
+        </Row>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <ContentWrapper>
+          <Eyebrow>form · fieldsets · fields</Eyebrow>
+        </ContentWrapper>
+        <Form name="contact">
+          <Fieldset legend="Your details" variant="columns">
+            <Input required variant="first-name" />
+            <Input variant="last-name" required />
+            <Input
+              variant="email"
+              label="Email Address"
+              placeholder="email@company.com"
+              required
+            />
+            <Grid medium={2}>
+              <Select variant="state" />
+              <Input variant="zip-code" placeholder="" />
+            </Grid>
+            <Fieldset
+              legend="Your birth date"
+              variant="thirds"
+              legendStyle="label"
+            >
+              <Select variant="month" labelHidden />
+              <Select variant="day" labelHidden />
+              <Select variant="year" from={1920} labelHidden />
+            </Fieldset>
+            <Input
+              variant="phone"
+              label="Phone Number"
+              placeholder="000-000-0000"
+            />
+          </Fieldset>
+          <Fieldset legend="Preferences" variant="columns">
+            <Fieldset
+              legend="Pick a colour"
+              variant="inline"
+              legendStyle="label"
+            >
+              <Choice
+                type="radio"
+                name="color"
+                label="Red"
+                value="red"
+                checked
+              />
+              <Choice type="radio" name="color" label="Green" value="green" />
+              <Choice type="radio" name="color" label="Blue" value="blue" />
+            </Fieldset>
+            <Fieldset legend="Agreements" variant="inline" legendStyle="label">
+              <Choice label="I've read the terms" name="terms" checked />
+              <Choice label="Send me occasional updates" name="updates" />
+            </Fieldset>
+            <Select
+              label="Job Title"
+              options={["Designer", "Developer", "Producer", "Something else"]}
+            />
+            <Input variant="date" label="Completion Date" />
+            <Range label="Label" unit="%" />
+            <Textarea label="Message" placeholder="Your message" required />
+          </Fieldset>
+          <ButtonWrapper marginTop="4">
+            <Button type="submit">Send message</Button>
+          </ButtonWrapper>
+        </Form>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <ContentWrapper>
+          <Eyebrow>button · every variant</Eyebrow>
+          <Heading tag="h2" variant="h3" maxWidth={17}>
+            {headline}
+          </Heading>
+          <ButtonWrapper>
+            <Button element="link" href="/style-guide">
+              {linkLabel}
+            </Button>
+            <Button emphasis="secondary">Second action</Button>
+            <Button variant="link">Text link</Button>
+          </ButtonWrapper>
+          <ButtonWrapper>
+            <Button variant="arrow" direction="back" />
+            <Button variant="arrow" />
+            <Button variant="play" />
+            <Button variant="play" pressed />
+            <Button variant="close" />
+          </ButtonWrapper>
+          <ButtonWrapper>
+            <Button variant="arrow" direction="back" emphasis="secondary" />
+            <Button variant="arrow" emphasis="secondary" />
+            <Button variant="play" emphasis="secondary" />
+            <Button variant="play" pressed emphasis="secondary" />
+            <Button variant="close" emphasis="secondary" />
+          </ButtonWrapper>
+        </ContentWrapper>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <ContentWrapper>
+          <Eyebrow>tabs · along the top</Eyebrow>
+          <Heading tag="h2" variant="h3" maxWidth={17}>
+            {headline}
+          </Heading>
+        </ContentWrapper>
+        <Tabs>
+          <Fragment slot="links">
+            <TabLink>Plan</TabLink>
+            <TabLink>Build</TabLink>
+            <TabLink>Launch</TabLink>
+          </Fragment>
+          {["Plan the site", "Build the pages", "Launch it"].map((title) => (
+            <ContentWrapper variant="columns">
+              <Heading tag="h3" variant="h4" maxWidth={17}>
+                {title}
+              </Heading>
+              <Paragraph maxWidth={36}>{sentence}</Paragraph>
+              <ButtonWrapper>
+                <Button element="link" href="/style-guide">
+                  {linkLabel}
+                </Button>
+              </ButtonWrapper>
+              <Img slot="column2" src={bg} width={1920} height={1080} />
+            </ContentWrapper>
+          ))}
+        </Tabs>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <ContentWrapper>
+          <Eyebrow>tabs · beside the panels</Eyebrow>
+          <Heading tag="h2" variant="h3" maxWidth={17}>
+            Disciplines
+          </Heading>
+        </ContentWrapper>
+        <Tabs id="services" variant="side">
+          <Fragment slot="links">
+            <TabLink>Research</TabLink>
+            <TabLink>Identity</TabLink>
+            <TabLink>Engineering</TabLink>
+          </Fragment>
+          {["Research", "Identity", "Engineering"].map((discipline) => (
+            <Card {...card} heading={discipline} variant="cover" image={bg} />
+          ))}
+        </Tabs>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <ContentWrapper>
+          <Eyebrow>tabs · playing by themselves</Eyebrow>
+          <Heading tag="h2" variant="h3" maxWidth={17}>
+            {headline}
+          </Heading>
+        </ContentWrapper>
+        <Tabs playback="auto" id="showcase">
+          <Fragment slot="links">
+            <TabLink>Light</TabLink>
+            <TabLink>Dark</TabLink>
+            <TabLink>Brand</TabLink>
+          </Fragment>
+          {["Light theme", "Dark theme", "Brand theme"].map((title) => (
+            <ContentWrapper variant="columns">
+              <Heading tag="h3" variant="h4" maxWidth={17}>
+                {title}
+              </Heading>
+              <Paragraph maxWidth={36}>{sentence}</Paragraph>
+              <ButtonWrapper>
+                <Button element="link" href="/style-guide">
+                  {linkLabel}
+                </Button>
+              </ButtonWrapper>
+              <Img slot="column2" src={bg} width={1920} height={1080} />
+            </ContentWrapper>
+          ))}
+        </Tabs>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <ContentWrapper>
+          <Eyebrow>filter · side · pages</Eyebrow>
+          <Heading tag="h2" variant="h3" maxWidth={17}>
+            Journal
+          </Heading>
+        </ContentWrapper>
+        <Filter id="journal" variant="side" paging="pages" pageSize={6}>
+          <Fragment slot="controls">
+            <FilterField variant="search" fields={["title"]} highlight fuzzy />
+            <FilterField
+              field="category"
+              options={["Strategy", "Design", "Development"]}
+              counts
+              empty="disable"
+            />
+            {/* Filter copies these labels into each option's data-label, so they are markup too. */}
+            <FilterField
+              variant="sort"
+              options={[
+                { value: "date-desc", label: "Newest" },
+                { value: "date-asc", label: "Oldest" },
+                { value: "title-asc", label: "A to Z" },
+              ]}
+            />
+          </Fragment>
+          <Grid medium={3}>
+            {posts.map(({ about, ...fields }) => (
+              <FilterItem fields={fields}>
+                <Card
+                  eyebrow={fields.category}
+                  heading={fields.title}
+                  text={about}
+                />
+              </FilterItem>
+            ))}
+          </Grid>
+        </Filter>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <ContentWrapper>
+          <Eyebrow>slider · out to the screen edge</Eyebrow>
+          <Heading tag="h2" variant="h3" maxWidth={17}>
+            {headline}
+          </Heading>
+        </ContentWrapper>
+        <Slider label="Services" small={2} medium={3}>
+          {[1, 2, 3, 4, 5].map(() => (
+            <Card {...card} />
+          ))}
+        </Slider>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <ContentWrapper>
+          <Eyebrow>slider · cropped at the start</Eyebrow>
+          <Heading tag="h2" variant="h3" maxWidth={17}>
+            {headline}
+          </Heading>
+        </ContentWrapper>
+        <Slider
+          variant="crop-start"
+          label="Case studies"
+          small={2}
+          medium={3}
+          large={3.27}
+        >
+          {[1, 2, 3, 4, 5].map(() => (
+            <Card {...card} variant="cover" image={bg} />
+          ))}
+        </Slider>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <ContentWrapper>
+          <Eyebrow>slider · inside the container</Eyebrow>
+          <Heading tag="h2" variant="h3" maxWidth={17}>
+            {headline}
+          </Heading>
+        </ContentWrapper>
+        <Slider variant="contained" label="Services" small={2} medium={3}>
+          {[1, 2, 3, 4, 5].map(() => (
+            <Card {...card} />
+          ))}
+        </Slider>
+      </Section>
+
+      <Section>
+        <ContentWrapper>
+          <Eyebrow>marquee · forwards · backwards</Eyebrow>
+          <Heading tag="h2" variant="h3" maxWidth={17}>
+            {headline}
+          </Heading>
+        </ContentWrapper>
+        <Marquee label="What we do">
+          {marqueeWords.map((word) => (
+            <>
+              <Paragraph variant="large">{word}</Paragraph>
+              <Icon src={logoMark} variant="large" />
+            </>
+          ))}
+        </Marquee>
+        <Marquee label="What we do" direction="backwards">
+          {marqueeWords.map((word) => (
+            <>
+              <Paragraph variant="large">{word}</Paragraph>
+              <Icon src={logoMark} variant="large" />
+            </>
+          ))}
+        </Marquee>
+      </Section>
+
+      <Section>
+        <ContentWrapper>
+          <Eyebrow>compare · before and after</Eyebrow>
+          <Heading tag="h2" variant="h3" maxWidth={17}>
+            {headline}
+          </Heading>
+        </ContentWrapper>
+        <Compare label="Light and dark theme">
+          <div slot="before" class="theme-light ratio-16-9 padding-6">
+            <Heading tag="h3">{headline}</Heading>
+          </div>
+          <div slot="after" class="theme-dark ratio-16-9 padding-6">
+            <Heading tag="h3">{headline}</Heading>
+          </div>
+        </Compare>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small" fullHeight>
+        <Img src={bg} slot="background" />
+        <Overlay slot="background" />
+        <ContentWrapper centered>
+          <Heading tag="h2" variant="h3" maxWidth={17}>
+            {headline}
+          </Heading>
+          <Paragraph maxWidth={36}>{sentence}</Paragraph>
+          <ButtonWrapper>
+            <Button element="link" href="/style-guide">
+              {linkLabel}
+            </Button>
+            {/* No content, so this Dropdown renders nothing. */}
+            <Dropdown label="More">
+              <Paragraph />
+            </Dropdown>
+          </ButtonWrapper>
+        </ContentWrapper>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <ContentWrapper>
+          <Eyebrow>video · 16:9</Eyebrow>
+          <Heading tag="h2" variant="h3" maxWidth={17}>
+            {headline}
+          </Heading>
+          <Paragraph maxWidth={36}>{sentence}</Paragraph>
+          <Video
+            src="/video/demo.webm"
+            poster="/video/demo.jpg"
+            variant="16-9"
+            loop
+            autoplay
+            muted
+            slot="column2"
+          />
+        </ContentWrapper>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <ContentWrapper>
+          <Eyebrow>rich text</Eyebrow>
+          <RichText maxWidth={60}>
+            <h2>Content from anywhere</h2>
+            <p>
+              Rich text styles the plain markup a CMS sends, so editors need no
+              classes. Headings, lists, quotes and links all take the design
+              system.
+            </p>
+            <h3>Lists and quotes</h3>
+            <ul>
+              <li>A short item</li>
+              <li>
+                A longer item that runs past the end of the line, to show how
+                wrapped text lines up under its marker
+              </li>
+            </ul>
+            <blockquote>Good defaults are the ones nobody notices.</blockquote>
+            <p>
+              Every token is listed in the{" "}
+              <a href="/style-guide">style guide</a>.
+            </p>
+          </RichText>
+        </ContentWrapper>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <ContentWrapper>
+          <Eyebrow>icon · small · medium · large</Eyebrow>
+          <Heading tag="h2" variant="h3" maxWidth={17}>
+            {headline}
+          </Heading>
+          <ButtonWrapper>
+            <Icon src={arrow} variant="small" />
+            <Icon src={play} variant="medium" />
+            <Icon src={close} variant="large" />
+            <Icon src={check} variant="medium" />
+          </ButtonWrapper>
+        </ContentWrapper>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <ContentWrapper variant="sticky-content">
+          <Eyebrow>accordion · first open</Eyebrow>
+          <Heading tag="h2" variant="h3" maxWidth={17}>
+            {headline}
+          </Heading>
+          <Accordion slot="column2" openFirst>
+            {questions.map((question) => (
+              <AccordionItem heading={question}>
+                <Paragraph>{sample.long}</Paragraph>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        </ContentWrapper>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <ContentWrapper centered>
+          <Eyebrow>modal · small · side panel · full screen</Eyebrow>
+          <Heading tag="h2" variant="h3" maxWidth={17}>
+            {headline}
+          </Heading>
+          <Paragraph maxWidth={36}>{sentence}</Paragraph>
+          <ButtonWrapper>
+            <Button data-modal-open="modal-small">Open a modal</Button>
+            <Button data-modal-open="modal-side" emphasis="secondary">
+              Open a side panel
+            </Button>
+            <Button data-modal-open="modal-full" emphasis="secondary">
+              Open full screen
+            </Button>
+          </ButtonWrapper>
+        </ContentWrapper>
+      </Section>
+
+      <Modal id="modal-small" label="Small modal">
+        <ContentWrapper centered>
+          <Heading tag="h2" variant="h4">
+            {headline}
+          </Heading>
+          <Paragraph>{sentence}</Paragraph>
+          <ButtonWrapper>
+            <Button element="link" href="/style-guide">
+              {linkLabel}
+            </Button>
+          </ButtonWrapper>
+        </ContentWrapper>
+      </Modal>
+      <Modal id="modal-side" label="Side panel" variant="side-panel">
+        <ContentWrapper>
+          <Heading tag="h2" variant="h4">
+            {headline}
+          </Heading>
+          <Paragraph>{sentence}</Paragraph>
+          <ButtonWrapper>
+            <Button element="link" href="/style-guide">
+              {linkLabel}
+            </Button>
+          </ButtonWrapper>
+        </ContentWrapper>
+      </Modal>
+      <Modal id="modal-full" label="Full screen" variant="full-screen">
+        <ContentWrapper centered>
+          <Heading tag="h2" variant="h3">
+            {headline}
+          </Heading>
+          <Paragraph>{sentence}</Paragraph>
+          <ButtonWrapper>
+            <Button element="link" href="/style-guide">
+              {linkLabel}
+            </Button>
+          </ButtonWrapper>
+        </ContentWrapper>
+      </Modal>
+    </>
+  )
+}

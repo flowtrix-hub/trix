@@ -1,0 +1,172 @@
+---
+import Icon from "@/components/media/Icon.astro";
+import Img from "@/components/media/Img.astro";
+import StyleGuideGroup from "@/components/content/StyleGuideGroup.astro";
+import StyleGuideItem from "@/components/content/StyleGuideItem.astro";
+import logo from "@/assets/logo/logo.svg";
+import logoMark from "@/assets/logo/logo-icon.svg";
+
+interface Props {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+}
+
+const { render = true } = Astro.props;
+---
+
+{
+  render && (
+    <>
+      <StyleGuideGroup
+        title="Logo"
+        caption="The full logo the nav and footer use, and its mark."
+        variant="cards"
+      >
+        <StyleGuideItem
+          label="assets/logo/logo.svg"
+          note="Over a light background"
+          variant="card"
+        >
+          <div class="style-guide-brand_visual">
+            <Icon src={logo} variant="full-width" aria-label="Logo" />
+          </div>
+        </StyleGuideItem>
+        <StyleGuideItem
+          label="assets/logo/logo.svg"
+          note="Over a dark background"
+          variant="dark"
+        >
+          <div class="style-guide-brand_visual">
+            <Icon src={logo} variant="full-width" aria-label="Logo" />
+          </div>
+        </StyleGuideItem>
+        <StyleGuideItem
+          label="assets/logo/logo-icon.svg"
+          note="Just the mark, without the name"
+          variant="card"
+        >
+          <div class="style-guide-brand_visual mark">
+            <Icon src={logoMark} variant="full-width" aria-label="Logo mark" />
+          </div>
+        </StyleGuideItem>
+      </StyleGuideGroup>
+      <StyleGuideGroup
+        title="Site icons"
+        caption="Pictures that browsers, phones and link previews pick up from public/."
+        variant="cards"
+        class="style-guide-brand_icons"
+      >
+        <StyleGuideItem
+          label="favicon.svg"
+          note="Browser tab; a vector, so sharp at any size"
+          variant="card"
+        >
+          <div class="style-guide-brand_visual">
+            <Img
+              src="/favicon.svg"
+              alt="Favicon"
+              width={32}
+              height={32}
+              variant="densities"
+              transparent
+              class="style-guide-brand_favicon"
+            />
+          </div>
+        </StyleGuideItem>
+        <StyleGuideItem
+          label="favicon.ico"
+          note="Tab icon for older browsers, 32 × 32"
+          variant="card"
+        >
+          <div class="style-guide-brand_visual">
+            <Img
+              src="/favicon.ico"
+              alt="Legacy favicon"
+              width={32}
+              height={32}
+              variant="densities"
+              transparent
+              class="style-guide-brand_favicon"
+            />
+          </div>
+        </StyleGuideItem>
+        <StyleGuideItem
+          label="apple-touch-icon.png"
+          note="iPhone and iPad home screens, 180 × 180"
+          variant="card"
+        >
+          <div class="style-guide-brand_visual">
+            <Img
+              src="/apple-touch-icon.png"
+              alt="Webclip"
+              width={180}
+              height={180}
+              variant="densities"
+              transparent
+              class="radius-large style-guide-brand_webclip"
+            />
+          </div>
+        </StyleGuideItem>
+        <StyleGuideItem
+          label="og-image.jpg"
+          note="Preview card beside a shared link, 1200 × 630"
+          variant="card"
+          class="style-guide-brand_share"
+        >
+          <div class="style-guide-brand_visual">
+            <Img
+              src="/og-image.jpg"
+              alt="Social sharing image"
+              width={1200}
+              height={630}
+              class="radius-small style-guide-brand_og"
+            />
+          </div>
+        </StyleGuideItem>
+      </StyleGuideGroup>
+    </>
+  )
+}
+
+<style is:global>
+  @layer components {
+    .style-guide-group_wrap.cards.style-guide-brand_icons
+      .style-guide-group_list {
+      @media (width >= 48rem) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+    .style-guide-brand_share {
+      grid-column: 1 / -1;
+    }
+    .style-guide-brand_visual {
+      display: grid;
+      place-items: center;
+      align-self: stretch;
+      min-height: 10rem;
+      padding: var(--space-4);
+      > .icon {
+        width: min(100%, 14rem);
+      }
+      &.mark > .icon {
+        width: min(100%, 5rem);
+      }
+      .style-guide-brand_share & {
+        padding-inline: 0;
+      }
+      .style-guide-brand_favicon {
+        width: 2rem;
+        height: auto;
+      }
+      .style-guide-brand_webclip {
+        width: 11.25rem;
+        height: auto;
+      }
+      .style-guide-brand_og {
+        width: 75rem;
+        max-width: 100%;
+        height: auto;
+      }
+    }
+  }
+</style>

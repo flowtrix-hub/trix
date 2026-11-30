@@ -1,0 +1,97 @@
+---
+import Icon from "@/components/media/Icon.astro";
+import StyleGuideGroup from "@/components/content/StyleGuideGroup.astro";
+import StyleGuideItem from "@/components/content/StyleGuideItem.astro";
+import type { SvgComponent } from "astro/types";
+
+interface Props {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+}
+
+const { render = true } = Astro.props;
+
+const phosphorNames = [
+  "arrow-right",
+  "check",
+  "x",
+  "list",
+  "magnifying-glass",
+  "envelope-simple",
+  "phone",
+  "map-pin",
+  "download-simple",
+  "play",
+];
+const iconWeights = [
+  "thin",
+  "light",
+  "regular",
+  "bold",
+  "fill",
+  "duotone",
+] as const;
+const customIcons = Object.entries(
+  import.meta.glob<SvgComponent>("@/assets/icons/*.svg", {
+    eager: true,
+    import: "default",
+  }),
+).map(([path, icon]) => ({ file: path.split("/").pop()!, icon }));
+---
+
+{
+  render && (
+    <>
+      <StyleGuideGroup
+        title="Phosphor"
+        caption="Any icon on phosphoricons.com, called by its name with <Icon name>."
+        variant="tiles"
+      >
+        {phosphorNames.map((name) => (
+          <StyleGuideItem label={name} copy={name} variant="card">
+            <span class="style-guide-icons_cell">
+              <Icon name={name} variant="large" />
+            </span>
+          </StyleGuideItem>
+        ))}
+      </StyleGuideGroup>
+      <StyleGuideGroup
+        title="Phosphor weights"
+        caption="One icon drawn in each of the six weights."
+        variant="tiles"
+      >
+        {iconWeights.map((weight) => (
+          <StyleGuideItem label={`weight="${weight}"`} variant="card">
+            <span class="style-guide-icons_cell">
+              <Icon name="star" weight={weight} variant="large" />
+            </span>
+          </StyleGuideItem>
+        ))}
+      </StyleGuideGroup>
+      <StyleGuideGroup
+        title="Custom"
+        caption="SVG files kept in assets/icons, placed with <Icon src>."
+        variant="tiles"
+      >
+        {customIcons.map(({ file, icon }) => (
+          <StyleGuideItem label={`assets/icons/${file}`} variant="card">
+            <span class="style-guide-icons_cell">
+              <Icon src={icon} variant="large" />
+            </span>
+          </StyleGuideItem>
+        ))}
+      </StyleGuideGroup>
+    </>
+  )
+}
+
+<style is:global>
+  @layer components {
+    .style-guide-icons_cell {
+      display: grid;
+      place-items: center;
+      align-self: stretch;
+      min-height: 5rem;
+    }
+  }
+</style>

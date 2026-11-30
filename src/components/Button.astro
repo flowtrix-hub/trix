@@ -1,0 +1,282 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import Icon from "@/components/media/Icon.astro";
+import arrowSvg from "@/assets/icons/arrow-full.svg";
+import closeSvg from "@/assets/icons/close.svg";
+import playSvg from "@/assets/icons/play.svg";
+import pauseSvg from "@/assets/icons/pause.svg";
+import { slotContent } from "@/utils/slots.ts";
+
+type Emphasis = "primary" | "secondary";
+type Size = "small" | "main" | "large";
+
+type Tag =
+  | (HTMLAttributes<"button"> & {
+      /** HTML element the button is built on. */
+      element?: "button";
+      /** What a native button does inside a form. */
+      type?: "button" | "submit" | "reset";
+      /** Switches the button off. */
+      disabled?: boolean;
+      href?: never;
+    })
+  | (Omit<HTMLAttributes<"a">, "type"> & {
+      element: "link";
+      /** Destination URL for the anchor. */
+      href?: string;
+      type?: never;
+      disabled?: never;
+    });
+
+type Kind =
+  | {
+      /** Decides the button's kind and what it displays. */
+      variant?: "main";
+      /** Visual weight against neighbouring buttons. */
+      emphasis?: Emphasis;
+      /** How big the button is. */
+      size?: Size;
+      label?: never;
+      pressed?: never;
+      direction?: never;
+    }
+  | {
+      variant: "link";
+      /** Not offered on links, which have a single look. */
+      emphasis?: never;
+      /** A link is as big as its text. */
+      size?: never;
+      label?: never;
+      pressed?: never;
+      direction?: never;
+    }
+  | {
+      variant: "play";
+      emphasis?: Emphasis;
+      size?: Size;
+      /** Label announced in place of visible text. Defaults to `Play`; `Pause` while `pressed`. */
+      label?: string;
+      /** True while the media runs: the pause icon shows and the label offers Pause. */
+      pressed?: boolean;
+      direction?: never;
+    }
+  | {
+      variant: "close";
+      emphasis?: Emphasis;
+      size?: Size;
+      /** Label announced in place of visible text. Defaults to `Close`. */
+      label?: string;
+      pressed?: never;
+      direction?: never;
+    }
+  | {
+      variant: "arrow";
+      emphasis?: Emphasis;
+      size?: Size;
+      /** Label announced in place of visible text. Defaults to `Next`; a back arrow reads `Previous`. */
+      label?: string;
+      pressed?: never;
+      /** Decides the arrow's direction. */
+      direction?: "forward" | "back";
+    };
+
+type Props = Tag &
+  Kind & {
+    /** Set `false` to output nothing. */
+    render?: boolean;
+  };
+
+type AllProps = HTMLAttributes<"button"> &
+  HTMLAttributes<"a"> & {
+    render?: boolean;
+    variant?: "main" | "link" | "play" | "close" | "arrow";
+    emphasis?: Emphasis;
+    size?: Size;
+    label?: string;
+    pressed?: boolean;
+    direction?: "forward" | "back";
+    element?: "button" | "link";
+    href?: string;
+    type?: "button" | "submit" | "reset";
+  };
+
+const {
+  render = true,
+  variant = "main",
+  emphasis = "primary",
+  size = "main",
+  label,
+  pressed = false,
+  direction = "forward",
+  element = "button",
+  href,
+  type = "button",
+  class: extra,
+  ...passed
+} = Astro.props as AllProps;
+
+const back = variant === "arrow" && direction === "back";
+const marks = {
+  play: {
+    name: pressed ? "Pause" : "Play",
+    icons: [
+      { src: playSvg, part: "button_mark button_play" },
+      { src: pauseSvg, part: "button_mark button_pause" },
+    ],
+  },
+  close: { name: "Close", icons: [{ src: closeSvg, part: "button_mark" }] },
+  arrow: {
+    name: back ? "Previous" : "Next",
+    icons: [{ src: arrowSvg, part: "button_mark" }],
+  },
+};
+const worded = variant === "main" || variant === "link";
+const mark = worded ? undefined : marks[variant as keyof typeof marks];
+const html = render && worded ? await slotContent(Astro.slots) : "";
+
+const Root = element === "link" ? "a" : "button";
+const classes = ["button_wrap"];
+if (emphasis !== "primary") classes.push(emphasis);
+if (size !== "main") classes.push(size);
+if (variant !== "main") classes.push(variant);
+if (back) classes.push("back");
+if (extra) classes.push(extra);
+const attributes = {
+  "aria-label": worded ? undefined : (label ?? mark?.name),
+  "data-playing": variant === "play" && pressed ? "" : undefined,
+  href: Root === "a" ? href || "#" : undefined,
+  type: Root === "a" || type === "submit" ? undefined : type,
+  ...passed,
+};
+---
+
+{
+  render && (html || !worded) && (
+    <Root class={classes.join(" ")} {...attributes}>
+      {worded && <span class="button_text text-style-trim" set:html={html} />}
+      {mark?.icons.map(({ src, part }) => (
+        <Icon src={src} variant="small" class={part} />
+      ))}
+    </Root>
+  )
+}
+
+<style is:global>
+  @layer components {
+    .button_wrap {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: var(--button-gap);
+      padding: var(--button-padding-block) var(--button-padding-inline);
+      background-color: var(--button-background);
+      color: var(--button-text);
+      border: var(--border-width) solid var(--button-border);
+      border-radius: var(--button-radius);
+      font-family: var(--button-label-family);
+      font-size: var(--button-label-size);
+      font-weight: var(--button-font-weight);
+      letter-spacing: var(--button-label-letter-spacing);
+      text-transform: var(--button-label-text-transform);
+      line-height: var(--button-line-height);
+      text-decoration: none;
+      text-align: center;
+      transition:
+        background-color var(--hover-duration) var(--hover-ease),
+        color var(--hover-duration) var(--hover-ease),
+        border-color var(--hover-duration) var(--hover-ease);
+
+      @media (hover: hover) {
+        &:hover:not(:disabled) {
+          background-color: var(--button-background-hover);
+          color: var(--button-text-hover);
+          border-color: var(--button-border-hover);
+        }
+      }
+
+      &.small {
+        --button-padding-block: var(--button-small-padding-block);
+        --button-padding-inline: var(--button-small-padding-inline);
+      }
+
+      &.large {
+        --button-padding-block: var(--button-large-padding-block);
+        --button-padding-inline: var(--button-large-padding-inline);
+      }
+
+      /* Secondary first, so a button that is both ends up looking like a link. */
+      &.secondary {
+        --button-background: var(--button-2-background);
+        --button-text: var(--button-2-text);
+        --button-border: var(--button-2-border);
+        --button-background-hover: var(--button-2-background-hover);
+        --button-text-hover: var(--button-2-text-hover);
+        --button-border-hover: var(--button-2-border-hover);
+      }
+
+      &.link {
+        --button-background: transparent;
+        --button-text: var(--link-text);
+        --button-border: var(--link-border);
+        --button-background-hover: transparent;
+        --button-text-hover: var(--link-text-hover);
+        --button-border-hover: var(--link-border);
+        padding: 0.4em 0;
+        border: 0;
+        border-bottom: var(--border-width) solid var(--button-border);
+        border-radius: 0;
+        background-image: linear-gradient(
+          var(--link-border-hover),
+          var(--link-border-hover)
+        );
+        background-repeat: no-repeat;
+        background-origin: border-box;
+        background-position: 100% 100%;
+        background-size: 0 var(--border-width);
+        transition:
+          background-size calc(var(--hover-duration) * 2) var(--hover-ease),
+          color var(--hover-duration) var(--hover-ease),
+          border-color var(--hover-duration) var(--hover-ease);
+
+        @media (hover: hover) {
+          &:hover:not(:disabled) {
+            background-position: 0 100%;
+            background-size: 100% var(--border-width);
+          }
+        }
+      }
+
+      & .button_text .icon {
+        display: inline-block;
+        vertical-align: -0.125em;
+      }
+
+      &:is(.play, .close, .arrow) {
+        gap: 0;
+        padding: var(--button-padding-block);
+        border-radius: var(--button-icon-radius);
+      }
+
+      &.back .button_mark {
+        rotate: 180deg;
+      }
+
+      &.play .button_pause {
+        display: none;
+      }
+
+      &.play[data-playing] .button_play {
+        display: none;
+      }
+
+      &.play[data-playing] .button_pause {
+        display: block;
+      }
+
+      &:disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
+      }
+    }
+  }
+</style>

@@ -1,0 +1,82 @@
+---
+import StyleGuideGroup from "@/components/content/StyleGuideGroup.astro";
+import StyleGuideToken from "@/components/content/StyleGuideToken.astro";
+import { lengthLabel, model, range } from "@/utils/style-guide.ts";
+
+interface Props {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+}
+
+const { render = true } = Astro.props;
+---
+
+{
+  render && (
+    <>
+      <StyleGuideGroup
+        title="Space scale"
+        caption="Gaps and padding within a section. Every step scales up as the screen gets wider."
+        variant="rows"
+      >
+        {model.spaces.map((name) => {
+          const step = name.slice("space-".length);
+          return (
+            <StyleGuideToken
+              token={name}
+              value={range(name)}
+              note={`gap-${step}, padding-${step}, margin-top-${step}`}
+              variant="space"
+            />
+          );
+        })}
+      </StyleGuideGroup>
+      <StyleGuideGroup
+        title="Section space"
+        caption="Padding at the top and bottom of a section."
+        variant="rows"
+      >
+        {model.sectionSpaces.map((size) => (
+          <StyleGuideToken
+            token={`section-space-${size}`}
+            value={range(`section-space-${size}`)}
+            note={`Section padding "${size.replaceAll("-", "")}"`}
+            variant="space"
+          />
+        ))}
+      </StyleGuideGroup>
+      <StyleGuideGroup
+        title="Site"
+        caption="Space kept clear at the screen's edges, and between columns."
+        variant="rows"
+      >
+        <StyleGuideToken
+          token="site-margin"
+          value={range("site-margin")}
+          note="padding-sitemargin"
+          variant="space"
+        />
+        <StyleGuideToken
+          token="site-gutter"
+          value={range("site-gutter")}
+          note="The layout grid gutter: Row and Grid gap"
+          variant="space"
+        />
+      </StyleGuideGroup>
+      <StyleGuideGroup
+        title="Radius"
+        caption="How far corners round off, from a crisp edge to a full pill."
+        variant="tiles"
+      >
+        {model.radii.map((size) => (
+          <StyleGuideToken
+            token={`radius-${size}`}
+            value={lengthLabel(`radius-${size}`)}
+            note={`radius-${size}`}
+            variant="radius"
+          />
+        ))}
+      </StyleGuideGroup>
+    </>
+  )
+}

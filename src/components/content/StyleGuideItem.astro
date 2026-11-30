@@ -1,0 +1,103 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import StyleGuideCopy from "@/components/content/StyleGuideCopy.astro";
+import { slotContent } from "@/utils/slots.ts";
+
+interface Props extends HTMLAttributes<"div"> {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** Names the sample, often by class, token or file. It sits above a plain item and below a card or dark one. */
+  label: string;
+  /** Put on the clipboard when the label is clicked. Left out, the label is plain text. */
+  copy?: string;
+  /** A second, quieter line under the label. */
+  note?: string;
+  /** How the item's box is drawn. */
+  variant?: "plain" | "card" | "dark";
+}
+
+const {
+  render = true,
+  label,
+  copy,
+  note,
+  variant = "plain",
+  class: extra,
+  ...passed
+} = Astro.props;
+
+const sample = render ? await slotContent(Astro.slots) : "";
+const classes = ["style-guide-item_wrap"];
+if (variant !== "plain") classes.push(variant);
+if (variant === "dark") classes.push("theme-dark");
+if (extra) classes.push(extra);
+
+// Long paths and attributes may wrap after each slash or equals sign.
+const pieces = label?.split(/(?<=[/=])/) ?? [];
+---
+
+{
+  label && sample && (
+    <div class={classes.join(" ")} {...passed}>
+      <div class="style-guide-item_caption">
+        {copy ? (
+          <StyleGuideCopy text={copy} label={label} />
+        ) : (
+          <span class="style-guide-item_label">
+            {pieces.map((piece) => (
+              <>
+                {piece}
+                <wbr />
+              </>
+            ))}
+          </span>
+        )}
+        {note && <span class="style-guide-item_note">{note}</span>}
+      </div>
+      <Fragment set:html={sample} />
+    </div>
+  )
+}
+
+<style is:global>
+  @layer components {
+    .style-guide-item_wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: start;
+      gap: var(--space-4);
+      min-width: 0;
+      .style-guide-item_caption {
+        display: flex;
+        flex-direction: column;
+        gap: 0.125rem;
+        max-width: 100%;
+        font-size: var(--text-small);
+        line-height: var(--text-small-line-height);
+        font-variant-numeric: tabular-nums;
+      }
+      .style-guide-item_label {
+        overflow-wrap: anywhere;
+        font-weight: var(--primary-medium);
+      }
+      .style-guide-item_note {
+        color: var(--text-2);
+      }
+      &.card,
+      &.dark {
+        justify-content: space-between;
+        height: 100%;
+        padding: var(--space-4);
+        border-radius: var(--radius-main);
+        background-color: var(--background-2);
+        .style-guide-item_caption {
+          order: 1;
+        }
+      }
+      &.dark {
+        background-color: var(--background);
+        border: var(--border-width) solid var(--border);
+      }
+    }
+  }
+</style>

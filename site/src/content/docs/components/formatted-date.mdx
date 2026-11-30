@@ -1,0 +1,20 @@
+---
+title: FormattedDate
+description: A date in the site's language, inside a machine-readable time element.
+order: 76
+component: utility/FormattedDate
+---
+
+```astro live
+<FormattedDate date={new Date("2026-10-14")} />
+<FormattedDate date={new Date("2026-10-14")} format={{ dateStyle: "medium" }} />
+<FormattedDate date={new Date("2026-10-14")} locale="de-DE" />
+```
+
+It renders `<time datetime="2026-10-14T00:00:00.000Z">`, formatted with
+`Intl.DateTimeFormat` for `SITE_LOCALE`, and read in UTC unless you give it a
+time zone, so wherever the site happens to be built, the date shown stays put.
+
+## Props
+
+<Props of="utility/FormattedDate" />

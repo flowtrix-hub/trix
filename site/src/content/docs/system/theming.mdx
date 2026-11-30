@@ -1,0 +1,75 @@
+---
+title: Theming
+description: The same semantic color tokens take new values in each theme, so themed content recolors correctly by itself; the visitor's system can pick the color mode.
+order: 4
+---
+
+A theme is a class that redefines the semantic color tokens. Components only
+ever read those tokens, so wrapping anything in a theme recolors it — text,
+buttons, borders, fields — with no component knowing.
+
+## Sections take a theme
+
+```astro live stage="stack"
+<Section theme="dark" paddingTop="small" paddingBottom="small">
+  <Heading tag="h3" variant="h5">Dark section</Heading>
+  <Button>Primary</Button>
+</Section>
+<Section theme="brand" paddingTop="small" paddingBottom="small">
+  <Heading tag="h3" variant="h5">Brand section</Heading>
+  <Button>Primary</Button>
+</Section>
+```
+
+| Theme          | Use                                            |
+| -------------- | ---------------------------------------------- |
+| `light`        | the default, also applied to `:root`           |
+| `dark`         | dark sections, and the whole site in dark mode |
+| `brand`        | the brand color as the background              |
+| `theme-invert` | a class: the opposite of the theme around it   |
+
+`Section` and `Card` take a `theme` prop; anything else takes the class
+(`theme-dark`). A theme nests: a light card in a dark section is
+`<Card theme="invert">`.
+
+## The tokens a theme defines
+
+`--background`, `--background-2`, `--background-3`, `--background-skeleton`,
+`--text`, `--text-2`, `--border`, `--heading-accent`, the selection colors, and
+the `--button-*`, `--button-2-*` and `--link-*` sets. Adding a theme is copying
+a block in `themes.css`, renaming the class and keeping every token.
+
+## Contrast is checked
+
+`npm run check` measures every text pair in every theme against WCAG AA —
+4.5:1 for text, 3:1 for the heading accent — and fails the build when one
+falls short. A pair the owner has decided to accept is marked in that theme's
+block, with the reason:
+
+```css
+/* contrast: accepted — the brand green on white is the client's logo color */
+```
+
+It is then reported, not failed — the decision is written down.
+
+## Dark mode
+
+`COLOR_MODE` in `src/consts.ts`:
+
+- `auto` (default) — the mode tracks the operating system's light or dark
+  preference through CSS alone, so it needs no script and updates the moment
+  the system changes. A
+  [`ThemeToggle`](/docs/components/theme-toggle) choice overrides it, applied
+  before the first paint, so there is no flash. The switch is in the nav.
+- `light` or `dark` — fixed, for a site designed in one mode only. The switch
+  disappears.
+
+A choice, or a fixed mode, is `data-mode="light"` or `"dark"` on `<html>`;
+while the visitor follows the system there is none. A color that differs by
+mode is a theme token. Anything else that must — an image, a filter — reads
+both `:root[data-mode="dark"]` and, inside
+`@media (prefers-color-scheme: dark)`, `:root:not([data-mode="light"])`.
+
+Dark mode swaps the root to the dark theme. Sections with their own `theme`
+keep it, and so does a page given one through the layout's `theme` — the switch
+can't change it, so leave pages unset on a site that offers the switch. This site runs in `auto` — try the switch in the header.

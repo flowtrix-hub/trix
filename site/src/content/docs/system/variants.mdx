@@ -1,0 +1,135 @@
+---
+title: Variants
+description: "Purpose-built looks a component offers, picked with one prop: an arrow Button, a cover Card, a side-panel Modal. The full list, and how to add one."
+order: 8
+---
+
+A variant is one complete, designed form a component can take, and the
+`variant` prop is how you choose it. `Button` has `link` and `arrow`; `Card`
+has `cover`, where an image fills the card behind its copy; `Modal` has
+`side-panel`, which slides in from the side. A variant's styling is written
+entirely inside the component's own file.
+
+```astro live
+<Button>Main</Button>
+<Button variant="link" element="link" href="/docs">Link</Button>
+<Button variant="arrow" />
+<Button variant="play" />
+<Button variant="close" />
+```
+
+## Picking a variant
+
+```astro
+<Card variant="cover" heading="Our studio" image={studioPhoto} />
+<Heading tag="h2" variant="h4">An h2, drawn at a smaller size</Heading>
+<Modal variant="side-panel" id="cart" label="Your cart">…</Modal>
+```
+
+- Setting `variant` picks one of a component's designed versions. A `Heading`
+  takes its level from `tag` and its look from `variant`, two props you set
+  separately.
+- With no `variant` you get the default, which
+  [the table at the end](#every-components-variants) names for each component.
+- Autocomplete suggests the valid values, and `npm run check` flags any value
+  that isn't one of them.
+- Variants in Figma match the `variant` values one for one, with the same
+  names. See [Designers and Figma](/docs/guides/designers-and-figma).
+
+## Type styles
+
+On `Heading`, `Paragraph` and `RichText`, `variant` chooses a text style from
+the [type scale](/docs/system/typography#level-and-look-are-separate).
+`<Heading tag="h3">` takes the h3 style without being asked, and a `Heading`
+with no `variant` always looks like its `tag`. `<Heading tag="h3" variant="h5">`
+is an h3 to screen readers and search crawlers, and looks like an h5.
+
+## Props that belong to a variant
+
+Some props exist only on certain variants. `direction` exists on an `arrow`
+`Button` alone, and `image` only on a `cover` or `stacked` `Card`. A prop
+passed to the wrong variant is never dropped in silence: it is a type error
+instead, which shows in your editor and stops `npm run check`, as when `image`
+goes to a `default` `Card`. The props table, like the tooltips in your editor,
+shows which variant accepts which prop.
+
+## Variant, prop, utility or token
+
+| What you're after                                       | Reach for                                             | Example                              |
+| ------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------ |
+| a small adjustment to one usage                         | a utility                                             | `class="margin-top-0"`               |
+| one designed option that holds whichever variant is set | a prop                                                | `theme="dark"`, `paddingTop="large"` |
+| a whole designed appearance                             | a variant                                             | `<Card variant="cover">`             |
+| an appearance the component doesn't have yet            | a new variant                                         | the steps below                      |
+| a change to every usage across the site                 | a [token](/docs/system/tokens), or the prop's default | `--radius-main`                      |
+
+Utilities that only make sense in combination are a sign that a variant is
+missing. [Utility or prop?](/docs/system/utilities-or-props) goes through the
+other signs of a wrong choice.
+
+## Adding a variant
+
+A new look goes into the component itself, never into styles laid over a single
+usage from outside it.
+
+1. Look through the variants table to be sure none of the existing variants
+   already fits.
+2. Add the new name to the `variant` union in the component's props.
+3. Style it inside the `<style is:global>` block of the same file. The
+   selector is the root plus an unprefixed class that carries the value's
+   name. The default variant adds no class to the root; every other variant
+   adds its own name.
+4. Props that only the new variant takes get a union branch to themselves,
+   and every other branch marks them `never`. An `AllProps` type alias carries
+   the destructuring; `Card` and `Img` both follow that pattern.
+5. Run `npm run check`, which reports any type error the edit caused. Both
+   generated tables catch up by themselves at the next build, and
+   `/trix-audit-props` checks the order of the props and how their tooltips are
+   worded. Finally, revise the component's page in these docs.
+
+```astro
+---
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"div"> & {
+  /** Which designed version of the card to show. */
+  variant?: "default" | "cover" | "stacked" | "compact";
+};
+
+const { variant = "default", class: extra, ...rest } = Astro.props;
+---
+
+<div
+  class:list={["card_wrap", variant !== "default" && variant, extra]}
+  {...rest}
+>
+  …
+</div>
+
+<style is:global>
+  @layer components {
+    .card_wrap {
+      --_padding: var(--space-6);
+
+      &.compact {
+        --_padding: var(--space-4);
+      }
+    }
+  }
+</style>
+```
+
+`Card` ships only `default`, `cover` and `stacked`; `compact` here is made up.
+The new value joins the union, and its class sits on the `_wrap` root whenever
+the chosen variant isn't `"default"`. Any root receiving bare variant classes,
+as this one does, should carry a class that ends in `_wrap`, so that no root
+named `.card` can clash with the `card` variant class. The full rules are in
+[How components work](/docs/system/components#naming).
+
+## Every component's variants
+
+This table is generated from the components' code during each build, so it
+can't fall out of date. Each row links to the component's page, where its
+variants are shown working.
+
+<Variants />

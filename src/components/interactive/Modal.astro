@@ -1,0 +1,364 @@
+---
+import { slotContent } from "@/utils/slots.ts";
+import Button from "@/components/Button.astro";
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"dialog"> & {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** Needed in practice: what triggers, `#id` links and `?modal=` open it by. */
+  id?: string;
+  /** Accessible name. */
+  label?: string;
+  /** How the modal sits on the screen. */
+  variant?: "small" | "side-panel" | "full-screen";
+  /** Opens as the page loads, for a newsletter sign-up or an announcement. */
+  openOnLoad?: boolean;
+  /** Days an `openOnLoad` modal stays shut once closed. Without it, it opens on every visit.
+   *
+   * @min 1 */
+  cooldownDays?: number;
+  /** Design mode: the modal stays open. */
+  preview?: boolean;
+};
+
+const {
+  render = true,
+  id,
+  label,
+  variant = "small",
+  openOnLoad = false,
+  cooldownDays,
+  preview = false,
+  class: className,
+  ...rest
+} = Astro.props;
+
+const inner = await slotContent(Astro.slots);
+const look = variant === "small" ? undefined : variant;
+const onLoad = openOnLoad ? (cooldownDays ?? 0) : undefined;
+
+if (import.meta.env.DEV && render && inner && !id)
+  console.warn(
+    "[trix] <Modal> was skipped: it has no `id`, and no trigger can open a dialog without one.",
+  );
+
+if (
+  import.meta.env.DEV &&
+  render &&
+  id &&
+  inner &&
+  !label &&
+  !rest["aria-labelledby"]
+)
+  console.warn(
+    `[trix] <Modal id="${id}"> has no accessible name. Give it \`label\`, or \`aria-labelledby\` naming the id of its heading.`,
+  );
+---
+
+{
+  render && id && inner && (
+    <dialog
+      id={id}
+      class:list={["modal_wrap", look, { preview }, className]}
+      aria-label={label}
+      data-modal-on-load={onLoad}
+      {...rest}
+    >
+      <div class="modal_content">
+        <Button
+          data-modal-close
+          class="modal_close"
+          emphasis="secondary"
+          variant="close"
+        />
+        <div class="modal_scroll" data-modal-scroll>
+          <div class="modal_body margin-trim">
+            <Fragment set:html={inner} />
+          </div>
+        </div>
+      </div>
+    </dialog>
+  )
+}
+
+<script>
+  import { mount } from "@/utils/mount.ts";
+
+  const DAY = 86_400_000;
+
+  const readExpiry = (key: string) => {
+    try {
+      return Number(localStorage.getItem(key));
+    } catch {
+      return 0;
+    }
+  };
+
+  const writeExpiry = (key: string, at: number) => {
+    try {
+      localStorage.setItem(key, String(at));
+    } catch {
+      // Storage blocked: the modal opens again next visit.
+    }
+  };
+
+  mount(".modal_wrap", (dialog: HTMLDialogElement, signal) => {
+    const name = dialog.id;
+    const scroller = dialog.querySelector("[data-modal-scroll]");
+    const days = Number(dialog.dataset.modalOnLoad);
+    const memory = `trix-modal-${name}`;
+    const openers = `[data-modal-open="${name}"], a[href="#${name}"]`;
+    let returnTo: HTMLElement | null = null;
+    let downOnSelf = false;
+
+    const announce = (type: string) =>
+      dialog.dispatchEvent(new CustomEvent(type, { bubbles: true }));
+
+    const show = (via?: Element) => {
+      if (dialog.open) return;
+      // Safari does not focus a button when it is clicked, so the trigger
+      // itself is kept rather than whatever has focus.
+      returnTo = (via ?? document.activeElement) as HTMLElement | null;
+      if (scroller) scroller.scrollTop = 0;
+      dialog.showModal();
+      // Focusing the first control can scroll the dialog itself.
+      dialog.scrollTo(0, 0);
+      announce("modal-open");
+    };
+
+    // However it closed: Escape, the close button, the backdrop or a script.
+    dialog.addEventListener("close", () => {
+      if (days > 0) writeExpiry(memory, Date.now() + days * DAY);
+      if (returnTo?.isConnected) returnTo.focus();
+      returnTo = null;
+      announce("modal-close");
+    });
+
+    // The dialog fills the screen, so the dialog itself is the space around
+    // the content. Pressing and releasing there closes it; a drag that only
+    // starts or ends there does not.
+    dialog.addEventListener("pointerdown", ({ target }) => {
+      downOnSelf = target === dialog;
+    });
+    dialog.addEventListener("pointerup", ({ target }) => {
+      if (downOnSelf && target === dialog) dialog.close();
+      downOnSelf = false;
+    });
+    dialog.addEventListener("click", ({ target }) => {
+      if (target instanceof Element && target.closest("[data-modal-close]"))
+        dialog.close();
+    });
+
+    const onOpener = (event: MouseEvent) => {
+      const { target } = event;
+      const via = target instanceof Element ? target.closest(openers) : null;
+      if (!via) return;
+      show(via);
+      event.preventDefault();
+    };
+    document.addEventListener("click", onOpener, { signal });
+
+    const here = new URL(location.href);
+    const query = here.searchParams;
+    if (query.get("modal") === name) {
+      show();
+      query.delete("modal");
+      history.replaceState(history.state, "", here);
+    } else if (
+      dialog.hasAttribute("data-modal-on-load") &&
+      !(readExpiry(memory) > Date.now())
+    ) {
+      show();
+    }
+  });
+</script>
+
+<style is:global>
+  @layer components {
+    .modal_wrap {
+      --_leaving: calc(var(--open-duration) * 0.7);
+      --_from: 0 2rem;
+      --_body: 0 0;
+      --_backdrop: color-mix(in lab, black 60%, transparent);
+      /* Keeps the first lines of the body clear of the close button. */
+      --_close: calc(2.75em + var(--space-4) * 2);
+      width: 100%;
+      max-width: none;
+      height: 100%;
+      max-height: none;
+      margin: 0;
+      padding: var(--site-margin);
+      align-items: center;
+      justify-content: center;
+      background: none;
+      border: 0;
+      color: var(--text);
+      /* A scroll container that passes nothing on: the page behind stays put. */
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    .modal_wrap[open] {
+      display: flex;
+    }
+
+    /* Where the browser can hold a closing dialog in the top layer, it stays
+       there until its fade has run. */
+    @supports (overlay: auto) {
+      .modal_wrap {
+        transition:
+          display var(--_leaving) allow-discrete,
+          overlay var(--_leaving) allow-discrete;
+      }
+
+      .modal_wrap[open] {
+        transition:
+          display var(--open-duration) allow-discrete,
+          overlay var(--open-duration) allow-discrete;
+      }
+    }
+
+    .stacki-designer .modal_wrap.preview,
+    .modal_wrap.stacki-opened {
+      display: flex;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background-color: var(--_backdrop);
+    }
+
+    .modal_wrap::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
+      background-color: var(--_backdrop);
+      opacity: 0;
+      transition: opacity var(--_leaving) var(--open-ease);
+    }
+
+    .modal_wrap[open]::backdrop {
+      opacity: 1;
+      transition: opacity var(--open-duration) var(--open-ease);
+    }
+
+    @starting-style {
+      .modal_wrap[open]::backdrop {
+        opacity: 0;
+      }
+    }
+
+    /* Variants: where the content enters from */
+
+    .modal_wrap.side-panel {
+      --_panel: 28rem;
+      --_from: var(--_panel) 0;
+      padding: 0;
+      align-items: stretch;
+      justify-content: end;
+    }
+
+    .modal_wrap.full-screen {
+      --_from: 0 0;
+      --_body: 0 2rem;
+      padding: 0;
+      align-items: stretch;
+    }
+
+    /* Content */
+
+    .modal_content {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      max-width: 34rem;
+      max-height: 100%;
+      background-color: var(--background);
+      border-radius: var(--radius-main);
+      overflow: hidden;
+      opacity: 0;
+      transition: opacity var(--_leaving) var(--open-ease);
+    }
+
+    .modal_wrap.side-panel .modal_content {
+      max-width: var(--_panel);
+      max-height: none;
+      border-radius: 0;
+    }
+
+    .modal_wrap.full-screen .modal_content {
+      max-width: none;
+      max-height: none;
+      border-radius: 0;
+    }
+
+    .modal_wrap:is([open], .stacki-opened) .modal_content,
+    .stacki-designer .modal_wrap.preview .modal_content {
+      opacity: 1;
+      transition-duration: var(--open-duration);
+    }
+
+    @starting-style {
+      .modal_wrap[open] .modal_content {
+        opacity: 0;
+      }
+    }
+
+    .modal_close {
+      position: absolute;
+      top: var(--space-4);
+      inset-inline-end: var(--space-4);
+      z-index: 1;
+    }
+
+    .modal_scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .modal_wrap.full-screen .modal_scroll {
+      height: 100%;
+    }
+
+    .modal_body {
+      padding: var(--_close) var(--space-6) var(--space-7);
+    }
+
+    .modal_wrap.full-screen .modal_body {
+      min-height: 100%;
+      display: grid;
+      align-content: center;
+    }
+
+    /* Movement, only for visitors who haven't asked for less */
+    @media (prefers-reduced-motion: no-preference) {
+      .modal_content {
+        translate: var(--_from);
+        transition-property: opacity, translate;
+      }
+
+      .modal_body {
+        translate: var(--_body);
+        transition: translate var(--_leaving) var(--open-ease);
+      }
+
+      .modal_wrap:is([open], .stacki-opened) :is(.modal_content, .modal_body),
+      .stacki-designer .modal_wrap.preview :is(.modal_content, .modal_body) {
+        translate: 0 0;
+        transition-duration: var(--open-duration);
+      }
+
+      @starting-style {
+        .modal_wrap[open] .modal_content {
+          translate: var(--_from);
+        }
+
+        .modal_wrap[open] .modal_body {
+          translate: var(--_body);
+        }
+      }
+    }
+  }
+</style>

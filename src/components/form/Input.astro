@@ -1,0 +1,130 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import Icon from "@/components/media/Icon.astro";
+import { slug } from "@/utils/slug.ts";
+import { uid } from "@/utils/unique-id.ts";
+
+type InputVariant =
+  | "text"
+  | "first-name"
+  | "last-name"
+  | "email"
+  | "phone"
+  | "date"
+  | "zip-code"
+  | "number"
+  | "search"
+  | "password"
+  | "url";
+
+interface Props extends Omit<HTMLAttributes<"input">, "type"> {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** Label text. Defaults to the variant's display name. */
+  label?: string;
+  /** Value the field starts with. */
+  value?: string;
+  /** Kind of answer expected; picks the input's `type`, the on-screen keyboard and the autofill hint. */
+  variant?: InputVariant;
+  /** Form-data key for this field. Defaults to a slug of the label. */
+  name?: string;
+  /** Hint shown while the field is empty. Defaults to the label; a field with no label shows its variant's name. */
+  placeholder?: string;
+  /** Message shown under the field once the visitor leaves it with an answer the browser rejects. */
+  error?: string;
+  /** Blocks sending until it has an answer, and puts an asterisk after the label. */
+  required?: boolean;
+  /** Hides the label from view; screen readers still read it. */
+  labelHidden?: boolean;
+}
+
+const {
+  render = true,
+  label,
+  value,
+  variant = "text",
+  name,
+  placeholder,
+  error,
+  required = false,
+  labelHidden = false,
+  id = uid("field"),
+  autocomplete,
+  class: className,
+  ...rest
+} = Astro.props;
+
+// Per variant: its name, then the input's kind, keyboard and autofill.
+const kinds = {
+  text: ["Text", "text", "text", "on"],
+  "first-name": ["First Name", "text", "text", "given-name"],
+  "last-name": ["Last Name", "text", "text", "family-name"],
+  email: ["Email", "email", "email", "email"],
+  phone: ["Phone", "tel", "tel", "tel"],
+  date: ["Date", "date", "text", "off"],
+  "zip-code": ["Zip Code", "text", "numeric", "postal-code"],
+  number: ["Number", "number", "numeric", "off"],
+  search: ["Search", "search", "search", "off"],
+  password: ["Password", "password", "text", "current-password"],
+  url: ["URL", "url", "url", "url"],
+} as const;
+
+const [display, kind, inputmode, autofill] = kinds[variant];
+const caption = label ?? display;
+// Addresses and search terms are typed exactly; the keyboard should not fix them.
+const literal = ["email", "search", "url"].includes(variant)
+  ? ({
+      autocorrect: "off",
+      autocapitalize: "none",
+      spellcheck: "false",
+    } as const)
+  : {};
+const errorId = error ? `${id}-error` : undefined;
+
+if (import.meta.env.DEV && render && labelHidden)
+  console.warn(
+    `[trix] <Input label="${caption}" labelHidden>: with its label out of sight, the placeholder is all that names this field on screen, and it vanishes as soon as someone types. Show the label, or put the field's name in visible text beside it.`,
+  );
+---
+
+{
+  render && (
+    <div class:list={["field form-input", className]}>
+      <label
+        for={id}
+        class:list={[
+          "field-label",
+          "text-style-main",
+          { "sr-only": labelHidden },
+        ]}
+      >
+        <span>{caption}</span>
+        {required && (
+          <span aria-hidden="true" class="field-star">
+            *
+          </span>
+        )}
+      </label>
+      <input
+        type={kind}
+        id={id}
+        name={name ?? slug(caption)}
+        placeholder={placeholder ?? caption}
+        value={value}
+        required={required}
+        inputmode={inputmode}
+        autocomplete={autocomplete ?? autofill}
+        data-error={errorId}
+        class="field-control text-style-main"
+        {...literal}
+        {...rest}
+      />
+      {error && (
+        <p id={errorId} class="field-error text-style-small">
+          <Icon name="warning-circle" variant="small" aria-label="Error" />
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}

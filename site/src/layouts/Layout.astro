@@ -1,0 +1,108 @@
+---
+/**
+ * The frame of every docs page: the head, the header, the page itself, and
+ * the search dialog. Its props are the page's SEO fields, handed to BaseHead
+ * as they come.
+ */
+// Import order is cascade order: the framework's styles, then the site's,
+// then each component's own in the order imported below.
+import "@/styles/global.css";
+import "~/styles/site.css";
+import BaseHead from "@/components/utility/BaseHead.astro";
+import SkipLink from "@/components/global/SkipLink.astro";
+import GridOverlay from "@/components/utility/GridOverlay.astro";
+import Reveal from "@/components/utility/Reveal.astro";
+import Header from "~/components/Header.astro";
+import Search from "~/components/Search.astro";
+import Icon from "@/components/media/Icon.astro";
+import type { SeoProps } from "@/types.ts";
+import { SITE_LOCALE } from "@/consts.ts";
+
+type Props = SeoProps;
+---
+
+<!doctype html>
+<html lang={SITE_LOCALE}>
+  <head>
+    <BaseHead {...Astro.props} />
+  </head>
+  <body>
+    <SkipLink />
+    <Header />
+    <main id="main">
+      <slot />
+    </main>
+    <Search />
+    <GridOverlay />
+    <Reveal />
+    <template id="copy-icon"><Icon name="copy" variant="small" /></template>
+
+    <script>
+      // What a fence's language is called above the block. Mapped to "" means
+      // no label at all; a language missing from here is shown as written.
+      const names = new Map([
+        ["bash", "Terminal"],
+        ["sh", "Terminal"],
+        ["shell", "Terminal"],
+        ["astro", "Astro"],
+        ["ts", "TypeScript"],
+        ["js", "JavaScript"],
+        ["css", "CSS"],
+        ["json", "JSON"],
+        ["jsonc", "JSON"],
+        ["html", "HTML"],
+        ["mdx", "MDX"],
+        ["text", ""],
+      ]);
+
+      const icon =
+        document.querySelector<HTMLTemplateElement>("#copy-icon")?.content
+          .firstElementChild;
+
+      // Each block gets its language on top and a Copy button beside its
+      // first line.
+      for (const pre of document.querySelectorAll<HTMLElement>(
+        "pre.astro-code",
+      )) {
+        const language = pre.dataset.language ?? "";
+        const name = names.get(language) ?? language;
+
+        const wrap = document.createElement("div");
+        wrap.className = "code_wrap";
+        if (name) {
+          const caption = document.createElement("p");
+          caption.className = "code_lang";
+          caption.textContent = name;
+          wrap.append(caption);
+        }
+
+        const button = document.createElement("button");
+        button.className = "copy_button";
+        button.type = "button";
+        const state = document.createElement("span");
+        state.textContent = "Copy";
+        if (icon) button.append(icon.cloneNode(true));
+        button.append(state);
+
+        let reset: number | undefined;
+        button.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(pre.textContent ?? "");
+            state.textContent = "Copied";
+          } catch {
+            state.textContent = "Not copied";
+          }
+          // One timer per button: a quick second click starts it over.
+          clearTimeout(reset);
+          reset = window.setTimeout(() => (state.textContent = "Copy"), 1500);
+        });
+
+        const body = document.createElement("div");
+        body.className = "code_body";
+        pre.replaceWith(wrap);
+        body.append(pre, button);
+        wrap.append(body);
+      }
+    </script>
+  </body>
+</html>

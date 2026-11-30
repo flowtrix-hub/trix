@@ -1,0 +1,616 @@
+---
+import { uid } from "@/utils/unique-id.ts";
+import { slotContent, topElements } from "@/utils/slots.ts";
+import Button from "@/components/Button.astro";
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"div"> & {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** What screen readers call the row of tabs. Defaults to `Tabs`. */
+  label?: string;
+  /** `horizontal` (the default) puts the tabs on top; `side`, from 48rem up, gives them a third of the width and the panels the rest. */
+  variant?: "horizontal" | "side";
+  /** With `auto`, panels advance by themselves and a button pauses them. */
+  playback?: "manual" | "auto";
+  /** Design mode: no panel is hidden. */
+  preview?: boolean;
+};
+
+const {
+  render = true,
+  label = "Tabs",
+  variant = "horizontal",
+  playback = "manual",
+  preview = false,
+  class: className,
+  ...rest
+} = Astro.props;
+
+// Roles, ids and the first selection go into the HTML, so the tabs read
+// right before the script runs, and without it. They take the place of
+// TabLink's marker, which nothing needs once they are there.
+const id = uid("tabs");
+let count = 0;
+const tabList = (await slotContent(Astro.slots, "links")).replace(
+  /\bdata-tab-link(?:="[^"]*")?/g,
+  () => {
+    const n = count++;
+    const first = n === 0;
+    return `role="tab" id="${id}-${n}" aria-selected="${first}" tabindex="${first ? 0 : -1}"`;
+  },
+);
+const panels = topElements(await slotContent(Astro.slots));
+const rotates = playback === "auto";
+const side = variant === "side";
+---
+
+{
+  render && tabList && panels.length > 0 && (
+    <div
+      class:list={["tabs_wrap", { side, auto: rotates, preview }, className]}
+      {...rest}
+    >
+      <div class="tabs_bar">
+        <div
+          class="tabs_links"
+          role="tablist"
+          aria-label={label}
+          aria-orientation={side ? "vertical" : "horizontal"}
+        >
+          <Fragment set:html={tabList} />
+        </div>
+      </div>
+      <div class="tabs_panels">
+        {panels.map((panel, n) => (
+          <div
+            class="tabs_panel"
+            role="tabpanel"
+            aria-labelledby={`${id}-${n}`}
+            hidden={n > 0 ? "until-found" : undefined}
+          >
+            <Fragment set:html={panel} />
+          </div>
+        ))}
+      </div>
+      {rotates && (
+        <div class="tabs_controls">
+          <div class="tabs_steps">
+            <Button
+              label="Previous tab"
+              data-step="-1"
+              direction="back"
+              variant="arrow"
+              emphasis="secondary"
+            />
+            <Button
+              label="Next tab"
+              data-step="1"
+              variant="arrow"
+              emphasis="secondary"
+            />
+          </div>
+          <Button
+            label="Pause automatic rotation"
+            data-toggle
+            pressed
+            variant="play"
+            emphasis="secondary"
+          />
+        </div>
+      )}
+    </div>
+  )
+}
+
+<noscript>
+  <style>
+    .tabs_bar,
+    .tabs_controls {
+      display: none;
+    }
+
+    .tabs_wrap {
+      grid-template-columns: none;
+    }
+
+    .tabs_panels {
+      display: grid;
+      gap: var(--space-6);
+      overflow: visible;
+    }
+
+    .tabs_panel[hidden] {
+      display: block;
+      content-visibility: visible;
+    }
+  </style>
+</noscript>
+
+<script>
+  import { slug } from "@/utils/slug.ts";
+  import { mount } from "@/utils/mount.ts";
+
+  // Matches the stylesheet's --_interval.
+  const ROTATION = 6000;
+
+  // What can take focus inside a panel. A panel holding none of it takes
+  // focus itself, so the keyboard still reaches what it shows.
+  const FOCUSABLE = [
+    "a[href]",
+    "area[href]",
+    "button:not(:disabled)",
+    "input:not(:disabled)",
+    "select:not(:disabled)",
+    "textarea:not(:disabled)",
+    "iframe",
+    "summary",
+    "audio[controls]",
+    "video[controls]",
+    "[contenteditable]",
+    '[tabindex]:not([tabindex="-1"])',
+  ].join();
+
+  const KEY_MOVES: Record<string, (at: number, last: number) => number> = {
+    ArrowRight: (at) => at + 1,
+    ArrowDown: (at) => at + 1,
+    ArrowLeft: (at) => at - 1,
+    ArrowUp: (at) => at - 1,
+    Home: () => 0,
+    End: (_, last) => last,
+  };
+
+  mount(".tabs_wrap", (wrap, signal) => {
+    // Only this Tabs' own parts: a Tabs inside a panel keeps its links.
+    const own = (path: string) =>
+      Array.from(wrap.querySelectorAll<HTMLElement>(`:scope > ${path}`));
+    const tabs = own(".tabs_bar > .tabs_links > [role='tab']");
+    const panes = own(".tabs_panels > .tabs_panel");
+    // Without a pane for every tab, the page stays as the server wrote it.
+    if (!tabs.length || tabs.length !== panes.length) return;
+
+    const rotating = wrap.matches(".auto");
+    const playButton = own(".tabs_controls [data-toggle]")[0];
+    const strip = own(".tabs_bar > .tabs_links")[0];
+
+    // Tabs without an id share the page's query string, so each takes the
+    // name of its place among them: `tab`, then `tab-2`, `tab-3`.
+    const unnamed = [...document.querySelectorAll(".tabs_wrap:not([id])")];
+    const rank = unnamed.indexOf(wrap);
+    const param = wrap.id || (rank > 0 ? `tab-${rank + 1}` : "tab");
+    const names = tabs.map(
+      (tab, n) => slug(tab.textContent ?? "") || `${n + 1}`,
+    );
+
+    let active = 0;
+    let halted = false;
+    let pending: number | undefined;
+
+    const rearm = () => {
+      clearTimeout(pending);
+      if (!rotating || halted) return;
+      // Taking the class off and on again, with a layout read between,
+      // starts the progress bar over.
+      wrap.classList.remove("running");
+      void wrap.offsetWidth;
+      wrap.classList.add("running");
+      pending = window.setTimeout(select, ROTATION, active + 1, false, false);
+    };
+
+    function select(next: number, moveFocus = false, record = true) {
+      const total = tabs.length;
+      const index = ((next % total) + total) % total;
+
+      // The first show only sets the page up; later ones move.
+      if (index !== active && wrap.classList.contains("is-ready")) {
+        wrap.style.setProperty("--_dir", next < active ? "-1" : "1");
+        wrap.setAttribute("data-moved", "");
+      }
+
+      for (const [n, tab] of tabs.entries()) {
+        const chosen = n === index;
+        const pane = panes[n];
+        tab.ariaSelected = `${chosen}`;
+        tab.tabIndex = chosen ? 0 : -1;
+        // Find in page still searches a panel hidden this way.
+        if (chosen) pane.removeAttribute("hidden");
+        else pane.setAttribute("hidden", "until-found");
+        if (chosen && !pane.querySelector(FOCUSABLE)) pane.tabIndex = 0;
+        else pane.removeAttribute("tabindex");
+      }
+      active = index;
+
+      if (record) {
+        const address = new URL(location.href);
+        address.searchParams.set(param, names[index]);
+        // The router keeps its own record in history.state; leave it be.
+        history.replaceState(history.state, "", address);
+      }
+      if (moveFocus) tabs[index].focus();
+
+      // Scroll the strip, never the page, until the tab clears the strip's
+      // scroll padding, where its edges fade.
+      if (strip) {
+        const padding = getComputedStyle(strip);
+        const frame = strip.getBoundingClientRect();
+        const left = frame.left + (parseFloat(padding.scrollPaddingLeft) || 0);
+        const right =
+          frame.right - (parseFloat(padding.scrollPaddingRight) || 0);
+        const edge = tabs[index].getBoundingClientRect();
+        if (edge.left < left) strip.scrollLeft -= left - edge.left;
+        else if (edge.right > right) strip.scrollLeft += edge.right - right;
+      }
+
+      rearm();
+    }
+
+    for (const [n, tab] of tabs.entries()) {
+      tab.addEventListener("click", () => select(n));
+      tab.addEventListener("keydown", (event) => {
+        const { key } = event as KeyboardEvent;
+        const move = Object.hasOwn(KEY_MOVES, key) && KEY_MOVES[key];
+        if (!move) return;
+        event.preventDefault();
+        // From this tab, not the active one: rotation may have moved on.
+        select(move(n, tabs.length - 1), true);
+      });
+    }
+
+    // Find in page reveals a hidden panel by itself; its tab follows.
+    for (const [n, pane] of panes.entries())
+      pane.addEventListener("beforematch", () => select(n));
+
+    for (const button of own(".tabs_controls [data-step]")) {
+      const by = Number(button.getAttribute("data-step"));
+      button.addEventListener("click", () => select(active + by));
+    }
+
+    // Where scroll-driven animations are missing, these classes tell the
+    // stylesheet which ends of the row have more tabs past them.
+    if (strip && !CSS.supports("animation-timeline: scroll()")) {
+      const ends = new Map<Element, string>([
+        [tabs[0], "more-start"],
+        [tabs[tabs.length - 1], "more-end"],
+      ]);
+      const edges = new IntersectionObserver(
+        (entries) => {
+          for (const { target, intersectionRatio } of entries)
+            strip.classList.toggle(ends.get(target)!, intersectionRatio < 0.99);
+        },
+        { root: strip, threshold: 0.99 },
+      );
+      for (const end of ends.keys()) edges.observe(end);
+      signal.addEventListener("abort", () => edges.disconnect());
+    }
+
+    signal.addEventListener("abort", () => clearTimeout(pending));
+
+    const deepLink = new URL(location.href).searchParams.get(param);
+    const linked = deepLink === null ? -1 : names.indexOf(slug(deepLink));
+    select(Math.max(linked, 0), false, false);
+    wrap.classList.add("is-ready");
+    if (linked > -1) wrap.scrollIntoView({ block: "nearest" });
+    if (!rotating) return;
+
+    const holdRotation = (on: boolean) => {
+      halted = on;
+      wrap.classList.toggle("is-paused", on);
+      if (playButton) {
+        // `data-playing` picks the button's icon; the label says what a
+        // press does next.
+        playButton.toggleAttribute("data-playing", !on);
+        playButton.ariaLabel = on
+          ? "Start automatic rotation"
+          : "Pause automatic rotation";
+      }
+      rearm();
+    };
+
+    // Reasons to wait: motion, focus, asked (a deep link) and offscreen.
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    const reasons = new Set<string>();
+    if (reduce.matches) reasons.add("motion");
+    if (linked >= 0) reasons.add("asked");
+    let choice: "play" | "pause" | undefined;
+    // A visitor's Pause always holds. Their Play overrides every reason
+    // but offscreen; with no choice made, any reason holds.
+    const settle = () =>
+      holdRotation(
+        choice === "pause" ||
+          reasons.has("offscreen") ||
+          (choice !== "play" && reasons.size > 0),
+      );
+    const hold = (reason: string, on: boolean) => {
+      if (on) reasons.add(reason);
+      else reasons.delete(reason);
+      settle();
+    };
+
+    // The choice is what the button offered when pressed, and it stays.
+    playButton?.addEventListener("click", () => {
+      choice = halted ? "play" : "pause";
+      settle();
+    });
+    reduce.addEventListener("change", () => hold("motion", reduce.matches), {
+      signal,
+    });
+    // Focus on the button itself must not pause what it is about to set.
+    wrap.addEventListener("focusin", (event) => {
+      if (event.target !== playButton) hold("focus", true);
+    });
+    wrap.addEventListener("focusout", (event) => {
+      const to = (event as FocusEvent).relatedTarget as Node | null;
+      if (!wrap.contains(to)) hold("focus", false);
+    });
+
+    const sight = new IntersectionObserver(([entry]) =>
+      hold("offscreen", !entry.isIntersecting),
+    );
+    sight.observe(wrap);
+    signal.addEventListener("abort", () => sight.disconnect());
+
+    settle();
+  });
+</script>
+
+<style is:global>
+  /* Registered, so the fades below can animate them. */
+  @property --_fade-start {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+  }
+
+  @property --_fade-end {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+  }
+
+  @layer components {
+    .tabs_wrap {
+      --_dir: 1;
+      --_interval: 6s;
+      --_slide: 500ms;
+      display: grid;
+      gap: var(--space-6);
+      width: 100%;
+    }
+
+    @media (width >= 48rem) {
+      .tabs_wrap.side {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+        align-items: start;
+      }
+    }
+
+    .tabs_bar {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    /* A row that scrolls fades out at whichever end has more tabs past it. */
+    .tabs_links {
+      --_fade-size: var(--space-7);
+      display: flex;
+      min-width: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+      scroll-padding-inline: var(--_fade-size);
+      transition:
+        --_fade-start var(--hover-duration) var(--hover-ease),
+        --_fade-end var(--hover-duration) var(--hover-ease);
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        black var(--_fade-start),
+        black calc(100% - var(--_fade-end)),
+        transparent
+      );
+    }
+
+    .tabs_links:dir(rtl) {
+      mask-image: linear-gradient(
+        to left,
+        transparent,
+        black var(--_fade-start),
+        black calc(100% - var(--_fade-end)),
+        transparent
+      );
+    }
+
+    /* Longhands: a shorthand here comes out of the build with a 0s duration,
+       which pins a scroll-driven animation to its end. */
+    @supports (animation-timeline: scroll()) {
+      .tabs_links {
+        animation-name: tabs-fade-start, tabs-fade-end;
+        animation-duration: auto;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: scroll(self inline);
+      }
+    }
+
+    .tabs_links.more-start {
+      --_fade-start: var(--_fade-size);
+    }
+
+    .tabs_links.more-end {
+      --_fade-end: var(--_fade-size);
+    }
+
+    @keyframes tabs-fade-start {
+      0% {
+        --_fade-start: 0px;
+      }
+      10%,
+      100% {
+        --_fade-start: var(--_fade-size);
+      }
+    }
+
+    @keyframes tabs-fade-end {
+      0%,
+      90% {
+        --_fade-end: var(--_fade-size);
+      }
+      100% {
+        --_fade-end: 0px;
+      }
+    }
+
+    .tabs_wrap.side .tabs_links {
+      flex-direction: column;
+      gap: var(--space-2);
+      overflow-x: visible;
+      animation: none;
+      mask-image: none;
+    }
+
+    /* Links */
+
+    .tabs_link {
+      position: relative;
+      flex: 1;
+      min-width: 8rem;
+      padding-block: var(--space-3);
+      background: none;
+      border-bottom: var(--border-width) solid var(--border);
+      color: var(--text-2);
+      text-align: center;
+      transition:
+        color var(--hover-duration) var(--hover-ease),
+        border-color var(--hover-duration) var(--hover-ease);
+    }
+
+    .tabs_link[aria-selected="true"] {
+      color: var(--text);
+    }
+
+    /* A border, not a fill, so forced colors keep it. */
+    .tabs_link[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      inset-block-end: calc(-1 * var(--border-width));
+      border-block-end: calc(var(--border-width) * 3) solid;
+      transform-origin: left;
+    }
+
+    .tabs_link[aria-selected="true"]:dir(rtl)::after {
+      transform-origin: right;
+    }
+
+    @media (hover: hover) {
+      .tabs_link:hover {
+        color: var(--text);
+      }
+    }
+
+    .tabs_wrap.side .tabs_link {
+      flex: none;
+      min-width: 0;
+      padding: var(--space-3) var(--space-5);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-round);
+      text-align: start;
+    }
+
+    .tabs_wrap.side .tabs_link[aria-selected="true"] {
+      background-color: var(--text);
+      color: var(--background);
+    }
+
+    .tabs_wrap.side .tabs_link[aria-selected="true"]::after {
+      inset-block: var(--space-3);
+      inset-inline: var(--space-2) auto;
+      border-block-end: none;
+      border-inline-start: calc(var(--border-width) * 3) solid;
+    }
+
+    /* While rotating, the bar under the selected tab fills with the wait. */
+    @media (prefers-reduced-motion: no-preference) {
+      .tabs_wrap.auto.running:not(.side, .is-paused)
+        > .tabs_bar
+        .tabs_link[aria-selected="true"]::after {
+        animation: tabs-progress var(--_interval) linear forwards;
+      }
+    }
+
+    @keyframes tabs-progress {
+      from {
+        scale: 0 1;
+      }
+      to {
+        scale: 1 1;
+      }
+    }
+
+    /* Panels: the selected one shows, the rest are hidden until found */
+
+    .tabs_panels {
+      min-width: 0;
+    }
+
+    /* Only a sliding panel needs clipping; elsewhere it would cut off a
+       focused panel's ring. */
+    .tabs_wrap.auto > .tabs_panels {
+      overflow: clip;
+    }
+
+    /* Child combinators, so a Tabs inside a panel moves only by itself. */
+    .tabs_wrap[data-moved] > .tabs_panels > .tabs_panel:not([hidden]) {
+      animation: tabs-in var(--open-duration) var(--open-ease) both;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .tabs_wrap.auto[data-moved] > .tabs_panels > .tabs_panel:not([hidden]) {
+        animation:
+          tabs-in var(--_slide) var(--open-ease) both,
+          tabs-slide var(--_slide) var(--open-ease) both;
+      }
+    }
+
+    @keyframes tabs-in {
+      from {
+        opacity: 0;
+      }
+    }
+
+    @keyframes tabs-slide {
+      from {
+        translate: calc(var(--_dir) * 100%) 0;
+      }
+    }
+
+    .stacki-designer .tabs_wrap.preview .tabs_panels {
+      display: grid;
+      gap: var(--space-6);
+      overflow: visible;
+    }
+
+    .stacki-designer .tabs_wrap.preview .tabs_panel {
+      animation: none;
+    }
+
+    .stacki-designer .tabs_wrap.preview .tabs_panel[hidden] {
+      display: block;
+      content-visibility: visible;
+    }
+
+    /* Rotation controls */
+
+    .tabs_controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+    }
+
+    .tabs_steps {
+      display: flex;
+      gap: var(--space-2);
+    }
+  }
+</style>

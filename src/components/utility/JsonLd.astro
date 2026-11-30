@@ -1,0 +1,18 @@
+---
+import type { Schema } from "@/utils/schema.ts";
+
+interface Props {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** A schema.org object, or a list of several, made with the builders in `@/utils/schema.ts`. */
+  data: Schema | Schema[];
+}
+
+const { render = true, data } = Astro.props;
+
+// Each `<` becomes its JSON escape, so no value can close the block early or
+// open a comment inside it, and parsing still returns the data unchanged.
+const json = render ? JSON.stringify(data).replaceAll("<", "\\u003c") : "";
+---
+
+{render && <script is:inline type="application/ld+json" set:html={json} />}

@@ -1,0 +1,165 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import type { Theme } from "@/styles/generated/tokens.ts";
+import Button from "@/components/Button.astro";
+import StyleGuideCopy from "@/components/content/StyleGuideCopy.astro";
+import { model } from "@/utils/style-guide.ts";
+import { resolveColor, toHex } from "@/utils/tokens.ts";
+
+interface Props extends HTMLAttributes<"div"> {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** Colour theme of this block; nested content follows it. */
+  theme: Theme;
+}
+
+const { render = true, theme, class: className, ...rest } = Astro.props;
+
+const themeClass = `theme-${theme}`;
+const classes = ["style-guide-theme_wrap", themeClass];
+if (className) classes.push(className);
+
+const roles = [
+  "background",
+  "background-2",
+  "background-3",
+  "text",
+  "text-2",
+  "border",
+  "heading-accent",
+  "button-background",
+  "button-text",
+];
+const tokens = model.themes.find((t) => t.name === theme)?.tokens;
+
+// How a role's value is shown: a token by its name, text's own colour as
+// --text, and anything else as written.
+const color = (c: string) =>
+  c.match(/^var\((--[\w-]+)\)$/)?.[1] ??
+  (/^currentcolor$/i.test(c) ? "--text" : c);
+
+// What a role is set to. A colour faded into transparency reads as that
+// colour at its strength; any other mix is worked out to a hex code.
+function source(role: string) {
+  const v = tokens?.get(role) ?? "";
+  const fade = v.match(
+    /^color-mix\(\s*in\s+[\w-]+\s*,\s*(.+?)\s+([\d.]+)%\s*,\s*transparent\s*\)$/i,
+  );
+  if (fade) return `${color(fade[1])} at ${fade[2]}%`;
+  if (!v.startsWith("color-mix")) return color(v);
+  const rgba = tokens && resolveColor(v, [tokens, model.byName]);
+  return rgba ? toHex(rgba) : v;
+}
+---
+
+{
+  render && theme && (
+    <div class={classes.join(" ")} {...rest}>
+      <div class="style-guide-theme_sample">
+        <span class="style-guide-theme_name">
+          <StyleGuideCopy text={themeClass} />
+        </span>
+        <p class="text-style-h4">Headings sit here</p>
+        <p class="text-style-main">
+          Running copy, set straight on this theme's background.
+        </p>
+        <p class="text-style-small style-guide-theme_muted">
+          Quieter supporting copy
+        </p>
+        <a href="#colors">Follow this link</a>
+        <div class="style-guide-theme_buttons">
+          <Button size="small">Main action</Button>
+          <Button size="small" emphasis="secondary">
+            Other action
+          </Button>
+        </div>
+      </div>
+      <dl class="style-guide-theme_roles">
+        {roles.map((role) => (
+          <div>
+            <dt>
+              <span
+                class="style-guide-theme_swatch"
+                style={`background-color: var(--${role})`}
+                aria-hidden="true"
+              />
+              <StyleGuideCopy text={`var(--${role})`} label={`--${role}`} />
+            </dt>
+            <dd>{source(role)}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  )
+}
+
+<style is:global>
+  @layer components {
+    .style-guide-theme_wrap {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-main);
+      .style-guide-theme_sample {
+        display: flex;
+        flex-direction: column;
+        align-items: start;
+        gap: var(--space-3);
+        padding: var(--space-5);
+        > p {
+          margin: 0;
+        }
+      }
+      .style-guide-theme_name {
+        font-size: var(--text-small);
+        font-weight: var(--primary-medium);
+      }
+      .style-guide-theme_muted {
+        color: var(--text-2);
+      }
+      .style-guide-theme_buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+        margin-top: var(--space-2);
+      }
+      .style-guide-theme_roles {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+        flex-grow: 1;
+        margin: 0;
+        padding: var(--space-4) var(--space-5) var(--space-5);
+        border-top: var(--border-width) solid var(--border);
+        background-color: var(--background-2);
+        font-size: var(--text-small);
+        line-height: var(--text-small-line-height);
+        > div {
+          display: grid;
+          grid-template-columns: auto minmax(0, 1fr);
+          align-items: center;
+          gap: var(--space-3);
+        }
+        dt {
+          display: flex;
+          align-items: center;
+          gap: var(--space-2);
+        }
+        dd {
+          margin: 0;
+          color: var(--text-2);
+          text-align: end;
+        }
+      }
+      .style-guide-theme_swatch {
+        flex: none;
+        width: 1.25rem;
+        height: 1.25rem;
+        border: var(--border-width) solid var(--border);
+        border-radius: var(--radius-xsmall);
+      }
+    }
+  }
+</style>

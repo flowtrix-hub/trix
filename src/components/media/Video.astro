@@ -1,0 +1,229 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import Button from "@/components/Button.astro";
+
+type VideoRatio = "2-1" | "16-9" | "3-2" | "5-4" | "1-1" | "4-5" | "2-3";
+
+interface VideoFields extends Omit<
+  HTMLAttributes<"video">,
+  "src" | "poster" | "loop" | "autoplay" | "muted" | "loading"
+> {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** The video file's URL. Without it nothing is output. */
+  src?: string;
+  /** The URL of the image shown before the video plays. */
+  poster?: string;
+  /** Starts the video again each time it ends. */
+  loop?: boolean;
+  /** Plays the video while it is on screen, and only works with `muted`. Nothing downloads until it scrolls into view, and it pauses when it scrolls out. A looping one keeps its pause button. */
+  autoplay?: boolean;
+  /** Turns the sound off. */
+  muted?: boolean;
+  /** Shows the whole picture uncropped (contained), with no placeholder tint behind it. */
+  transparent?: boolean;
+  /** Plays only from the `large` breakpoint up. Below it the poster stands alone and the video is never downloaded. */
+  desktopOnly?: boolean;
+  /** When the browser fetches the video: `lazy` waits until it comes near the screen. */
+  loading?: "lazy" | "eager";
+  /** Puts a pause button over an autoplaying video. Defaults to `true` with `autoplay`. WCAG 2.2.2 asks for one on anything that moves for more than five seconds, so a looping video keeps it, a section's background included. Turn it off only for a video that stops within five seconds. */
+  pauseButton?: boolean;
+  /** Where the pause button sits over the video. Defaults to `bottom-right`. */
+  pausePosition?:
+    | "top-left"
+    | "top"
+    | "top-right"
+    | "left"
+    | "center"
+    | "right"
+    | "bottom-left"
+    | "bottom"
+    | "bottom-right";
+}
+
+type Frame =
+  | {
+      /** The shape of the frame, as width to height. */
+      variant?: VideoRatio;
+      ratio?: never;
+    }
+  | {
+      variant: "custom";
+      /** The frame's shape in CSS `aspect-ratio` syntax, for instance `7 / 3`. */
+      ratio?: string;
+    }
+  | {
+      variant: "auto";
+      ratio?: never;
+      /** The video's own width, in pixels, so its space is held before it loads. @min 1 @int */
+      width: number;
+      /** The video's own height, in pixels, so its space is held before it loads. @min 1 @int */
+      height: number;
+    };
+
+type Props = VideoFields & Frame;
+
+type AllProps = VideoFields & {
+  variant?: VideoRatio | "custom" | "auto";
+  ratio?: string;
+};
+
+const {
+  render = true,
+  src,
+  poster,
+  variant = "16-9",
+  ratio,
+  loop = true,
+  autoplay = true,
+  muted = true,
+  transparent = false,
+  desktopOnly = false,
+  loading = "lazy",
+  pauseButton = autoplay,
+  pausePosition = "bottom-right",
+  class: utilities,
+  ...passed
+} = Astro.props as AllProps;
+
+if (render && import.meta.env.DEV)
+  for (const notice of [
+    !src && "<Video>: no `src`, so nothing is output.",
+    autoplay &&
+      !muted &&
+      "<Video autoplay>: playback won't begin by itself, because a browser starts video unprompted only when it is silent. The fix is `muted`; failing that, set `autoplay={false}` and the visitor presses play.",
+    variant === "custom" &&
+      !ratio &&
+      '<Video variant="custom">: pass `ratio` (`ratio="7 / 3"`, say) or choose one of the preset ratios as the variant. Until then this video gets no aspect ratio.',
+    variant === "auto" &&
+      !(passed.width && passed.height) &&
+      '<Video variant="auto">: give `width` and `height`. Without them the page has no room set aside for the video and shifts once it loads.',
+    autoplay &&
+      loop &&
+      !pauseButton &&
+      "<Video autoplay loop pauseButton={false}>: a video that loops never stops on its own, so visitors need the pause button. Keep it.",
+  ])
+    if (notice) console.warn(`[trix] ${notice}`);
+
+// Margin 0 pins the button to that inset edge; auto lets it float free.
+const margins: Record<string, string> = {
+  "top-left": "0 auto auto 0",
+  top: "0 auto auto",
+  "top-right": "0 0 auto auto",
+  left: "auto auto auto 0",
+  center: "auto",
+  right: "auto 0 auto auto",
+  "bottom-left": "auto auto 0 0",
+  bottom: "auto auto 0",
+};
+const margin = margins[pausePosition];
+
+const customRatio = variant === "custom" ? ratio : undefined;
+const frameClass = variant === "custom" ? "" : ` ratio-${variant}`;
+const tint = transparent ? " transparent" : "";
+const videoAttributes = {
+  src,
+  poster,
+  class: `video${frameClass}${tint}${utilities ? ` ${utilities}` : ""}`,
+  style: customRatio ? `aspect-ratio: ${customRatio};` : undefined,
+  loop,
+  preload: autoplay ? "none" : "metadata",
+  loading: loading === "lazy" ? "lazy" : undefined,
+  muted,
+  playsinline: true,
+  "data-video-autoplay": autoplay ? "" : undefined,
+  "data-video-desktop-only": desktopOnly ? "" : undefined,
+  ...passed,
+};
+---
+
+{
+  render && src && (
+    <>
+      <video {...videoAttributes}>
+        <slot />
+      </video>
+      {autoplay && pauseButton && (
+        <Button
+          variant="play"
+          emphasis="secondary"
+          pressed
+          class="video_toggle"
+          data-video-toggle
+          {...(margin ? { style: `--_margin: ${margin}` } : {})}
+        />
+      )}
+    </>
+  )
+}
+
+<script>
+  import { mount } from "@/utils/mount.ts";
+
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const large = matchMedia("(width >= 62rem)");
+  // Videos the visitor paused, or that reduced motion held back: scrolling
+  // them into view again must not restart them.
+  const held = new WeakSet<HTMLVideoElement>();
+
+  const free = (video: HTMLVideoElement) =>
+    !held.has(video) &&
+    !reducedMotion.matches &&
+    (large.matches || !video.hasAttribute("data-video-desktop-only"));
+
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      const video = entry.target as HTMLVideoElement;
+      if (!entry.isIntersecting) video.pause();
+      else if (free(video)) video.play().catch(() => {});
+    }
+  });
+
+  mount<HTMLVideoElement>("video[data-video-autoplay]", (video, signal) => {
+    if (reducedMotion.matches) held.add(video);
+    observer.observe(video);
+    signal.addEventListener("abort", () => observer.unobserve(video));
+
+    const button = video.nextElementSibling;
+    if (!button?.matches("button[data-video-toggle]")) return;
+
+    const showPlaying = (playing: boolean) => {
+      button.toggleAttribute("data-playing", playing);
+      button.setAttribute("aria-label", playing ? "Pause video" : "Play video");
+    };
+    showPlaying(!reducedMotion.matches);
+    video.addEventListener("play", () => showPlaying(true));
+    video.addEventListener("ended", () => showPlaying(false));
+    button.addEventListener("click", () => {
+      if (video.paused) {
+        held.delete(video);
+        video.play().catch(() => showPlaying(false));
+      } else {
+        held.add(video);
+        video.pause();
+        showPlaying(false);
+      }
+    });
+  });
+</script>
+
+<style is:global>
+  @layer components {
+    .video_toggle {
+      position: absolute;
+      inset: var(--space-3);
+      width: fit-content;
+      height: fit-content;
+      margin: var(--_margin, auto 0 0 auto);
+      /* Above the section background's own layer, and clickable inside it. */
+      z-index: 1;
+      pointer-events: auto;
+    }
+
+    [data-video-desktop-only] + .video_toggle {
+      @media (width < 62rem) {
+        display: none;
+      }
+    }
+  }
+</style>

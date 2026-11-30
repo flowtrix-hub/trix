@@ -1,0 +1,55 @@
+---
+title: Form
+description: Posts to whichever endpoint you give it, whatever the provider, and reports success or failure inside the form, with no navigation away from the page.
+order: 60
+component: form/Form
+---
+
+```astro live stage="stack"
+<Form name="docs-contact">
+  <Fieldset legend="Contact" variant="columns">
+    <Input variant="first-name" required />
+    <Input variant="last-name" />
+    <Input variant="email" required />
+    <Select
+      label="Topic"
+      options={["Design", "Development", "Something else"]}
+    />
+  </Fieldset>
+  <Textarea label="Message" required />
+  <ButtonWrapper marginTop="4">
+    <Button type="submit">Send</Button>
+  </ButtonWrapper>
+</Form>
+```
+
+`action` is the URL the form data goes to: a form-handling service, a
+serverless function, an API of your own. Any endpoint will do, since nothing
+binds the form to one service. The browser's own checks run first (required
+fields, email addresses, patterns), and nothing goes out until they pass. The
+script then sends the fields as a `FormData` body with an
+`Accept: application/json` header, and `successMessage` or `errorMessage`
+shows up inside the form, without leaving the page. Either note lands in a
+single status region, which screen readers announce when it changes.
+Without scripts, it is an ordinary HTML form submitted to `action`.
+
+A field turns invalid on screen at the browser's `:user-invalid` moment: once
+the visitor has moved out of it with an answer that fails, or has tried to
+send. Its `aria-invalid` flips at that same instant, so assistive technology
+never calls a field wrong before anyone has touched it. That is also when the
+field's `error` message comes into view. The message is tied to the field, so
+it is read along with it, and the form speaks it once, after the field's
+label, as it appears.
+
+For a search box or a set of filters, give the form `method="get"`. The script
+then stays out of the way: the browser loads `action` in place of the current
+page, with the fields written into its address, much as following a link would.
+
+Leave `action` off while you build and try out the form, before a backend is
+picked. Then nothing is sent: the form runs its checks and shows
+`successMessage`. The dev server prints a warning about the missing endpoint,
+so a form that isn't connected doesn't reach launch unnoticed.
+
+## Props
+
+<Props of="form/Form" />

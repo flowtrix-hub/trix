@@ -1,0 +1,37 @@
+---
+import { valuesOf, type Fields } from "@/utils/filter.ts";
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"div"> & {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** What `Filter` filters and sorts this item by, keyed by field name: text, a number, a date, `true`, or a list of them. */
+  fields: Fields;
+  /** The element rendered. Defaults to `div`; use `li` inside a list. */
+  tag?: "div" | "li" | "article";
+};
+
+const {
+  render = true,
+  fields,
+  tag: Root = "div",
+  class: className,
+  ...rest
+} = Astro.props;
+
+const flat = Object.fromEntries(
+  Object.entries(fields).map(([name, value]) => [name, valuesOf(value)]),
+);
+---
+
+{
+  render && (
+    <Root
+      class:list={["filter_item", className]}
+      data-filter-item={JSON.stringify(flat)}
+      {...rest}
+    >
+      <slot />
+    </Root>
+  )
+}

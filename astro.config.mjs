@@ -1,0 +1,167 @@
+// @ts-check
+import { fileURLToPath } from "node:url";
+import { defineConfig, fontProviders } from "astro/config";
+import sitemap from "@astrojs/sitemap";
+// Relative, with the extension: no alias exists yet while Astro loads this.
+import { CSP, SITE_URL } from "./src/consts.ts";
+import { isNoindexRoute } from "./src/utils/seo.ts";
+import { generate } from "./scripts/tokens.ts";
+
+// Code points each Inter file covers. The built @font-face rules list them in
+// this order. Astro types unicodeRange as a non-empty tuple, which a plain
+// array literal isn't, so each list says so.
+/** @type {[string, ...string[]]} */
+const latin = [
+  "U+0000-00FF",
+  "U+0131",
+  "U+0152-0153",
+  "U+02BB-02BC",
+  "U+02C6",
+  "U+02DA",
+  "U+02DC",
+  "U+0304",
+  "U+0308",
+  "U+0329",
+  "U+2000-206F",
+  "U+20AC",
+  "U+2122",
+  "U+2191",
+  "U+2193",
+  "U+2212",
+  "U+2215",
+  "U+FEFF",
+  "U+FFFD",
+];
+/** @type {[string, ...string[]]} */
+const latinExt = [
+  "U+0100-02BA",
+  "U+02BD-02C5",
+  "U+02C7-02CC",
+  "U+02CE-02D7",
+  "U+02DD-02FF",
+  "U+0304",
+  "U+0308",
+  "U+0329",
+  "U+1D00-1DBF",
+  "U+1E00-1E9F",
+  "U+1EF2-1EFF",
+  "U+2020",
+  "U+20A0-20AB",
+  "U+20AD-20C0",
+  "U+2113",
+  "U+2C60-2C7F",
+  "U+A720-A7FF",
+];
+
+// Keeps the files computed from tokens.css and themes.css current: once as
+// any command starts, and again whenever either is saved under `astro dev`.
+/** @type {import("astro").AstroIntegration} */
+const tokens = {
+  name: "trix-tokens",
+  hooks: {
+    "astro:config:setup": ({ config, updateConfig, logger }) => {
+      const root = fileURLToPath(config.root);
+      const regenerate = () => {
+        const rewritten = generate(root);
+        if (rewritten.length > 0)
+          logger.info(`regenerated ${rewritten.join(", ")}`);
+      };
+      regenerate();
+      updateConfig({
+        vite: {
+          plugins: [
+            {
+              name: "trix-tokens",
+              // The path arrives with forward slashes on every platform.
+              handleHotUpdate({ file }) {
+                if (
+                  file.endsWith("src/styles/tokens.css") ||
+                  file.endsWith("src/styles/themes.css")
+                )
+                  regenerate();
+              },
+            },
+          ],
+        },
+      });
+    },
+  },
+};
+
+export default defineConfig({
+  site: SITE_URL,
+  // Every internal link, on hover or focus. `prefetch: true` on its own only
+  // covers links that carry data-astro-prefetch. In a browser that can, the
+  // fetched page is prerendered too, so it opens at once; others only fetch
+  // it.
+  prefetch: { prefetchAll: true },
+  experimental: { clientPrerender: true },
+  // /about, served from about.html: the shape most site builders give their
+  // URLs, so a migrated site's links keep working with no redirect. Moving a
+  // site whose URLs end in a slash? Use trailingSlash: "always" together with
+  // build: { format: "directory" }.
+  trailingSlash: "never",
+  build: { format: "file" },
+  // Tokens first, so they're regenerated before anything else reads them.
+  integrations: [
+    tokens,
+    sitemap({ filter: (page) => !isNoindexRoute(new URL(page).pathname) }),
+  ],
+  fonts: [
+    {
+      name: "Inter",
+      cssVariable: "--font-inter",
+      provider: fontProviders.local(),
+      fallbacks: ["Arial", "sans-serif"],
+      options: {
+        // BaseHead preloads the first upright latin file, so it leads.
+        variants: [
+          {
+            weight: "100 900",
+            style: "normal",
+            unicodeRange: latin,
+            src: ["./src/assets/fonts/inter/inter-latin-standard-normal.woff2"],
+          },
+          {
+            weight: "100 900",
+            style: "italic",
+            unicodeRange: latin,
+            src: ["./src/assets/fonts/inter/inter-latin-standard-italic.woff2"],
+          },
+          {
+            weight: "100 900",
+            style: "normal",
+            unicodeRange: latinExt,
+            src: [
+              "./src/assets/fonts/inter/inter-latin-ext-standard-normal.woff2",
+            ],
+          },
+          {
+            weight: "100 900",
+            style: "italic",
+            unicodeRange: latinExt,
+            src: [
+              "./src/assets/fonts/inter/inter-latin-ext-standard-italic.woff2",
+            ],
+          },
+        ],
+      },
+    },
+  ],
+  // Off until CSP in src/consts.ts is true. Then the policy admits the site's
+  // own scripts and stylesheets, Astro's by their hash, and the inline style
+  // attributes components set from their props.
+  security: {
+    csp: CSP && {
+      styleDirective: {
+        resources: [
+          { resource: "'self'", kind: "element" },
+          { resource: "'unsafe-inline'", kind: "attribute" },
+        ],
+      },
+    },
+  },
+  // Lowers newer CSS, nesting included, for this browser. Keep it on one line:
+  // tests/scratch.ts finds and replaces it by its exact text.
+  vite: { build: { cssTarget: "safari15.4" } },
+});

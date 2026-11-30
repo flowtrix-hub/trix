@@ -1,0 +1,270 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import Icon from "@/components/media/Icon.astro";
+import check from "@/assets/icons/check.svg";
+import { slug } from "@/utils/slug.ts";
+import { uid } from "@/utils/unique-id.ts";
+
+type ChoiceContent = {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** Text beside the control. Nothing renders without it. */
+  label?: string;
+  /** Value sent while it is selected. Defaults to `on`. */
+  value?: string;
+};
+
+type ChoiceInput =
+  | {
+      /** A checkbox, the default, or a radio. */
+      type?: "checkbox";
+      /** Form-data key for this field. Defaults to a slug of the label. */
+      name?: string;
+    }
+  | {
+      /** A radio: one pick out of the group sharing its name. */
+      type: "radio";
+      /** Name the radios of one group share. */
+      name: string;
+    };
+
+type ChoiceSettings = {
+  /** How the control looks. */
+  variant?: "default" | "toggle" | "chip";
+  /** Starts selected. */
+  checked?: boolean;
+  /** Must be selected before the form can be sent. */
+  required?: boolean;
+};
+
+type InputAttributes = Omit<HTMLAttributes<"input">, "type" | "value">;
+
+type Props = InputAttributes & ChoiceContent & ChoiceInput & ChoiceSettings;
+
+type AnyInput = { type?: "checkbox" | "radio"; name?: string };
+
+type AllProps = InputAttributes & ChoiceContent & AnyInput & ChoiceSettings;
+
+const {
+  render = true,
+  label,
+  value,
+  type = "checkbox",
+  name,
+  variant = "default",
+  checked = false,
+  required = false,
+  id = uid("choice"),
+  class: className,
+  ...rest
+} = Astro.props as AllProps;
+
+const look = variant === "default" ? undefined : variant;
+const radio = type === "radio";
+// A toggle on a checkbox is an on/off switch, and says so.
+const asSwitch =
+  variant === "toggle" && !radio
+    ? ({ switch: true, role: "switch" } as const)
+    : {};
+---
+
+{
+  label && render && (
+    <label for={id} class:list={["form-choice", look, className]}>
+      <input
+        type={type}
+        id={id}
+        name={name ?? slug(label)}
+        value={value}
+        checked={checked}
+        required={required}
+        class="form-choice_input"
+        {...asSwitch}
+        {...rest}
+      />
+      <span aria-hidden="true" class="form-choice_mark">
+        {radio ? (
+          <span class="form-choice_dot" />
+        ) : (
+          <Icon src={check} variant="small" class="form-choice_tick" />
+        )}
+      </span>
+      <span class="form-choice_text text-style-main">
+        {label}
+        {required && (
+          <span aria-hidden="true" class="field-star">
+            *
+          </span>
+        )}
+      </span>
+      <slot />
+    </label>
+  )
+}
+
+<style is:global>
+  @layer components {
+    .form-choice {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75em;
+      min-block-size: 2.75rem;
+      cursor: pointer;
+    }
+
+    .form-choice:has(.form-choice_input:disabled) {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Hidden but still focusable; clicks on the label reach it. */
+    .form-choice_input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .form-choice_mark {
+      --_mark: var(--background-2);
+      --_mark-hover: var(--background-3);
+      --_mark-chosen: var(--text);
+      --_ink: var(--background);
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 1.5em;
+      height: 1.5em;
+      background-color: var(--_mark);
+      border: var(--border-width) solid
+        color-mix(in lab, var(--text) 50%, transparent);
+      border-radius: var(--radius-small);
+      transition:
+        background-color var(--hover-duration) var(--hover-ease),
+        border-color var(--hover-duration) var(--hover-ease);
+    }
+
+    .form-choice_mark:has(.form-choice_dot) {
+      border-radius: var(--radius-round);
+    }
+
+    .form-choice_tick {
+      color: var(--_ink);
+      opacity: 0;
+      transition: opacity var(--hover-duration) var(--hover-ease);
+    }
+
+    .form-choice_dot {
+      width: 1.1em;
+      height: 1.1em;
+      background-color: var(--_ink);
+      border-radius: var(--radius-round);
+      scale: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .form-choice_dot {
+        transition: scale var(--hover-duration) var(--hover-ease);
+      }
+    }
+
+    .form-choice:has(:checked) {
+      .form-choice_mark {
+        background-color: var(--_mark-chosen);
+        border-color: var(--_mark-chosen);
+      }
+
+      .form-choice_tick {
+        opacity: 1;
+      }
+
+      .form-choice_dot {
+        scale: 1;
+      }
+    }
+
+    @media (hover: hover) {
+      .form-choice:hover
+        .form-choice_input:not(:checked, :disabled)
+        ~ .form-choice_mark {
+        background-color: var(--_mark-hover);
+      }
+    }
+
+    .form-choice_input:focus-visible ~ .form-choice_mark {
+      outline: var(--focus-width) solid var(--text);
+      outline-offset: var(--focus-offset);
+    }
+
+    /* Toggle: a track with a knob that slides across when checked. */
+    .form-choice.toggle .form-choice_mark {
+      width: 2.75em;
+      height: 1.5em;
+      border-radius: var(--radius-round);
+      place-items: center start;
+      padding: 0.15em;
+
+      &::after {
+        content: "";
+        width: 1.1em;
+        height: 1.1em;
+        border-radius: var(--radius-round);
+        background-color: var(--text);
+        transition: background-color var(--hover-duration) var(--hover-ease);
+
+        @media (prefers-reduced-motion: no-preference) {
+          transition-property: background-color, translate;
+        }
+      }
+    }
+
+    .form-choice.toggle :is(.form-choice_tick, .form-choice_dot) {
+      display: none;
+    }
+
+    .form-choice.toggle:has(:checked) .form-choice_mark::after {
+      translate: 1.2em 0;
+      background-color: var(--_ink);
+    }
+
+    /* Chip: the whole pill inverts when checked and takes the focus ring. */
+    .form-choice.chip {
+      padding: 0.75em 1.5em;
+      background-color: var(--background-2);
+      border: var(--border-width) solid transparent;
+      border-radius: var(--radius-round);
+      transition:
+        background-color var(--hover-duration) var(--hover-ease),
+        color var(--hover-duration) var(--hover-ease),
+        border-color var(--hover-duration) var(--hover-ease);
+
+      &:has(:checked) {
+        background-color: var(--text);
+        color: var(--background);
+      }
+
+      &:has(.form-choice_input:focus-visible) {
+        outline: var(--focus-width) solid var(--text);
+        outline-offset: var(--focus-offset);
+      }
+
+      @media (hover: hover) {
+        &:hover:not(:has(:checked, :disabled)) {
+          background-color: var(--background-3);
+        }
+      }
+    }
+
+    .form-choice.chip .form-choice_mark {
+      --_mark: var(--background);
+      --_mark-hover: var(--background);
+      --_mark-chosen: var(--background);
+      --_ink: var(--text);
+    }
+
+    .form-choice.chip .form-choice_input:focus-visible ~ .form-choice_mark {
+      outline: 0;
+    }
+  }
+</style>

@@ -1,0 +1,312 @@
+---
+import { slotContent } from "@/utils/slots.ts";
+import { uid } from "@/utils/unique-id.ts";
+import arrow from "@/assets/icons/arrow.svg";
+import Icon from "@/components/media/Icon.astro";
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"div"> & {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** Text of the toggle. */
+  label?: string;
+  /** `menu` and `mega` are for a nav: both open within the flow of the mobile menu. From the `medium` breakpoint up, `menu` floats under its toggle like `default`, and `mega` spans the full width of the nav. */
+  variant?: "default" | "menu" | "mega";
+  /** Design mode: the panel stays open. */
+  preview?: boolean;
+};
+
+const {
+  render = true,
+  label,
+  variant = "default",
+  preview = false,
+  class: className,
+  ...rest
+} = Astro.props;
+
+const inner = await slotContent(Astro.slots);
+const nav = variant === "default" ? undefined : variant;
+const id = uid("dropdown");
+---
+
+{
+  render && label && inner && (
+    <div class:list={["dropdown_wrap", nav, { preview }, className]} {...rest}>
+      <button
+        class="dropdown_toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls={id}
+        popovertarget={id}
+      >
+        <span class="dropdown_label text-style-trim">{label}</span>
+        <Icon class="dropdown_icon" src={arrow} variant="small" />
+      </button>
+      <div class="dropdown_content" id={id} popover="auto">
+        <div class="dropdown_body margin-trim">
+          <Fragment set:html={inner} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+<script>
+  import { mount } from "@/utils/mount.ts";
+
+  mount(".dropdown_wrap", (wrap, signal) => {
+    const toggle = wrap.querySelector<HTMLButtonElement>(".dropdown_toggle");
+    const panel = wrap.querySelector<HTMLElement>(".dropdown_content");
+    if (!toggle || !panel) return;
+
+    const tell = (open: boolean) => (toggle.ariaExpanded = `${open}`);
+
+    // As a popover, the browser opens it, and closes it on Escape or a click
+    // anywhere else; the toggle only reports the state.
+    panel.addEventListener("toggle", (event) =>
+      tell((event as ToggleEvent).newState === "open"),
+    );
+
+    // Tabbing past the last link, or anywhere else, closes it too.
+    wrap.addEventListener("focusout", ({ relatedTarget }) => {
+      if (
+        relatedTarget instanceof Node &&
+        !wrap.contains(relatedTarget) &&
+        panel.matches(":popover-open")
+      )
+        panel.hidePopover();
+    });
+
+    // In a phone menu the panel opens in place instead, pushing the links
+    // under it down: a plain disclosure the toggle shows and hides.
+    toggle.addEventListener("click", () => {
+      if (panel.hasAttribute("popover")) return;
+      panel.hidden = !panel.hidden;
+      tell(!panel.hidden);
+    });
+
+    if (!wrap.matches(".menu, .mega")) return;
+    const narrow = matchMedia("(width < 48rem)");
+    const fit = () => {
+      if (narrow.matches) {
+        panel.removeAttribute("popover");
+        panel.hidden = true;
+      } else {
+        panel.hidden = false;
+        panel.popover = "auto";
+      }
+      tell(panel.matches(":popover-open"));
+    };
+    fit();
+    narrow.addEventListener("change", fit, { signal });
+  });
+</script>
+
+<style is:global>
+  @layer components {
+    .dropdown_wrap {
+      /* Nav overrides this to line the toggle up with its links. */
+      --_control-pad: 0.75em;
+      --_leaving: calc(var(--open-duration) * 0.7);
+      --_from: 0 -0.5rem;
+      position: relative;
+      z-index: 10;
+      display: inline-block;
+    }
+
+    .dropdown_toggle {
+      display: flex;
+      align-items: center;
+      gap: 0.5em;
+      padding: var(--_control-pad) 0;
+      color: inherit;
+      transition: color var(--hover-duration) var(--hover-ease);
+    }
+
+    @media (hover: hover) {
+      .dropdown_toggle:hover {
+        color: var(--text-2);
+      }
+    }
+
+    .dropdown_icon {
+      flex: none;
+      rotate: 90deg;
+    }
+
+    .dropdown_toggle[aria-expanded="true"] .dropdown_icon,
+    .dropdown_wrap.stacki-opened .dropdown_icon,
+    .stacki-designer .dropdown_wrap.preview .dropdown_icon {
+      rotate: -90deg;
+    }
+
+    /* Panel: a popover in the top layer. Closing runs quicker than opening. */
+
+    .dropdown_content {
+      width: max-content;
+      max-width: min(22rem, calc(100vw - var(--site-margin) * 2));
+      /* The reset's zero margin would pin an unanchored panel to the corner;
+         auto keeps the browser's centring. */
+      margin: auto;
+      padding: 0;
+      border: 0;
+      color: inherit;
+      background-color: var(--background-2);
+      border-radius: var(--radius-small);
+      opacity: 0;
+    }
+
+    /* Hung under its toggle and turned to whichever side has room. A browser
+       that can't anchor it opens it in the middle of the window. */
+    @supports (position-area: block-end) {
+      .dropdown_content {
+        inset: auto;
+        position-area: block-end span-inline-end;
+        position-try-fallbacks:
+          flip-block,
+          flip-inline,
+          flip-block flip-inline;
+        min-width: anchor-size(width);
+        margin: calc(var(--space-2) - var(--_control-pad)) 0 0;
+        transform-origin: top left;
+      }
+    }
+
+    /* Only the popover fades: in a phone menu the panel is a plain
+       disclosure, shown and hidden at once. */
+    .dropdown_content[popover] {
+      transition-property: opacity, translate, scale;
+      transition-duration: var(--_leaving);
+      transition-timing-function: var(--open-ease);
+    }
+
+    .dropdown_content:popover-open,
+    .dropdown_wrap.stacki-opened .dropdown_content,
+    .stacki-designer .dropdown_wrap.preview .dropdown_content {
+      opacity: 1;
+      transition-duration: var(--open-duration);
+    }
+
+    @starting-style {
+      .dropdown_content:popover-open {
+        opacity: 0;
+      }
+    }
+
+    /* The builder shows the panel in place, as no popover is open there. */
+    .dropdown_wrap.stacki-opened .dropdown_content,
+    .stacki-designer .dropdown_wrap.preview .dropdown_content {
+      display: block;
+      margin: 0;
+    }
+
+    /* Hung under the toggle only while it is a popover. `:where()` adds no
+       weight, leaving this rule as strong as the one above. The inline end is
+       left alone, so a mega panel still reaches across the page. */
+    .dropdown_wrap.stacki-opened .dropdown_content:where([popover]),
+    .stacki-designer .dropdown_wrap.preview .dropdown_content:where([popover]) {
+      position: absolute;
+      inset-block: 100% auto;
+      inset-inline-start: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .dropdown_icon {
+        transition: rotate var(--open-duration) var(--open-ease);
+      }
+
+      .dropdown_content[popover] {
+        translate: var(--_from);
+        scale: 0.98;
+      }
+
+      .dropdown_content:popover-open,
+      .dropdown_wrap.stacki-opened .dropdown_content,
+      .stacki-designer .dropdown_wrap.preview .dropdown_content {
+        translate: 0 0;
+        scale: 1;
+      }
+
+      @starting-style {
+        .dropdown_content:popover-open {
+          translate: var(--_from);
+          scale: 0.98;
+        }
+      }
+    }
+
+    /* Where the browser can hold a closing popover in the top layer, it stays
+       there until its fade has run. */
+    @supports (overlay: auto) {
+      .dropdown_content[popover] {
+        transition-property: opacity, translate, scale, display, overlay;
+        transition-behavior: allow-discrete;
+      }
+    }
+
+    .dropdown_body {
+      padding: var(--space-5);
+    }
+
+    /* Nav variants. Below 48rem the script takes `popover` off the panel, so
+       the builder's absolute placement above no longer matches and the panel
+       sits in the menu's flow, as it does on the site. */
+
+    .dropdown_wrap:is(.menu, .mega) {
+      display: block;
+    }
+
+    @media (width < 48rem) {
+      .dropdown_wrap:is(.menu, .mega) .dropdown_toggle {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .dropdown_wrap:is(.menu, .mega) .dropdown_content {
+        position: static;
+        width: auto;
+        max-width: none;
+        margin: 0;
+        background-color: transparent;
+        opacity: 1;
+        translate: none;
+      }
+
+      .dropdown_wrap:is(.menu, .mega) .dropdown_body {
+        padding: 0 0 var(--space-3);
+      }
+    }
+
+    @media (width >= 48rem) {
+      .dropdown_wrap.mega {
+        position: static;
+      }
+
+      .dropdown_wrap.mega .dropdown_content {
+        width: auto;
+        max-width: none;
+        border-radius: 0;
+        transform-origin: top center;
+      }
+
+      /* Flush under the anchor (Nav makes that the bar) and across the page,
+         where it stays: there is no other side to turn to. */
+      @supports (position-area: block-end) {
+        .dropdown_wrap.mega .dropdown_content {
+          position-area: none;
+          position-try-fallbacks: none;
+          inset-block: anchor(bottom, 100%) auto;
+          inset-inline: 0;
+          margin: 0;
+        }
+      }
+
+      .dropdown_wrap.mega .dropdown_body {
+        max-width: var(--max-width-main);
+        margin-inline: auto;
+        padding: var(--space-6) var(--site-margin);
+      }
+    }
+  }
+</style>

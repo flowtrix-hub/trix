@@ -1,0 +1,45 @@
+---
+import type { SectionSpace, SpaceStep } from "@/styles/generated/tokens.ts";
+
+interface Props {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /**
+   * A spacing step or a section size. Inside a container it stands in for
+   * the gap, so the blocks either side sit exactly this far apart.
+   */
+  size: SpaceStep | Exclude<SectionSpace, "navoverlap">;
+}
+
+const { render = true, size } = Astro.props;
+
+const scale = /^\d+$/.test(`${size}`) ? "space" : "section-space";
+---
+
+{
+  render && (
+    <div
+      class="spacer"
+      aria-hidden="true"
+      style={`--_size: var(--${scale}-${size})`}
+    />
+  )
+}
+
+<style is:global>
+  @layer components {
+    .spacer {
+      flex: none;
+      width: 100%;
+      height: var(--_size);
+    }
+
+    .container > .spacer {
+      margin-block: calc(var(--_gap-size) * -1);
+    }
+
+    :is(.row, .grid) > .spacer {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

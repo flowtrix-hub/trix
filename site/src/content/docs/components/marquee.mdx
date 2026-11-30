@@ -1,0 +1,32 @@
+---
+title: Marquee
+description: A strip that scrolls without end, for client logos or a list of services, and that anyone who needs stillness can stop.
+order: 55
+component: interactive/Marquee
+---
+
+```astro live stage="block"
+<Marquee label="Inside Trix">
+  <Paragraph variant="large">Components</Paragraph>
+  <Icon name="asterisk" />
+  <Paragraph variant="large">Tokens</Paragraph>
+  <Icon name="asterisk" />
+  <Paragraph variant="large">Skills</Paragraph>
+  <Icon name="asterisk" />
+</Marquee>
+```
+
+The content is written into the markup twice, which lets the loop run with no
+visible seam. The second copy is inert and hidden from assistive technology,
+so it is neither read aloud nor reachable with the keyboard.
+
+A pause button is always shown, and screen readers hear it by the action a
+press will take: Pause while the strip plays, Play once it is paused. Keyboard
+focus anywhere in the strip stops it as well, and with `pauseOnHover` so does
+a pointer resting on it. The button stays even then, because not every visitor
+can hover. Under a reduced-motion preference the strip begins at rest, and
+pressing Play is what sets it moving.
+
+## Props
+
+<Props of="interactive/Marquee" />

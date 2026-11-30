@@ -1,0 +1,370 @@
+---
+import Button from "@/components/Button.astro";
+import Eyebrow from "@/components/typography/Eyebrow.astro";
+import Paragraph from "@/components/typography/Paragraph.astro";
+import Choice from "@/components/form/Choice.astro";
+import Input from "@/components/form/Input.astro";
+import Select from "@/components/form/Select.astro";
+import Textarea from "@/components/form/Textarea.astro";
+import Range from "@/components/form/Range.astro";
+import Card from "@/components/item/Card.astro";
+import Icon from "@/components/media/Icon.astro";
+import StyleGuideGroup from "@/components/content/StyleGuideGroup.astro";
+import StyleGuideItem from "@/components/content/StyleGuideItem.astro";
+import background from "@/assets/shared/graphics/background.svg";
+
+interface Props {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** Where the chapter's last button goes: a page with all the components on it. */
+  componentsHref?: string;
+}
+
+const { render = true, componentsHref = "/components" } = Astro.props;
+
+const sizes = ["small", "main", "large"] as const;
+const emphases = ["primary", "secondary"] as const;
+const cardText = "Only the heading and the layout change from card to card.";
+
+const capital = (word: string) => word[0].toUpperCase() + word.slice(1);
+---
+
+{
+  render && (
+    <>
+      <StyleGuideGroup
+        title="Buttons"
+        caption="Both emphases at every size, the link, and the buttons that show only an icon."
+        variant="rows"
+      >
+        {emphases.map((emphasis) => (
+          <StyleGuideItem
+            label={`<Button emphasis="${emphasis}">`}
+            note="Sizes from small up to large, plus the disabled state."
+          >
+            <div class="style-guide-components_row">
+              {sizes.map((size) => (
+                <Button emphasis={emphasis} size={size}>
+                  {capital(size)}
+                </Button>
+              ))}
+              <Button emphasis={emphasis} disabled>
+                Disabled
+              </Button>
+            </div>
+          </StyleGuideItem>
+        ))}
+        <StyleGuideItem
+          label='<Button variant="link">'
+          note="Plain text with an underline, for the quieter action."
+        >
+          <div class="style-guide-components_row">
+            <Button element="link" variant="link" href="#components">
+              Text link
+            </Button>
+          </div>
+        </StyleGuideItem>
+        <StyleGuideItem
+          label='variant="arrow", "play" and "close"'
+          note="An icon in place of words, in either emphasis; a screen reader still hears a name for each."
+        >
+          <div class="style-guide-components_row">
+            {emphases.map((emphasis) => (
+              <>
+                <Button variant="arrow" emphasis={emphasis} direction="back" />
+                <Button variant="arrow" emphasis={emphasis} />
+                <Button variant="play" emphasis={emphasis} />
+                <Button variant="play" emphasis={emphasis} pressed />
+                <Button variant="close" emphasis={emphasis} />
+              </>
+            ))}
+          </div>
+        </StyleGuideItem>
+      </StyleGuideGroup>
+
+      <StyleGuideGroup
+        title="Eyebrow"
+        caption="The short label over a heading, as text or as a tag."
+        variant="cards"
+      >
+        <StyleGuideItem label="<Eyebrow>" variant="card">
+          <Eyebrow>Case study</Eyebrow>
+        </StyleGuideItem>
+        <StyleGuideItem label='<Eyebrow variant="tag">' variant="card">
+          <Eyebrow variant="tag">Featured</Eyebrow>
+        </StyleGuideItem>
+      </StyleGuideGroup>
+
+      <StyleGuideGroup
+        title="Choices"
+        caption="Checkboxes, radios, toggles and chips, each shown picked and unpicked."
+        variant="cards"
+      >
+        <StyleGuideItem
+          label="<Choice>"
+          note="A checkbox unless told otherwise."
+          variant="card"
+        >
+          <div class="style-guide-components_stack">
+            <Choice
+              label="Send me product news"
+              name="style-guide-updates"
+              checked
+            />
+            <Choice label="Terms read and agreed" name="style-guide-terms" />
+          </div>
+        </StyleGuideItem>
+        <StyleGuideItem
+          label='<Choice type="radio">'
+          note="One pick among the radios sharing a name."
+          variant="card"
+        >
+          <div class="style-guide-components_stack">
+            <Choice
+              label="Billed monthly"
+              type="radio"
+              name="style-guide-plan"
+              value="monthly"
+              checked
+            />
+            <Choice
+              label="Billed yearly"
+              type="radio"
+              name="style-guide-plan"
+              value="yearly"
+            />
+          </div>
+        </StyleGuideItem>
+        <StyleGuideItem
+          label='<Choice variant="toggle">'
+          note="A switch that is either on or off."
+          variant="card"
+        >
+          <div class="style-guide-components_stack">
+            <Choice
+              label="Dark appearance"
+              name="style-guide-dark"
+              variant="toggle"
+              checked
+            />
+            <Choice
+              label="Email alerts"
+              name="style-guide-notify"
+              variant="toggle"
+            />
+          </div>
+        </StyleGuideItem>
+        <StyleGuideItem
+          label='<Choice variant="chip">'
+          note="A pill that fills in once picked."
+          variant="card"
+        >
+          <div class="style-guide-components_row">
+            <Choice
+              label="Design"
+              name="style-guide-design"
+              variant="chip"
+              checked
+            />
+            <Choice
+              label="Development"
+              name="style-guide-development"
+              variant="chip"
+            />
+          </div>
+        </StyleGuideItem>
+      </StyleGuideGroup>
+
+      <StyleGuideGroup
+        title="Fields"
+        caption="The form fields, one of them showing the message a visitor sees after a wrong answer."
+        variant="cards"
+        class="style-guide-components_fields"
+      >
+        <StyleGuideItem label="<Input>" variant="card">
+          <Input
+            label="Full name"
+            name="style-guide-name"
+            placeholder="Sam Rivera"
+          />
+        </StyleGuideItem>
+        <StyleGuideItem label='<Input variant="email">' variant="card">
+          <Input
+            variant="email"
+            name="style-guide-email"
+            placeholder="sam@example.com"
+          />
+        </StyleGuideItem>
+        <StyleGuideItem label='<Input variant="search">' variant="card">
+          <Input variant="search" name="style-guide-search" />
+        </StyleGuideItem>
+        <StyleGuideItem
+          label="<Input error>"
+          note="Its error state, forced on so it shows without typing."
+          variant="card"
+          class="style-guide-components_invalid"
+        >
+          <Input
+            label="Work email"
+            value="name@"
+            variant="email"
+            name="style-guide-work-email"
+            error="Finish the address after the @, as in sam@example.com."
+            required
+          />
+        </StyleGuideItem>
+        <StyleGuideItem label="<Select>" variant="card">
+          <Select
+            label="Project type"
+            name="style-guide-project"
+            options={["Website", "Online shop", "Web app"]}
+          />
+        </StyleGuideItem>
+        <StyleGuideItem label="<Range>" variant="card">
+          <Range
+            label="Budget spent"
+            value={60}
+            unit="%"
+            name="style-guide-budget"
+          />
+        </StyleGuideItem>
+        <StyleGuideItem
+          label="<Textarea>"
+          variant="card"
+          class="style-guide-components_wide"
+        >
+          <Textarea
+            label="Message"
+            name="style-guide-message"
+            placeholder="What are you planning?"
+          />
+        </StyleGuideItem>
+      </StyleGuideGroup>
+
+      <StyleGuideGroup
+        title="Cards"
+        caption="All three layouts, with the same text and button."
+        variant="cards"
+      >
+        <StyleGuideItem label="<Card>" note="Words only, with no picture.">
+          <Card
+            heading="Plain card"
+            headingTag="h4"
+            text={cardText}
+            buttonLabel="Read on"
+            buttonHref="#components"
+          />
+        </StyleGuideItem>
+        <StyleGuideItem
+          label='<Card variant="cover">'
+          note="The picture fills the card, under the words."
+        >
+          <Card
+            heading="Cover card"
+            headingTag="h4"
+            text={cardText}
+            buttonLabel="Read on"
+            buttonHref="#components"
+            variant="cover"
+            image={background}
+          />
+        </StyleGuideItem>
+        <StyleGuideItem
+          label='<Card variant="stacked">'
+          note="The picture sits on top, the words below it."
+        >
+          <Card
+            heading="Stacked card"
+            headingTag="h4"
+            text={cardText}
+            buttonLabel="Read on"
+            buttonHref="#components"
+            variant="stacked"
+            image={background}
+          />
+        </StyleGuideItem>
+      </StyleGuideGroup>
+
+      <StyleGuideGroup
+        title="Icon sizes"
+        caption="One icon at each size, measured against the text around it."
+        variant="tiles"
+      >
+        {(["small", "medium", "large"] as const).map((size) => (
+          <StyleGuideItem label={`<Icon variant="${size}">`} variant="card">
+            <span class="style-guide-components_icon">
+              <Icon name="star" variant={size} />
+            </span>
+          </StyleGuideItem>
+        ))}
+      </StyleGuideGroup>
+
+      <div class="style-guide-components_more">
+        <div>
+          <h3 class="text-style-h5">Looking for the rest?</h3>
+          <Paragraph variant="small" class="margin-top-0">
+            Tabs, sliders, modals and every other piece run live on a page of
+            their own.
+          </Paragraph>
+        </div>
+        <Button element="link" href={componentsHref}>
+          Open components
+        </Button>
+      </div>
+    </>
+  )
+}
+
+<style is:global>
+  @layer components {
+    .style-guide-components_row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-3);
+    }
+    .style-guide-components_stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+    .style-guide-group_wrap.cards.style-guide-components_fields
+      .style-guide-group_list {
+      grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+    }
+    .style-guide-components_wide {
+      @media (width >= 48rem) {
+        grid-column: span 2;
+      }
+    }
+    .style-guide-components_invalid {
+      .field-error {
+        display: flex;
+      }
+      :is(input, select, textarea) {
+        border-color: var(--text);
+        box-shadow: inset 0 0 0 var(--border-width) var(--text);
+      }
+    }
+    .style-guide-components_icon {
+      display: grid;
+      place-items: center;
+      align-self: stretch;
+      min-height: 5rem;
+    }
+    .style-guide-components_more {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-5);
+      width: 100%;
+      padding: var(--space-6);
+      border-radius: var(--radius-main);
+      background-color: var(--background-2);
+      h3 {
+        margin: 0 0 var(--space-1);
+      }
+    }
+  }
+</style>

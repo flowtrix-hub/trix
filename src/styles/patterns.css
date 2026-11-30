@@ -1,0 +1,320 @@
+/*
+  Classes many components share. This layer sits above the element defaults
+  and below the components, so any component can adjust what it borrows.
+
+  The docs' class list turns any comment whose text is a single line into a
+  section title, wherever its opening and closing marks sit, so every other
+  comment here runs to two lines or more.
+*/
+
+/*
+  Text rhythm. The margins come from the text style on the same element, and
+  a heading keeps the space below it only when text follows.
+*/
+.heading:has(+ .text) {
+  margin-bottom: var(--_margin-bottom);
+}
+
+.heading,
+.text {
+  margin-top: var(--_margin-top);
+}
+
+.heading {
+  max-width: var(--_mw, none);
+}
+
+.text {
+  max-width: var(--_mw, 60ch);
+}
+
+.heading + .text {
+  margin-top: 0;
+}
+
+/*
+  Each section is an inline-size container. Anything inside that spans edge
+  to edge sizes itself in cqw against the section; vw includes the scrollbar
+  and would overflow by its width.
+*/
+.section {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  container-type: inline-size;
+  padding-top: var(--section-space-medium);
+  padding-bottom: var(--section-space-medium);
+  background-color: var(--background);
+  color: var(--text);
+}
+
+/*
+  The space between blocks belongs to the section, as the container's gap,
+  so classed children lose their own vertical margins. This has to follow
+  the heading rule above, which it ties with.
+*/
+.container {
+  --_gap-size: var(--space-8);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: var(--_alignment, start);
+  gap: var(--_gap-size);
+  width: var(--site-width);
+  max-width: var(--max-width-main);
+  margin-inline: auto;
+
+  & > [class] {
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+}
+
+.button-wrapper {
+  display: flex;
+  flex-flow: wrap;
+  justify-content: var(--_alignment, start);
+  align-items: center;
+  grid-row-gap: var(--space-2);
+  grid-column-gap: var(--space-2);
+  margin-top: var(--space-6);
+}
+
+/*
+  Media shows a skeleton tint until it loads. Transparent media drops the
+  tint and is contained rather than cropped; densities renders an image at
+  its own width, never past its container.
+*/
+.image {
+  background-color: var(--background-skeleton);
+
+  &.densities {
+    width: auto;
+    max-width: 100%;
+  }
+
+  &.transparent {
+    background-color: transparent;
+    object-fit: contain;
+  }
+}
+
+.video {
+  height: auto;
+  background-color: var(--background-skeleton);
+
+  &.transparent {
+    background-color: transparent;
+    object-fit: contain;
+  }
+}
+
+/*
+  z-index 0 makes this a stacking context, which caps whatever z-index an
+  overlay inside it uses, so the background never rises above the section's
+  content.
+*/
+.section_background {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+
+  & > * {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+/* Flex */
+.flex-horizontal-wrap {
+  display: flex;
+  flex-flow: wrap;
+  justify-content: var(--_alignment, start);
+  align-items: center;
+  align-content: center;
+}
+
+.flex-horizontal-nowrap {
+  display: flex;
+  flex-flow: row;
+  justify-content: var(--_alignment, start);
+  align-items: center;
+  align-content: center;
+}
+
+.flex-vertical-wrap {
+  display: flex;
+  flex-flow: column wrap;
+  justify-content: center;
+  align-items: var(--_alignment, start);
+}
+
+.flex-vertical-nowrap {
+  display: flex;
+  flex-flow: column;
+  justify-content: center;
+  align-items: var(--_alignment, start);
+}
+
+/* Grid */
+.grid-autofit {
+  --_column-count: 12;
+  --_gap-size: var(--site-gutter);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(max(8rem, (100% - ((var(--_column-count) - 1) * var(--_gap-size))) / var(--_column-count)), 100%), 1fr));
+  grid-template-rows: auto;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-row-gap: var(--_gap-size);
+  grid-column-gap: var(--_gap-size);
+}
+
+.grid-autofill {
+  --_column-count: 12;
+  --_gap-size: var(--site-gutter);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(max(8rem, (100% - ((var(--_column-count) - 1) * var(--_gap-size))) / var(--_column-count)), 100%), 1fr));
+  grid-template-rows: auto;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-row-gap: var(--_gap-size);
+  grid-column-gap: var(--_gap-size);
+}
+
+/* Trim, clamp & cover */
+:is(.margin-trim, .heading, .text, .layout > *, .col) > :first-child {
+  margin-top: 0;
+}
+
+:is(.margin-trim, .heading, .text, .layout > *, .col) > :last-child {
+  margin-bottom: 0;
+}
+
+[class*="line-clamp"] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  overflow: hidden;
+}
+
+.cover-absolute {
+  position: absolute;
+  inset: 0%;
+  width: 100%;
+  height: 100%;
+}
+
+.heading-accent strong {
+  color: var(--heading-accent);
+  font-weight: inherit;
+}
+
+.display-contents {
+  display: contents;
+  justify-content: inherit;
+  align-items: inherit;
+  text-align: inherit;
+}
+
+/* Form field */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.field-label {
+  display: flex;
+}
+
+.field-star {
+  color: var(--text-2);
+}
+
+.field-control {
+  --_field-pad-block: var(--field-padding-block);
+  --_field-pad-inline: var(--field-padding-inline);
+  width: 100%;
+  min-height: calc(1lh + var(--_field-pad-block) * 2 + var(--border-width) * 2);
+  padding: var(--_field-pad-block) var(--_field-pad-inline);
+  border: var(--border-width) solid color-mix(in lab, var(--text) 50%, transparent);
+  border-radius: var(--field-radius);
+  background-color: var(--background-2);
+  color: inherit;
+  transition:
+    background-color var(--hover-duration) var(--hover-ease),
+    border-color var(--hover-duration) var(--hover-ease);
+
+  &::placeholder {
+    color: var(--text-2);
+  }
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background-color: var(--background-3);
+    }
+  }
+
+  &:focus-visible {
+    outline-offset: var(--focus-offset-inner);
+    border-color: var(--text);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &:user-invalid {
+    border-color: var(--text);
+    box-shadow: inset 0 0 0 var(--border-width) var(--text);
+  }
+}
+
+/*
+  A field's error message stays out of view until the visitor has left a control
+  in an invalid state or tried to send the form. It lays out as a row, so its
+  text-trim pseudo-elements are switched off rather than turned into flex items.
+*/
+.field-error {
+  display: none;
+  align-items: center;
+  gap: 0.5em;
+
+  &::before,
+  &::after {
+    content: none;
+  }
+}
+
+.field:has(:user-invalid) > .field-error {
+  display: flex;
+}
+
+/*
+  The Reveal script indexes each child of a data-animate element and adds
+  is-revealed once the element scrolls into view, which starts the staggered
+  entrance. A page that has data-animate but not the script keeps it hidden.
+*/
+@keyframes reveal {
+  from {
+    translate: 0 var(--reveal-distance);
+    opacity: 0;
+  }
+}
+
+@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  [data-animate]:not(.is-revealed) > * {
+    opacity: 0;
+  }
+
+  [data-animate].is-revealed > * {
+    animation: reveal var(--reveal-duration) var(--reveal-ease) calc(var(--_reveal-index, 0) * var(--reveal-stagger)) both;
+  }
+}

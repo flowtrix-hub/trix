@@ -1,0 +1,19 @@
+---
+import Layout from "@/layouts/BaseLayout.astro";
+import Section from "@/components/wrapper/Section.astro";
+import Dropdown from "@/components/interactive/Dropdown.astro";
+import Paragraph from "@/components/typography/Paragraph.astro";
+
+// Nav menus held open for the builder, which marks <html> stacki-designer.
+---
+
+<Layout title="A dropdown in the builder">
+  <Section>
+    <Dropdown variant="menu" label="Services" preview>
+      <Paragraph>Design</Paragraph>
+    </Dropdown>
+    <Dropdown variant="mega" label="Work" preview>
+      <Paragraph>Case studies</Paragraph>
+    </Dropdown>
+  </Section>
+</Layout>

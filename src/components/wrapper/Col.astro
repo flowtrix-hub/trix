@@ -1,0 +1,154 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { slotContent } from "@/utils/slots.ts";
+
+type Props = HTMLAttributes<"div"> & {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /**
+   * Track count out of 12 from 62rem up. Narrower screens derive their width
+   * from it unless a per-breakpoint prop overrides. @min 1 @max 12 @int
+   */
+  span?: number;
+  /** Width in tracks on the narrowest screens, under 30rem. Defaults to `12`. @min 1 @max 12 @int */
+  xsmall?: number;
+  /** Width in tracks when the viewport is 30rem or more. Unset: same as `xsmall`. @min 1 @max 12 @int */
+  small?: number;
+  /** Width in tracks when the viewport is 48rem or more. Unset: same as `small`. @min 1 @max 12 @int */
+  medium?: number;
+  /** Width in tracks when the viewport is 62rem or more. Unset: same as `medium`. @min 1 @max 12 @int */
+  large?: number;
+  /** Columns left empty before this one, from 62rem; `center` centres it. */
+  offset?: number | "center";
+  /** Moves the column to the start or the end of its row, from 62rem. */
+  order?: "first" | "last";
+  /** Its own vertical alignment, in place of the row's. */
+  align?: "stretch" | "start" | "center" | "end";
+  /** Reveals what the column holds in turn as it scrolls into view. */
+  animate?: boolean;
+};
+
+const {
+  render = true,
+  span,
+  xsmall,
+  small,
+  medium,
+  large,
+  offset,
+  order,
+  align,
+  animate = false,
+  class: extra,
+  ...passed
+} = Astro.props;
+
+const fits12 = (n?: number): n is number =>
+  Number.isInteger(n) && n! >= 1 && n! <= 12;
+
+// Smaller screens get a coarser `span`: 1 stays 1, a narrow span takes half
+// the row and anything wider the whole row.
+const base = fits12(span) ? span : undefined;
+const derived = (widest: number) =>
+  base === undefined ? undefined : base === 1 ? 1 : base <= widest ? 6 : 12;
+
+const xs = fits12(xsmall) ? xsmall : derived(2);
+const sm = fits12(small) ? small : derived(3);
+const md = fits12(medium) ? medium : derived(8);
+let lg = fits12(large) ? large : base;
+const desktop = lg ?? md ?? sm ?? xs ?? 12;
+const skip =
+  offset === "center" ? Math.floor((12 - desktop) / 2) : (offset ?? 0);
+if (skip > 0) lg = desktop + skip;
+
+const entries: string[] = [];
+let inherited = 12;
+for (const [size, value] of [
+  ["xs", xs],
+  ["sm", sm],
+  ["md", md],
+  ["lg", lg],
+] as const) {
+  if (value === undefined || value === inherited) continue;
+  entries.push(`--_span-${size}: ${value}`);
+  inherited = value;
+}
+if (!fits12(medium) && (span === 7 || span === 8))
+  entries.push("--_span-md-alone: 12");
+if (skip > 0) entries.push(`--_offset-lg: ${skip}`);
+if (order === "first") entries.push("--_order-lg: -1");
+if (order === "last") entries.push("--_order-lg: 1");
+
+if (import.meta.env.DEV) {
+  const sizes = { span, xsmall, small, medium, large };
+  for (const [name, value] of Object.entries(sizes))
+    if (value !== undefined && !fits12(value))
+      console.warn(
+        `[trix] <Col ${name}={${value}}> is not a whole number from 1 to 12, so it is ignored.`,
+      );
+  if (offset === "center" && desktop % 2)
+    console.warn(
+      `[trix] <Col offset="center"> with a span of ${desktop} sits half a column left of centre.`,
+    );
+  if (
+    typeof offset === "number" &&
+    (!Number.isInteger(offset) || offset < 0 || offset + desktop > 12)
+  )
+    console.warn(
+      `[trix] <Col offset={${offset}}> with a span of ${desktop} does not fit 12 columns.`,
+    );
+}
+
+const html = render ? await slotContent(Astro.slots) : "";
+const classes = ["col"];
+if (align) classes.push(`align-self-${align}`);
+if (extra) classes.push(extra);
+const attributes = {
+  style: entries.join("; ") || undefined,
+  "data-animate": animate ? "" : undefined,
+  ...passed,
+};
+---
+
+{render && <div class={classes.join(" ")} {...attributes} set:html={html} />}
+
+<style is:global>
+  @layer components {
+    .col {
+      --_span-xs: var(--grid-columns);
+      --_span-sm: var(--_span-xs);
+      --_span-md: var(--_span-sm);
+      --_span-lg: var(--_span-md);
+      --_span: var(--_span-xs);
+      grid-column: auto / span var(--_span);
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: var(--_alignment, start);
+      text-align: var(--_alignment, start);
+
+      @media (width >= 30rem) {
+        --_span: var(--_span-sm);
+      }
+
+      @media (width >= 48rem) {
+        --_span: var(--_span-md);
+      }
+
+      @media (width >= 48rem) and (width < 62rem) {
+        &:only-child {
+          --_span: var(--_span-md-alone, var(--_span-md));
+        }
+      }
+
+      @media (width >= 62rem) {
+        --_span: var(--_span-lg);
+        margin-inline-start: calc(
+          var(--_offset-lg, 0) * (100% + var(--_gap-size, 0rem)) /
+            var(--_span-lg)
+        );
+        order: var(--_order-lg, 0);
+      }
+    }
+  }
+</style>

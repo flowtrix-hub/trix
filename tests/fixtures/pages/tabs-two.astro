@@ -1,0 +1,34 @@
+---
+import Layout from "@/layouts/BaseLayout.astro";
+import Section from "@/components/wrapper/Section.astro";
+import Tabs from "@/components/interactive/Tabs.astro";
+import TabLink from "@/components/interactive/TabLink.astro";
+import Paragraph from "@/components/typography/Paragraph.astro";
+---
+
+<Layout title="Two sets of tabs">
+  <Section>
+    <Tabs>
+      <Fragment slot="links">
+        <TabLink>Red</TabLink>
+        <TabLink>Green</TabLink>
+        <TabLink>Blue</TabLink>
+      </Fragment>
+      <Paragraph>Cherry</Paragraph>
+      <Paragraph>Lime</Paragraph>
+      <Paragraph>Sky</Paragraph>
+    </Tabs>
+  </Section>
+  <Section>
+    <Tabs>
+      <Fragment slot="links">
+        <TabLink>Small</TabLink>
+        <TabLink>Medium</TabLink>
+        <TabLink>Large</TabLink>
+      </Fragment>
+      <Paragraph>Mouse</Paragraph>
+      <Paragraph>Fox</Paragraph>
+      <Paragraph>Bear</Paragraph>
+    </Tabs>
+  </Section>
+</Layout>

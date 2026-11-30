@@ -1,0 +1,672 @@
+# Building with Trix
+
+Covers the design tokens, breakpoints, layout grid, assets, icons, fonts,
+content, SEO, colour mode, behaviour, CSP, the checks and the two reference
+pages; then pages, components you build, drawings that scale, and the two
+acceptance lists.
+
+## Design tokens
+
+Two files are the source of truth, and they are the only ones you edit by hand:
+
+- `src/styles/tokens.css`: the design system (type, spacing, radius, layout,
+  motion, component settings);
+- `src/styles/themes.css`: the colour themes.
+
+Everything else derived from them is written by `npm run tokens`, which also
+runs whenever you save one of them during `astro dev`. Never edit that output
+by hand. `npm run check` runs `scripts/tokens.ts --check` and fails when any of
+it is stale.
+
+What `npm run tokens` writes:
+
+- `src/styles/generated/fluid.css`: one `clamp()` per `-min`/`-max` pair,
+  scaling from `--viewport-min` to `--viewport-max`;
+- `src/styles/generated/text-styles.css`: a `.text-style-*` class for each
+  text-style group, and the styles of `h1` to `h6` and `body`;
+- `src/styles/generated/utilities.css`: utility classes for spacing, section
+  space, radius, weight, line-height, letter-spacing and grid span;
+- `src/styles/generated/tokens.ts`: prop types that follow the scales, such as
+  `SpaceStep`, `TextStyle` and `Theme`;
+- `design/tokens/*.tokens.json`: Figma variable collections, one file per mode;
+- `docs/tokens.md`: the token listing people read.
+
+A text-style group is the run of tokens under a `/* Text style — name */`
+comment in `tokens.css`.
+
+### Writing a fluid value
+
+Here is the largest section padding, as `tokens.css` defines it:
+
+```css
+--section-space-xlarge-min: 112;
+--section-space-xlarge-max: 200;
+```
+
+Those two unitless numbers are pixels. A `Section` with `paddingTop="xlarge"`
+gets 112px on a screen as narrow as `--viewport-min` (320px) and 200px once it
+reaches `--viewport-max` (1440px), growing evenly in between; `fluid.css` turns
+the pair into `--section-space-xlarge`. Every fluid value in the file, from
+`--space-6-min` and `--space-6-max` to the site margin, is authored like this,
+as one number for each end of the range. Nobody types a `clamp()` by hand.
+
+A scale grows the same way. Add a step to the source:
+
+```css
+--space-12-min: 80;
+--space-12-max: 160;
+```
+
+and `--space-12` exists, along with `padding-12`, `gap-12`, `margin-top-12`, a
+new member of `SpaceStep`, a Figma variable and an entry in `docs/tokens.md`. A
+new text style spreads the same way: add its group to the source file, not to
+the outputs.
+
+### Colour and components
+
+Where something should recede, add no swatch to the palette; mix its colour
+from `currentcolor`.
+`Breadcrumbs` dims its `/` separators with
+`color-mix(in lab, currentcolor 40%, transparent)`, and every theme builds
+`--text-2` from the same recipe at 70%. Any strength works the same way, such as
+`color-mix(in lab, currentcolor 60%, transparent)`. The palette itself is only
+raw material for `themes.css`: components never name a palette colour, only the
+roles a theme assigns (`--background`, `--text`, `--button-*`), which is why
+they follow a theme change without edits.
+
+The end of `tokens.css` has four groups for the controls themselves:
+`Components — button` (padding, radius and label settings),
+`Components — field` (padding and radius), `Components — card` and
+`Components — tag` (radius). Change `--button-radius`, `--field-padding-block`
+or `--card-radius` there and every button, field or card on the site follows.
+
+## Breakpoints
+
+There are three, and only three:
+
+| Token                 | Value | In px |
+| --------------------- | ----- | ----- |
+| `--breakpoint-small`  | 30rem | 480   |
+| `--breakpoint-medium` | 48rem | 768   |
+| `--breakpoint-large`  | 62rem | 992   |
+
+A custom property can't be read inside a media query, so a component types the
+rem value itself, mobile first: `@media (width >= 48rem)`. `npm run check`
+rejects any media query whose width is not one of the three. It reads `width`
+comparisons, `min-width` and `max-width`, in rem, em or px.
+
+The layout components take the same steps as props. `Grid` and `Col` accept
+`xsmall`, `small`, `medium` and `large`; on `Col` they mean below 30rem, from
+30rem, from 48rem and from 62rem. The `span-{breakpoint}-N` utility classes
+follow the same three tokens.
+
+## Layout grid
+
+Pages sit on the grid a designer applies to Figma frames: twelve columns
+(`--grid-columns`), a gutter of `--site-gutter`, an outer margin of
+`--site-margin`, and content no wider than `--max-width-main`. The figures for
+each frame size are in [`docs/tokens.md`](docs/tokens.md#layout-grid).
+
+In development, Shift+G lays the grid over the page (`GridOverlay`). Any element
+with `[data-grid-overlay-toggle]` switches it too.
+
+Pick the layout from what the design shows:
+
+- **Blocks that span columns**, such as 8 + 4, a 5 then a 6 offset by 1, or a
+  centred 8: `Row` with `Col span`. Tablet and mobile stack on their own.
+- **Identical repeated items**, such as cards, logos or a CMS list: `Grid`, with
+  a column count per breakpoint.
+- **Copy beside media**, in a stock arrangement: `ContentWrapper` (`columns`,
+  `breakout`, `contain`, `sticky-*`).
+- **A run of buttons or tags** as wide as their content: `ButtonWrapper`.
+- **A block that sits off the grid:** a question for the designer, before it is
+  a coding task.
+
+Give `Col` breakpoint props only where the design departs from the default
+stacking. Never fake columns with fixed widths or `calc()`, in any component.
+
+## Assets
+
+Every picture, piece of artwork and logo lives under `src/assets/`, filed by
+the page that uses it. One page's files can then be found, swapped or deleted
+together.
+
+| Folder              | Holds                                                        |
+| ------------------- | ------------------------------------------------------------ |
+| `logo/`             | the site's own logo, used by Nav, Footer and the style guide |
+| `icons/`            | the site's own icons, for `<Icon src>`                       |
+| `fonts/`            | font files                                                   |
+| `shared/`           | anything two or more pages use, or Nav and Footer            |
+| `pages/<page>/`     | one page's files                                             |
+| `cms/<collection>/` | one collection's images, written by `trix-cms`               |
+
+`shared/` and each page folder split into the same three kinds:
+
+- `images/`: photos and screenshots;
+- `graphics/`: anything not photographic, such as illustrations, cutaway
+  drawings, seals and badges, textures and abstract shapes;
+- `logos/`: other organisations' logos, such as clients in a trust bar,
+  accreditations, suppliers and press mastheads.
+
+A page folder is named for its route: the root route is `home`, and deeper
+routes nest. Add a kind folder only when the page has files of that kind. When a
+second page needs a file, move it to `shared/` and update every import. For a
+solar installer's site:
+
+```text
+src/assets/
+├── logo/
+├── icons/
+│   └── inverter.svg
+├── fonts/
+├── shared/
+│   └── logos/
+│       └── accredited-installer.svg
+├── pages/
+│   ├── home/
+│   │   ├── images/
+│   │   │   └── fitters-lifting-panel-onto-slate-roof.jpg
+│   │   └── logos/
+│   │       └── harbour-housing-cooperative.svg
+│   ├── pricing/
+│   │   └── graphics/
+│   │       └── payback-curve.svg
+│   └── services/
+│       └── battery-storage/
+│           └── images/
+│               └── wall-battery-beside-fuse-box.jpg
+└── cms/
+    └── installs/
+```
+
+### Files
+
+Keep exactly one original of each picture: the largest version the source
+offers, never a downsized copy. `Img` makes the smaller sizes. Name the file in
+lowercase, words joined by hyphens, after what it shows:
+`fitters-lifting-panel-onto-slate-roof.jpg`, `payback-curve.svg`. A platform
+hash (`65a0f3c9d81e2_hero-bg.webp`) or a camera name (`DSC_0412.JPG`) is not a
+name.
+
+`public/` holds files served untouched: favicons, the social-sharing image,
+video. Page imagery doesn't go there.
+
+### Alt text
+
+Write the alt when you place the image, on its `Img`. It says what the picture
+adds to this page, in the page's own language.
+
+- A photo that carries meaning:
+  `alt="Two fitters in harnesses lifting a panel onto a wet slate roof"`.
+- A logo: the company's name, `alt="Harbour Housing Cooperative"`.
+- A picture with words in it, such as a chart, a quote card or a screenshot:
+  repeat the words, or sum up what it presents ("Payback falls from twelve
+  years to seven with a battery").
+- Ornament, such as a background, a pattern or a shape: leave `alt` out. `Img`
+  then writes `alt=""` and assistive technology skips it.
+
+Never start with words naming the medium ("Image of", "Photo of"), never use
+the file name, and never pack it with keywords. In a migration, keep the alt the
+old site had; where it had none, or only a file name, write a proper one.
+
+## Icons
+
+`<Icon name="…" />` embeds a [Phosphor](https://phosphoricons.com) icon at
+build: no icon font and no request. `weight` is one of thin, light, regular,
+bold, fill or duotone. A project's own SVG goes in `src/assets/icons/` and is
+passed as `src`:
+
+```astro
+---
+import Icon from "@/components/media/Icon.astro";
+import inverter from "@/assets/icons/inverter.svg";
+---
+
+<Icon name="solar-panel" weight="duotone" />
+<Icon src={inverter} />
+```
+
+## Fonts
+
+Fonts are declared in `astro.config.mjs` → `fonts`, from local files or from
+one provider: Google, Adobe, Fontshare, Bunny, Fontsource or npm. Astro fetches
+a provider's files at build and serves them from the site's own origin.
+`--primary-family` and `--secondary-family` point at the declared families.
+`BaseHead` loads every declared family and preloads only the first.
+
+After changing fonts, start the dev server and run this, with `<dev>` its
+address (such as `http://localhost:4321`):
+
+```bash
+node scripts/fonts.ts --url <dev>/style-guide --write
+```
+
+It works out how much leading to trim from the metrics inside each font file
+and writes the values into the tokens. The full procedure is the fonts part of
+`/trix-design-system`.
+
+## Content
+
+A collection is Markdown with typed frontmatter under
+`src/content/<collection>/`; its files go in `src/assets/cms/` and
+`public/cms/`. A headless collection instead pulls from the CMS at build, with
+`cmsLoader` (`src/utils/cms/loader.ts`). The schemas in
+`src/content/collections.ts` are generated: to change one, run
+`scripts/cms/write.ts` again rather than editing it. `/trix-cms` has the
+procedure for each platform.
+
+## SEO
+
+A page hands `BaseLayout` its `title`, `description`, `image` and `schema`.
+Build the JSON-LD with the helpers in `src/utils/schema.ts`, and breadcrumbs
+with `<Breadcrumbs>`. `npm run seo` audits the built output. In a project's CI,
+add `--production`: it also fails on a placeholder `SITE_URL`. `/trix-seo`
+covers the per-page rules, the checks that keep a migrated site's rankings, and
+the handoff at go-live.
+
+## Color mode
+
+`COLOR_MODE` in `src/consts.ts` sets it for the whole site:
+
+- `auto`, the default, follows the visitor's system setting. `ThemeToggle` in
+  the nav overrides it and remembers the pick; choosing the mode the system
+  already shows clears the stored pick. A short script in the head writes the
+  pick on `<html>` as `data-mode` before the first paint.
+- `light` or `dark` pins a site designed in one mode. The build writes that
+  mode into `data-mode`, and the toggle is left out.
+
+The CSS looks at `data-mode` first and at the system setting when it is absent,
+so the modes work without any script: with scripting off, an `auto` site
+follows the system. In dark mode the root takes the dark theme. A section with
+its own `theme` keeps it, and so does a page given a `theme` through
+`BaseLayout`. A site that offers the toggle therefore sets no page-level
+`theme`.
+
+## Behaviour: our own code
+
+Everything a page does is code written for this site; nothing third-party.
+That rules out Finsweet Attributes, jQuery, Swiper, Splide, Slick, GSAP, Lenis,
+Alpine, AOS, Isotope, MixItUp and any UI library like them, and any
+`<script src>` pointing at another site.
+
+### Four tiers
+
+Go through them in order and stop at the first that covers the need.
+
+1. **HTML.** `<dialog>` for a modal, `<details name>` for an accordion,
+   `popover` for menus and tooltips, `<form method="get">` for a filter, the
+   proper `<input type>`, and `loading="lazy"` for lazy loading.
+2. **CSS.** `:has()` for state, scroll snap for a slider, scroll-driven
+   animation (`animation-timeline: view()`) for reveals and parallax,
+   `position: sticky` for pinning, `@starting-style` for entering and leaving,
+   `interpolate-size` for animating to `auto`, and container queries.
+3. **The build.** Astro filters, orders and paginates content, and builds
+   contents tables and search indexes, with `getCollection`, `paginate()` and a
+   generated page per category. Crawlers read the result, and no JavaScript is
+   needed.
+4. **The component's script.** A `<script>` in TypeScript, wired through
+   `mount`, importing only the framework's utilities. A list the visitor
+   narrows, searches, reorders or steps through is `Filter`, `FilterField` and
+   `FilterItem`, which filter, sort, search and load more on their own.
+   Choreographed motion uses the Web Animations API (`element.animate`).
+
+Stay within Baseline widely available. Put anything newer behind `@supports`
+or a runtime check, so the page still works without it. The browser tests run in
+Chrome, Firefox, WebKit and Safari.
+
+### What a script must do
+
+- **Accessible:** the correct element or role, `aria-*` kept current, focus
+  moved and restored.
+- **Content in the markup:** with scripting off, the page still reads and its
+  links work. A filter is an ordinary form that submits without script
+  (`<form method="get">`).
+- **State in the URL:** filter, sort and tab state lives there
+  (`?category=design`), so it can be shared and survives a reload and the back
+  button.
+- **Smooth:** motion animates only `transform` and `opacity`, and reads layout
+  before writing it. Nothing switches motion off site-wide: every rule that
+  moves something puts that movement inside
+  `@media (prefers-reduced-motion: no-preference)`. A plain fade may stay
+  outside. A script checks the same query before it animates or scrolls
+  smoothly.
+- **Tidy:** pass the `signal` from `mount` to every listener, observer and timer
+  the script creates beyond the component's own element.
+
+### Services and exceptions
+
+Services the owner picks, such as analytics, a tag manager, a chat widget, a
+video or map embed or a form backend, are outside this rule. They come in
+through consent (`/trix-consent`) and the Content Security Policy, never as a
+`<script>` inside a component.
+
+An exception is a decision, made only when something can't be built in-house: a
+WebGL scene, a Lottie animation the design supplies, a consent product the
+client insists on. The owner lists the package, or the script's host, under
+`package.json` → `trix.allow`, with the reason as its value:
+
+```json
+"trix": {
+  "allow": {
+    "three": "Rotating 3D battery on /services/battery-storage; owner approved 12 March"
+  }
+}
+```
+
+The package comes from npm, not a CDN, is imported by one component only, and
+is logged in `PROJECT.md` → Decisions. These need no entry: Astro and
+`@astrojs/*`, `@phosphor-icons/core` (icons rendered at build), `@c15t/*` (the
+consent engine `/trix-consent` installs), and imports from `astro:`, `astro/`
+and Node built-ins (`node:`).
+
+### The check
+
+`npm run check` fails on:
+
+- an `fs-` Finsweet attribute in an `.astro` file;
+- an import in `src/` of a package that is neither exempt nor in `trix.allow`;
+- a `<script src>` to a host not in `trix.allow`.
+
+This is rule 5 of `scripts/conventions.ts`, covered by `tests/conventions.ts`.
+Its messages quote this section's heading, so the heading must not change.
+
+## Content Security Policy
+
+`CSP` in `src/consts.ts` turns it on; it is off by default. When on, every page
+carries a policy that limits scripts and stylesheets to the site's own origin,
+and each third-party script's origin has to be added to `astro.config.mjs` →
+`security.csp.scriptDirective.resources`. `<ClientRouter />` stops working with
+CSP on.
+
+## Checks
+
+`npm run check` runs three steps in order: the token sync, the conventions, then
+`astro check`. CI runs it on every push. The conventions, in
+`scripts/conventions.ts`:
+
+1. **Media queries:** each width matches a breakpoint token.
+2. **`var()`:** every `var(--x)` names a token defined in `src/` or in the font
+   config. A private `--_*` and a `var()` with a fallback are exempt.
+3. **No px:** no `px` length in CSS or in `<style>` blocks. 0 and 1 are
+   exempt, and so are comments and the `generated/` folder.
+4. **Contrast:** every theme's text roles meet WCAG AA against what they sit on:
+   4.5:1, or 3:1 for `heading-accent`, which is only used in headings. That
+   covers `text`, `text-2` and `link-text` on the background, and every
+   `--X-text…` on `--X-background…` pair a theme defines. To keep a failing pair
+   on purpose, the owner ends the token's line in `themes.css` with
+   `/* contrast: accepted — why */`; it is then reported, not failed.
+5. **Our own code:** packages, script sources and `fs-` attributes, as in
+   [Behaviour: our own code](#behaviour-our-own-code).
+
+## The style guide and components pages
+
+`/style-guide` and `/components` are every project's built-in reference,
+generated from the library with its default settings. Expect them to look
+finished: spacing even, nothing touching. In a section, the parts (title, text,
+buttons, demos) sit one `gap` apart, sections are evenly spaced, and no part
+touches its neighbours.
+
+After any design-system change, such as tokens, a component default or the text
+margin tokens, look at both pages at 375px and 1440px before you finish. The
+changes that most often break them:
+
+- **Text margin tokens at `0rem`,** typical in migrated Webflow sites. Eyebrow,
+  heading and paragraph lose their separation unless a container `gap` gives
+  it. That hits text inside `ContentWrapper`, `Card` and `Col`; give such text a
+  `gap` where it sits.
+- **A new `gap` or padding default on `Section`.** It reaches every page that
+  relied on the old one. Rather than reverting, type the previous value at those
+  places (`gap="…"`, at the project's closest step).
+- **A remapped spacing scale.** Update the figures typed on these pages, and in
+  `src/components/content/StyleGuide*`, as well: `gap`, `rowGap`, `marginTop`,
+  and the spacing and radius utilities.
+
+## Building a page
+
+Every page is assembled from the library's layout parts:
+
+| On the page             | Part                            | What it settles                                                                                              |
+| ----------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| a band of the page      | `Section`                       | the colour theme, the padding at each end, and the `gap` that spaces what it holds                           |
+| a short block of text   | `ContentWrapper`, never a `div` | one private value, `--_alignment`, lines up all it holds; `centered` (on `stack`) moves it all to the middle |
+| columns                 | `Row` / `Col`                   | each column's width in tracks, per breakpoint                                                                |
+| a set of repeated items | `Grid`                          | the column count, per breakpoint                                                                             |
+| a carousel              | `Slider`                        | how many slides fit across, per breakpoint                                                                   |
+
+A heading over three tips, for instance, needs no new component:
+
+```astro
+<Section theme="dark" paddingBottom="large">
+  <Heading tag="h2" variant="h3">Before a viewing night</Heading>
+  <Grid small={2} large={3}>
+    <Card heading="Dress warm" text="The roof gets cold after ten." />
+    <Card heading="Bring a red torch" text="White light spoils night vision." />
+    <Card
+      heading="Book a telescope"
+      text="Twelve are free each evening."
+      buttonLabel="Reserve one"
+      buttonHref="/telescopes"
+    />
+  </Grid>
+</Section>
+```
+
+A bespoke component earns its place through one thing only: CSS or script tied
+to a particular element and what it holds
+([Components you build yourself](#components-you-build-yourself)). Arranging
+parts on a page, however many columns it takes, is never grounds for one.
+
+`<Fragment>` is only for a named slot that takes several siblings.
+
+**Spacing.** The container's `gap` spaces a section's parts; `Section`'s `gap`
+changes it for the whole section. For an exact adjustment at one spot, use
+`<Spacer size>`, which cancels the gap on each side of it. Never push the
+container about with margins.
+
+**Imagery.** A page's pictures go in `src/assets/pages/<page>/`, each with alt
+text (see [Assets](#assets)).
+
+**Background video.** A video behind a section goes in `Section`'s `background`
+slot, and it keeps its pause button like any other:
+
+```astro
+<Section theme="dark">
+  <Video slot="background" src="/video/roof-timelapse.mp4" autoplay loop />
+  <ContentWrapper>…</ContentWrapper>
+</Section>
+```
+
+A loop never ends, and WCAG 2.2.2 asks that anything moving for longer than
+five seconds can be paused. The button may go only from a clip that runs five
+seconds or less and stops at its end (`loop={false}`), with
+`pauseButton={false}`. Visitors who ask for reduced motion see the video held
+still either way.
+
+## Components you build yourself
+
+A component holds CSS or script tied to a particular element and what it
+holds. Such code is written into the component, not into a page. Styles used
+across the whole site sit in `src/styles`: the tokens, utilities and patterns.
+
+Custom components come in two kinds, both named for their role and then their
+variant:
+
+| Kind              | Lives in                  | For instance                  |
+| ----------------- | ------------------------- | ----------------------------- |
+| content block     | `src/components/content/` | `FaqTwoColumn`, `StatsInline` |
+| section component | `src/components/section/` | `StoryPinned`                 |
+
+A section component exists only for code that controls the `Section` element
+itself. The `section/` folder is created along with the first one.
+
+**Where its edges fall.** For a testimonial that flips over when clicked, the
+component is the testimonial itself, with its flip script and CSS, and nothing
+around it. Classes inside and outside it follow this table:
+
+| Element                            | Its classes                                                        | A look of its own    |
+| ---------------------------------- | ------------------------------------------------------------------ | -------------------- |
+| a plain tag such as `<blockquote>` | a custom class, kept in the tightest component whose CSS styles it | that component's CSS |
+| a library component such as `Grid` | utilities only, and no custom selector reaches inside it           | a new variant        |
+
+So a class such as `testimonial_name` goes on a plain `<p>`, never on a
+`Paragraph`.
+
+**What the props are.**
+
+- Props carry content. Size and colour reach the component as utilities in
+  `class`, never as props of their own.
+- Text that varies from one use to the next is a prop; text that never varies
+  is written into the component.
+- Where callers choose the heading `tag`, the component fixes `variant` itself.
+- A component built on `Section` takes four props via `Pick`: `paddingTop`,
+  `paddingBottom`, `theme` and `render`, from `ComponentProps<typeof Section>`
+  (`astro/types`). Its root takes everything else as `...rest`, and no prop
+  name or type is ever copied by hand:
+
+```astro
+---
+import type { ComponentProps } from "astro/types";
+import Section from "@/components/wrapper/Section.astro";
+
+type Props = Pick<
+  ComponentProps<typeof Section>,
+  "render" | "theme" | "paddingTop" | "paddingBottom"
+> & { panels: string[] };
+
+const { panels, ...rest } = Astro.props;
+---
+
+<Section {...rest}>…</Section>
+```
+
+## Styling acceptance list
+
+Styling that fails any item below is not accepted.
+
+**Caught by `npm run check`**
+
+- [ ] Each media query's width is one of the `--breakpoint-*` values in
+      `tokens.css`, written out as a literal rem value.
+- [ ] No length is in `px`.
+
+**Checked in review: a library component**
+
+- [ ] A setting repeated on every use, such as `headingTag="h2"` on each `Card`
+      or one utility or attribute on each image, moves to one place. For a
+      design value that place is `tokens.css`; otherwise it is the prop's
+      default, or a new prop whose default suits most uses.
+- [ ] Instances that need the whole component styled another way opt into a
+      variant of it.
+- [ ] No CSS is written for a look one of its variants already gives.
+- [ ] At the call site it takes utility classes only. No custom class goes on
+      it, and no custom selector reaches into it from anywhere.
+
+**Checked in review: your own markup**
+
+- [ ] Custom CSS reaches only the bare HTML of the component it lives in.
+- [ ] A `<style>` element marked `is:global` in the component carries its CSS,
+      under `@layer components`. Nothing under `src/pages` has a `<style>`
+      block.
+- [ ] Utilities that only work as a set become a variant. One utility on an
+      element, or two unrelated ones, stay as they are.
+
+**Checked in review: class names**
+
+```html
+<div class="press-list_wrap">
+  <h2 class="press-list_title text-style-h3">In the press</h2>
+  <p class="press-list_text">Recent coverage, newest first.</p>
+  <ul class="press-list_layout">
+    …
+  </ul>
+</div>
+<div class="tabs_wrap side">…</div>
+```
+
+- [ ] The root ends in `_wrap`: `.press-list_wrap`, `.hero-home_wrap`,
+      `.cta-main_wrap`. Only a class that belongs in `src/styles/patterns.css`
+      or `src/styles/utilities.css` goes without.
+- [ ] Each child starts with the family name and ends with its purpose:
+      `.press-list_title`, `.press-list_text`, `.press-list_layout` (or
+      `_list`). A mechanism such as `_grid` or `_flex` is never the suffix.
+- [ ] A variant is one extra unprefixed class beside the `_wrap` one: `side`
+      in `.tabs_wrap.side`.
+- [ ] A shared class such as `text-style-h3` or `theme-invert` goes on the same
+      tag as the custom class, as on the title above. The custom class holds
+      overrides only.
+
+**Checked in review: queries and units**
+
+- [ ] Each breakpoint has one query per component, nested in the affected
+      rule; no child and no single property gets one of its own. A variant has
+      a separate query only when the variants break at different widths, as in
+      `ContentWrapper`.
+- [ ] Units match their job:
+
+| Unit  | Used for                                                         |
+| ----- | ---------------------------------------------------------------- |
+| `rem` | lengths                                                          |
+| `em`  | what scales with the text: tracking, and icons sized to the text |
+| `ch`  | the maximum width of a run of text                               |
+| `px`  | nothing: `npm run check` rejects it                              |
+
+## Drawings that scale as one piece
+
+Say a hero carries a drawn map of a delivery route whose stops should light up
+one after another. Exported as an image, no stop can be scripted; laid out in
+rem, the stops drift out of place as the screen narrows. Build it instead on an
+artboard: one element that carries an `aspect-ratio` and
+`container-type: inline-size`. Its contents are sized in `cqw` alone. The
+whole drawing then follows the width of that element, while each part stays a
+live element you can replace or animate. A device mockup or an illustration
+works the same way. Nowhere else does Trix step around its rem tokens on
+purpose. The `trix-scaling-graphic` skill has the steps.
+
+## Component acceptance list
+
+A component is unfinished while any item below is unmet. After the first item,
+the groups follow a component file from the top (frontmatter, markup, script),
+so read them beside it. Tooltips and the order of props also get a library-wide
+audit from the `trix-audit-props` skill.
+
+- [ ] What does it hold that the page could not? The answer has to be CSS or
+      script, and it wraps only what that code acts on.
+
+**The frontmatter**
+
+- [ ] One prop order serves both the type and the destructuring. It runs:
+      `render`; what differs per instance; `variant`; the props only some
+      variants accept; settings seldom changed; `class` and `...rest` last.
+- [ ] Props only some variants take form a discriminated union keyed on
+      `variant`, typed `never` in each branch that lacks them, so `astro check`
+      rejects a misplaced prop: `<Card variant="stacked" theme="dark">` fails.
+- [ ] `Astro.props` is cast to `AllProps`, a looser type in which every
+      variant's props are optional, before anything is pulled out of it; `Card`
+      and `Img` show the pattern.
+- [ ] Restyling a library component means adding to it, a variant or a prop,
+      rather than making a copy.
+- [ ] Copy a shared prop's tooltip from a component that already has it
+      (`render`'s is the same everywhere); change it only where this
+      component's prop does something else.
+- [ ] Whatever arrives in `class` from a caller is utilities.
+
+**The markup**
+
+- [ ] `render` defaults to `true`. An absent required prop, a blank required
+      slot or `render={false}` leaves the component out of the page.
+- [ ] Whether a slot is empty is judged with `slotContent` (`@/utils/slots.ts`,
+      in `src/utils/slots.ts`), never with `Astro.slots.has`.
+
+**The script**
+
+- [ ] Elements are set up with `mount` (`@/utils/mount.ts`, in
+      `src/utils/mount.ts`), which runs again after each `ClientRouter`
+      navigation. Its `signal` goes to everything attached beyond those
+      elements: `document` and `window` listeners, media query listeners,
+      observers, timers.
+
+**Comments, anywhere in the file**
+
+- [ ] Three kinds and no others: a tooltip on each prop, banners marking where
+      a stylesheet's parts begin, and a one-line label above every page
+      section.

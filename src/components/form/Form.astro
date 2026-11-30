@@ -1,0 +1,266 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { slotContent } from "@/utils/slots.ts";
+
+interface Props extends HTMLAttributes<"form"> {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** Name written on the `<form>` element. */
+  name?: string;
+  /** URL each submission is posted to. Without it, nothing leaves the page. */
+  action?: string;
+  /** Text of the confirmation note. */
+  successMessage?: string;
+  /** Text of the failure note. */
+  errorMessage?: string;
+}
+
+const {
+  render = true,
+  name,
+  action,
+  successMessage = "Thanks — we will be in touch.",
+  errorMessage = "That did not send. Please try again.",
+  method = "post",
+  class: className,
+  ...rest
+} = Astro.props;
+
+const fields = render ? await slotContent(Astro.slots) : "";
+
+if (import.meta.env.DEV && fields && !action) {
+  const tag = name ? `<Form name="${name}">` : "<Form>";
+  console.warn(
+    `[trix] ${tag} has no action, so it shows its sent message while nothing is sent. Set the endpoint before launch.`,
+  );
+}
+---
+
+{
+  fields && (
+    <div
+      data-state="idle"
+      data-endpoint={action}
+      data-sent-text={successMessage}
+      data-failed-text={errorMessage}
+      class:list={["form_wrap", className]}
+    >
+      <form
+        method={method}
+        action={action}
+        name={name}
+        class="form_fields"
+        {...rest}
+      >
+        <Fragment set:html={fields} />
+      </form>
+      <p role="status" class="form_note text-style-main" />
+      <p aria-live="polite" class="form_announcer sr-only" />
+    </div>
+  )
+}
+
+<script>
+  import { mount } from "@/utils/mount.ts";
+
+  type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+
+  // The words a screen reader would say for a node: hidden parts are skipped,
+  // and a labelled image is read as its label.
+  const spoken = (node: Node): string => {
+    if (node instanceof Element) {
+      if (node.matches('[aria-hidden="true"]')) return "";
+      if (node.matches("[role=img][aria-label]"))
+        return `${node.getAttribute("aria-label")}: `;
+      return [...node.childNodes].map(spoken).join("");
+    }
+    return node.nodeType === Node.TEXT_NODE ? (node.textContent ?? "") : "";
+  };
+  const said = (node: Node) => spoken(node).replace(/\s+/g, " ").trim();
+
+  mount(".form_wrap", (root, signal) => {
+    const form = root.querySelector<HTMLFormElement>(".form_fields");
+    if (!form) return;
+    const note = root.querySelector(".form_note");
+    const announcer = root.querySelector(".form_announcer");
+    // Disabled while a submission is out, so it cannot be sent twice.
+    const submitter = form.querySelector<HTMLButtonElement | HTMLInputElement>(
+      'input[type="submit"], button[type="submit"], button:not([type])',
+    );
+    const show = (state: string) => (root.dataset.state = state);
+    const tell = (text = "") => {
+      if (note) note.textContent = text;
+    };
+
+    const fields = () =>
+      [...form.querySelectorAll<Field>("input, select, textarea")].filter(
+        (field) => field.willValidate,
+      );
+    // Fields already read out since they last turned invalid.
+    const announced = new WeakSet<Field>();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    signal.addEventListener("abort", () => clearTimeout(timer));
+
+    // The field the announcer is currently speaking about.
+    let speakingOf: Field | undefined;
+
+    const announce = (field: Field) => {
+      const error = field.dataset.error
+        ? document.getElementById(field.dataset.error)
+        : null;
+      // Only a message the page wrote is read out, in the page's language. A
+      // field with no message of its own leaves another field's queued
+      // message alone, so that one is still read.
+      if (!error) return;
+      clearTimeout(timer);
+      // Emptied first, so the same message read twice is still heard twice.
+      if (announcer) announcer.textContent = "";
+      timer = setTimeout(() => {
+        if (!announcer || !field.matches(":user-invalid")) return;
+        const label = field.labels?.[0];
+        announcer.textContent = `${label ? said(label) : field.name}: ${said(error)}`;
+        speakingOf = field;
+      }, 500);
+    };
+
+    // Fields this script has marked invalid. A field the page itself sent as
+    // invalid stays so until the script has marked it and then cleared it.
+    const marked = new WeakSet<Field>();
+
+    // Mirrors the browser's :user-invalid onto the field for assistive tech,
+    // and points it at its message only while that message is on screen.
+    const sync = (field: Field, speak: boolean) => {
+      const invalid = field.matches(":user-invalid");
+      if (invalid) {
+        field.setAttribute("aria-invalid", "true");
+        marked.add(field);
+      } else if (
+        marked.has(field) ||
+        field.getAttribute("aria-invalid") !== "true"
+      ) {
+        field.setAttribute("aria-invalid", "false");
+        marked.delete(field);
+      }
+      const error = field.dataset.error;
+      if (error) {
+        const ids = (field.getAttribute("aria-describedby") ?? "")
+          .split(/\s+/)
+          .filter((id) => id && id !== error);
+        if (invalid) ids.push(error);
+        if (ids.length) field.setAttribute("aria-describedby", ids.join(" "));
+        else field.removeAttribute("aria-describedby");
+      }
+      if (!invalid) {
+        announced.delete(field);
+        if (announcer && field === speakingOf) {
+          announcer.textContent = "";
+          speakingOf = undefined;
+        }
+      } else if (speak && !announced.has(field)) {
+        announced.add(field);
+        announce(field);
+      }
+    };
+    const syncAll = () => fields().forEach((field) => sync(field, false));
+    const target = (e: Event) =>
+      e.target instanceof Element && e.target.matches("input, select, textarea")
+        ? (e.target as Field)
+        : null;
+
+    for (const type of ["blur", "change"]) {
+      form.addEventListener(
+        type,
+        (e) => {
+          const field = target(e);
+          if (field) sync(field, true);
+        },
+        { capture: true },
+      );
+    }
+    form.addEventListener("input", (e) => {
+      const field = target(e);
+      if (field?.hasAttribute("aria-invalid")) sync(field, false);
+    });
+    // A blocked submission lets the browser point out the field itself.
+    form.addEventListener(
+      "invalid",
+      (e) => {
+        const field = target(e);
+        if (!field) return;
+        announced.add(field);
+        setTimeout(() => sync(field, false));
+      },
+      { capture: true },
+    );
+    form.addEventListener("reset", () => setTimeout(syncAll));
+    syncAll();
+
+    form.addEventListener("submit", async (e) => {
+      const url = root.dataset.endpoint;
+      // Only reachable under novalidate: let the browser submit it as is.
+      if (!form.checkValidity()) return;
+      // A GET form goes to its endpoint as a page, the way a search does.
+      if (url && form.method === "get") return;
+      e.preventDefault();
+      tell();
+      show("sending");
+      if (submitter) submitter.disabled = true;
+
+      let ok = true;
+      if (url) {
+        ok = await fetch(url, {
+          headers: { Accept: "application/json" },
+          body: new FormData(form),
+          method: "POST",
+        }).then(
+          (response) => response.ok,
+          () => false,
+        );
+      }
+
+      if (!ok) {
+        show("failed");
+        tell(root.dataset.failedText);
+        if (submitter) submitter.disabled = false;
+        return;
+      }
+      show("sent");
+      tell(root.dataset.sentText);
+      form.reset();
+    });
+  });
+</script>
+
+<style is:global>
+  @layer components {
+    .form_wrap {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+      width: 100%;
+    }
+
+    .form_fields {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-8);
+    }
+
+    .form_note {
+      padding: var(--space-4) var(--space-5);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-small);
+    }
+
+    /* Stays in the page for screen readers, but takes no room until it speaks. */
+    .form_note:empty {
+      position: absolute;
+      padding: 0;
+      border: 0;
+    }
+
+    .form_wrap[data-state="sent"] .form_fields {
+      display: none;
+    }
+  }
+</style>

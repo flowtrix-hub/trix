@@ -1,0 +1,347 @@
+---
+import Button from "@/components/Button.astro";
+import Icon from "@/components/media/Icon.astro";
+import Select from "@/components/form/Select.astro";
+import StyleGuideGroup from "@/components/content/StyleGuideGroup.astro";
+import StyleGuideToken from "@/components/content/StyleGuideToken.astro";
+import StyleGuideTheme from "@/components/content/StyleGuideTheme.astro";
+import { hex, ink, model } from "@/utils/style-guide.ts";
+import { contrast, levels, verdict } from "@/utils/contrast.ts";
+import type { Theme } from "@/styles/generated/tokens.ts";
+
+interface Props {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+}
+
+const { render = true } = Astro.props;
+
+// A run of numbered tokens (brand-50 … brand-950) is a ramp; the rest are
+// single colours.
+const families = new Map<string, { name: string; hex: string }[]>();
+for (const { name } of model.palette) {
+  const family = name.replace(/-\d+$/, "");
+  families.set(family, [
+    ...(families.get(family) ?? []),
+    { name, hex: hex(name) },
+  ]);
+}
+const paletteGroups = [...families].map(([name, tokens]) => ({ name, tokens }));
+const singles = paletteGroups.filter(({ tokens }) => tokens.length === 1);
+const ramps = paletteGroups.filter(({ tokens }) => tokens.length > 1);
+
+// The background a palette colour sits on when the default theme gives it to
+// a text role: --button-text on --button-background, say. Where several
+// roles point at the same colour, the earliest one in the theme decides.
+const roles = model.themes[0]?.tokens ?? new Map<string, string>();
+function textOn(name: string) {
+  for (const [role, setTo] of roles) {
+    if (!role.endsWith("-text") || setTo !== `var(--${name})`) continue;
+    const background = roles.get(role.replace(/-text$/, "-background"));
+    if (background) return background;
+  }
+}
+
+const colors = Object.fromEntries(
+  model.palette.map(({ name }) => [name, hex(name)]),
+);
+const names = Object.keys(colors);
+const options = names.map((name) => ({
+  value: name,
+  label: `--${name} (${colors[name]})`,
+}));
+
+// The pair the contrast check opens on: the default theme's button colours.
+function pick(role: string, fallback: string) {
+  const name = roles.get(role)?.match(/^var\(--([\w-]+)\)$/)?.[1];
+  return name && name in colors ? name : fallback;
+}
+const pair = {
+  text: pick("button-text", names.at(-1) ?? ""),
+  background: pick("button-background", names[0] ?? ""),
+};
+const ratio = contrast(colors[pair.text], colors[pair.background]);
+
+const title = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
+---
+
+{
+  render && (
+    <>
+      {ramps.map(({ name, tokens }) => (
+        <StyleGuideGroup
+          title={title(name)}
+          caption={`${tokens.length} shades, light to dark, from --${tokens[0].name} to --${tokens.at(-1)?.name}.`}
+        >
+          <div class="style-guide-ramp_wrap">
+            {tokens.map((token) => (
+              <StyleGuideToken
+                token={token.name}
+                value={token.hex}
+                variant="step"
+                ink={ink(token.name)}
+              />
+            ))}
+          </div>
+        </StyleGuideGroup>
+      ))}
+
+      <StyleGuideGroup
+        title="Base"
+        caption="Colours that stand alone. Where a theme sets one as a text colour, its swatch shows it over the matching background."
+        variant="tiles"
+      >
+        {singles
+          .flatMap(({ tokens }) => tokens)
+          .map((token) => {
+            const on = textOn(token.name);
+            return on ? (
+              <StyleGuideToken
+                token={token.name}
+                variant="foreground"
+                on={on}
+                value={token.hex}
+                note={`Shown on ${on.replace(/^var\((--[\w-]+)\)$/, "$1")}`}
+              />
+            ) : (
+              <StyleGuideToken token={token.name} value={token.hex} />
+            );
+          })}
+      </StyleGuideGroup>
+
+      <StyleGuideGroup
+        title="Themes"
+        caption="A theme class recolours everything inside it. Below each sample, the value every role takes."
+        variant="cards"
+        class="style-guide-themes"
+      >
+        {model.themes.map(({ name }) => (
+          <StyleGuideTheme theme={name as Theme} />
+        ))}
+      </StyleGuideGroup>
+
+      <StyleGuideGroup
+        title="Contrast"
+        caption="Check that text stays legible on a background by choosing any two palette colours. Body copy needs a ratio of 4.5:1 or more; large text gets by with 3:1."
+      >
+        <div
+          class="style-guide-contrast_wrap"
+          data-colors={JSON.stringify(colors)}
+          style={`--_text: ${colors[pair.text]}; --_background: ${colors[pair.background]}`}
+        >
+          <div class="style-guide-contrast_pickers">
+            <Select
+              label="Text colour"
+              name="style-guide-contrast-text"
+              options={options}
+              value={pair.text}
+            />
+            <Select
+              label="Background"
+              name="style-guide-contrast-background"
+              options={options}
+              value={pair.background}
+            />
+            <Button size="small" emphasis="secondary" type="button">
+              Swap
+            </Button>
+          </div>
+          <div class="style-guide-contrast_preview">
+            <span class="style-guide-contrast_large">Large headline</span>
+            <p class="text-style-main">
+              A paragraph of body copy at reading size, to judge the pair where
+              it matters most.
+            </p>
+          </div>
+          <div class="style-guide-contrast_result">
+            <p class="style-guide-contrast_ratio">
+              <span class="text-style-h3" data-ratio aria-live="polite">
+                {ratio.toFixed(2)} to 1
+              </span>
+              <span class="text-style-small">Measured contrast</span>
+            </p>
+            <p class="style-guide-contrast_verdict-line" data-verdict>
+              {verdict(ratio)}
+            </p>
+            <ul class="style-guide-contrast_levels" role="list">
+              {levels.map(({ name, min }) => (
+                <li data-min={min} data-pass={ratio >= min || undefined}>
+                  <Icon name="check" class="style-guide-contrast_pass" />
+                  <Icon name="x" class="style-guide-contrast_fail" />
+                  <span>{name}</span>
+                  <span class="style-guide-contrast_verdict">
+                    {ratio >= min ? "Pass" : "Fail"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </StyleGuideGroup>
+    </>
+  )
+}
+
+<script>
+  import { mount } from "@/utils/mount.ts";
+  import { contrast, verdict } from "@/utils/contrast.ts";
+
+  mount(".style-guide-contrast_wrap", (wrap) => {
+    const colors: Record<string, string> = JSON.parse(
+      wrap.dataset.colors ?? "{}",
+    );
+    const [text, background] = wrap.querySelectorAll("select");
+    const swap = wrap.querySelector(".style-guide-contrast_pickers button");
+    const ratioText = wrap.querySelector("[data-ratio]");
+    const verdictText = wrap.querySelector("[data-verdict]");
+    const levels = wrap.querySelectorAll<HTMLElement>("li[data-min]");
+    if (!text || !background) return;
+
+    const update = () => {
+      const fg = colors[text.value];
+      const bg = colors[background.value];
+      if (!fg || !bg) return;
+      const ratio = contrast(fg, bg);
+      wrap.style.setProperty("--_text", fg);
+      wrap.style.setProperty("--_background", bg);
+      if (ratioText) ratioText.textContent = `${ratio.toFixed(2)} to 1`;
+      if (verdictText) verdictText.textContent = verdict(ratio);
+      for (const level of levels) {
+        const pass = ratio >= Number(level.dataset.min);
+        level.toggleAttribute("data-pass", pass);
+        const word = level.querySelector(".style-guide-contrast_verdict");
+        if (word) word.textContent = pass ? "Pass" : "Fail";
+      }
+    };
+
+    wrap.addEventListener("change", update);
+    swap?.addEventListener("click", () => {
+      [text.value, background.value] = [background.value, text.value];
+      update();
+    });
+  });
+</script>
+
+<style is:global>
+  @layer components {
+    .style-guide-contrast_wrap {
+      display: grid;
+      gap: var(--space-5) var(--site-gutter);
+      width: 100%;
+      padding: var(--space-5);
+      border-radius: var(--radius-main);
+      background-color: var(--background-2);
+      @media (width >= 62rem) {
+        grid-template-columns: 4fr 5fr 3fr;
+        align-items: stretch;
+      }
+    }
+    .style-guide-contrast_pickers {
+      display: flex;
+      flex-direction: column;
+      align-items: start;
+      gap: var(--space-4);
+      > .field {
+        align-self: stretch;
+        margin: 0;
+      }
+    }
+    .style-guide-contrast_preview {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: var(--space-3);
+      min-height: 12rem;
+      padding: var(--space-5);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-small);
+      background-color: var(--_background);
+      color: var(--_text);
+      > p {
+        margin: 0;
+      }
+    }
+    .style-guide-contrast_large {
+      font-size: var(--h3);
+      font-weight: var(--h3-font-weight);
+      line-height: var(--h3-line-height);
+    }
+    .style-guide-contrast_result {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+    .style-guide-contrast_ratio {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+      margin: 0;
+      font-variant-numeric: tabular-nums;
+      > .text-style-small {
+        color: var(--text-2);
+      }
+    }
+    .style-guide-contrast_verdict-line {
+      margin: 0;
+      font-weight: var(--primary-medium);
+    }
+    .style-guide-contrast_levels {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      font-size: var(--text-small);
+      line-height: var(--text-small-line-height);
+      li {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: var(--space-2);
+      }
+      .style-guide-contrast_verdict {
+        color: var(--text-2);
+      }
+      .style-guide-contrast_pass,
+      .style-guide-contrast_fail {
+        grid-area: 1 / 1;
+      }
+      li[data-pass] .style-guide-contrast_fail,
+      li:not([data-pass]) .style-guide-contrast_pass {
+        visibility: hidden;
+      }
+    }
+    .style-guide-group_wrap.cards.style-guide-themes .style-guide-group_list {
+      grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+    }
+    .style-guide-ramp_wrap {
+      display: grid;
+      width: 100%;
+      overflow: hidden;
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-main);
+      > .style-guide-token_wrap {
+        min-height: 3.5rem;
+        justify-content: center;
+        .style-guide-token_info {
+          flex-flow: row wrap;
+          justify-content: space-between;
+          align-items: baseline;
+          column-gap: var(--space-3);
+        }
+      }
+      @media (width >= 30rem) {
+        grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+        > .style-guide-token_wrap {
+          min-height: 8rem;
+          justify-content: end;
+          .style-guide-token_info {
+            flex-direction: column;
+            align-items: start;
+          }
+        }
+      }
+    }
+  }
+</style>

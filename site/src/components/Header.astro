@@ -1,0 +1,171 @@
+---
+/**
+ * The bar across the top of every docs page: the logo, the main links,
+ * search, the colour mode switch and the repository.
+ */
+import Icon from "@/components/media/Icon.astro";
+import ThemeToggle from "@/components/interactive/ThemeToggle.astro";
+import logo from "@/assets/logo/logo.svg";
+import { REPO, SITE_NAME } from "@/consts.ts";
+import { pagePath } from "@/utils/seo.ts";
+
+const path = pagePath(Astro.url);
+// Docs stays lit on every page under /docs. Components and the style guide
+// are one page each, so each is lit on its own path and nowhere else.
+const sections = [
+  {
+    text: "Docs",
+    href: "/docs",
+    current: path.startsWith("/docs"),
+  },
+  {
+    text: "Components",
+    href: "/components",
+    current: path === "/components",
+  },
+  {
+    text: "Style guide",
+    href: "/style-guide",
+    current: path === "/style-guide",
+  },
+];
+---
+
+<header class="site-header_wrap">
+  <div class="site-header_inner">
+    <a class="site-header_logo" href="/" aria-label={`${SITE_NAME} home`}>
+      <Icon src={logo} variant="full-width" />
+    </a>
+    <nav class="site-header_links" aria-label="Main">
+      {
+        sections.map(({ text, href, current }) => (
+          <a href={href} aria-current={current ? "page" : undefined}>
+            {text}
+          </a>
+        ))
+      }
+    </nav>
+    <button class="site-header_search" type="button" data-search-open>
+      <Icon name="magnifying-glass" variant="small" />
+      <span class="site-header_search_label">Search</span>
+      <kbd class="site-header_search_key" aria-hidden="true">⌘K</kbd>
+    </button>
+    <ThemeToggle />
+    <a class="site-header_icon" href={REPO} aria-label="Trix on GitHub">
+      <Icon name="github-logo" variant="small" />
+    </a>
+  </div>
+</header>
+
+<style is:global>
+  @layer components {
+    .site-header_wrap {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      border-bottom: var(--border-width) solid var(--border);
+      background-color: var(--background);
+    }
+
+    /* 3.5rem: the docs' sticky bars and the home hero are measured from it. */
+    .site-header_inner {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      height: 3.5rem;
+      padding-inline: var(--site-margin);
+    }
+
+    .site-header_logo {
+      display: block;
+      width: 3.5rem;
+      color: var(--text);
+    }
+
+    .site-header_links {
+      display: flex;
+      gap: 0.25rem;
+      padding-left: var(--space-3);
+      border-left: var(--border-width) solid var(--border);
+    }
+
+    .site-header_links a {
+      padding: 0.375rem 0.75rem;
+      border-radius: var(--radius-small);
+      color: var(--text-2);
+      font-size: var(--text-small);
+      text-decoration: none;
+
+      &:hover,
+      &[aria-current] {
+        color: var(--text);
+        background-color: var(--background-2);
+      }
+    }
+
+    /* Pushes itself and all that follows to the right edge. */
+    .site-header_search {
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+      margin-left: auto;
+      padding: 0.375rem 0.5rem 0.375rem 0.75rem;
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-small);
+      background-color: var(--background-2);
+      color: var(--text-2);
+      font-size: var(--text-small);
+      cursor: pointer;
+
+      &:hover {
+        color: var(--text);
+      }
+    }
+
+    .site-header_search_label {
+      min-width: 8rem;
+      text-align: start;
+    }
+
+    .site-header_search_key {
+      padding: 0.0625rem 0.375rem;
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-xsmall);
+      font-family: inherit;
+      font-size: var(--text-xsmall);
+    }
+
+    .site-header_icon {
+      display: flex;
+      color: var(--text-2);
+
+      &:hover {
+        color: var(--text);
+      }
+    }
+
+    /* Narrow screens: no section links or key hint, and search shrinks to
+       its icon. The label still names the button for screen readers, and
+       drops its wide-screen minimum so its box is really 1px. */
+    @media (width < 48rem) {
+      .site-header_links,
+      .site-header_search_key {
+        display: none;
+      }
+
+      .site-header_search_label {
+        position: absolute;
+        width: 1px;
+        min-width: 0;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
+      .site-header_search {
+        padding: 0.5rem;
+      }
+    }
+  }
+</style>

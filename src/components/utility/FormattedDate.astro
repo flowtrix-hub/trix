@@ -1,0 +1,56 @@
+---
+/**
+ * A date written out for readers in the site's language, inside a <time>
+ * whose datetime gives machines the exact moment in UTC. Anything but a real,
+ * valid Date renders nothing (strings and numbers are not converted), and in
+ * development the console says so, whether or not `render` is set. Unlike
+ * most components it takes no `class` and passes no other attributes on: the
+ * element is the bare <time>.
+ */
+import { SITE_LOCALE } from "@/consts.ts";
+
+interface Props {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** The moment to write out, as a `Date`. */
+  date: Date;
+  /**
+   * The BCP 47 language to write it in, such as `de-DE`; the site's own
+   * `SITE_LOCALE` when left out.
+   */
+  locale?: string;
+  /**
+   * The IANA time zone it is read in, such as `Europe/Berlin`; UTC when left
+   * out.
+   */
+  timeZone?: string;
+  /**
+   * Options for `Intl.DateTimeFormat`, such as `{ dateStyle: "medium" }`; a
+   * long date when left out.
+   */
+  format?: Intl.DateTimeFormatOptions;
+}
+
+const {
+  render = true,
+  date,
+  locale = SITE_LOCALE,
+  timeZone = "UTC",
+  format = { dateStyle: "long" },
+} = Astro.props;
+
+const usable = date instanceof Date && Number.isFinite(date.getTime());
+if (!usable && import.meta.env.DEV) {
+  console.warn("[trix] <FormattedDate> left blank: no valid `date` given.");
+}
+
+// The zone goes in after `format`, so the prop beats a zone given there. A
+// locale or zone Intl doesn't know, or options it refuses together, throws
+// and stops the build rather than printing something wrong.
+const options: Intl.DateTimeFormatOptions = { ...format, timeZone };
+const written =
+  render && usable && new Intl.DateTimeFormat(locale, options).format(date);
+const machineReadable = usable ? date.toISOString() : "";
+---
+
+{written && <time datetime={machineReadable}>{written}</time>}

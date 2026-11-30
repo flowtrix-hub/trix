@@ -1,0 +1,199 @@
+---
+import type { ImageMetadata } from "astro";
+import type { ComponentProps, HTMLAttributes } from "astro/types";
+import { Image, imageConfig } from "astro:assets";
+import { isRemoteAllowed } from "astro/assets/utils";
+
+type ImageVariant = "full-width" | "constrained" | "densities";
+type ImageQuality = "low" | "mid" | "high" | "max";
+
+interface ImgFields extends Omit<
+  HTMLAttributes<"img">,
+  "src" | "width" | "height" | "loading" | "fetchpriority"
+> {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** The picture. One imported from `src/assets` is optimised at build; a path into `public/` is served exactly as it is. */
+  src: ImageMetadata | string;
+  /** What the picture adds to the page, in words. Omit it when the picture is only decoration; screen readers then pass it by. */
+  alt?: string;
+  /** The width to output, in pixels. Given alone, the height follows the picture's own proportions. @min 1 @int */
+  width?: number;
+  /** The height to output, in pixels. Given alone, the width follows the picture's own proportions. @min 1 @int */
+  height?: number;
+  /** Shows the whole picture uncropped (contained), with no placeholder tint behind it. */
+  transparent?: boolean;
+  /** When the browser fetches the picture. Defaults to `eager` for a `high` priority picture and `lazy` for any other. */
+  loading?: "lazy" | "eager";
+  /** How urgently the browser fetches the picture, next to the page's other resources. */
+  fetchPriority?: "auto" | "high" | "low";
+}
+
+type Responsive =
+  | {
+      /** How the picture responds to the screen: which sizes are made and how the browser picks one. */
+      variant?: "full-width";
+      sizes?: never;
+    }
+  | {
+      variant: "constrained";
+      /** The `sizes` value telling the browser how wide the picture shows at each screen width. */
+      sizes?: string;
+    }
+  | { variant: "densities"; sizes?: never };
+
+type Props = ImgFields &
+  Responsive & {
+    /** How much detail the optimised files keep, against how much they weigh. */
+    quality?: ImageQuality;
+  };
+
+type AllProps = ImgFields & {
+  variant?: ImageVariant;
+  sizes?: string;
+  quality?: ImageQuality;
+};
+
+const {
+  render = true,
+  src,
+  alt,
+  variant = "full-width",
+  width,
+  height,
+  sizes,
+  quality = "high",
+  transparent = false,
+  loading,
+  fetchPriority = "auto",
+  class: utilities,
+  ...passed
+} = Astro.props as AllProps;
+
+const SCREEN_WIDTHS = [640, 750, 828, 1080, 1280, 1668, 2048, 2560];
+
+const imported = typeof src !== "string";
+const remote = !imported && /^https?:\/\//i.test(src);
+const fromPublic = !imported && !remote;
+const svg = imported ? src.format === "svg" : /\.svg([?#].*)?$/i.test(src);
+const sized = typeof width === "number" && typeof height === "number";
+const crop = imported && sized;
+const load = loading ?? (fetchPriority === "high" ? "eager" : "lazy");
+
+// The widest file worth making: no wider than the source holds at the
+// requested proportions, nor than the size asked of a remote picture.
+let widest: number | undefined;
+if (crop)
+  widest = Math.min(src.width, Math.round((src.height * width) / height));
+else if (remote && sized) widest = width;
+
+function upTo(widths: number[]) {
+  if (widest === undefined) return widths;
+  const kept = widths.filter((candidate) => candidate <= widest);
+  return kept.at(-1) === widest ? kept : [...kept, widest];
+}
+
+if (import.meta.env.DEV) {
+  const notices: string[] = [];
+  const unused = (["quality", "sizes"] as const).filter(
+    (key) => Astro.props[key] !== undefined,
+  );
+  if (!src) notices.push("no `src`, so nothing is output.");
+  else if (render) {
+    if (unused.length && fromPublic)
+      notices.push(
+        `${unused.join(", ")} ignored: "${src}" is served unprocessed from public/. Import it from src/assets to have it optimised.`,
+      );
+    else if (unused.length && svg)
+      notices.push(
+        `${unused.join(", ")} ignored: an SVG passes through unoptimised.`,
+      );
+    if (fetchPriority === "high" && loading === "lazy")
+      notices.push(
+        '`fetchPriority="high"` with `loading="lazy"` work against each other: the browser holds a lazy picture back until it nears the screen, so the high priority only takes hold once that late fetch has begun. Leave `loading` unset and a high-priority picture loads at once.',
+      );
+    if (!fromPublic && !svg && variant === "densities" && !width && !height)
+      notices.push(
+        "pass `width` or `height` with the size this picture is shown at. Without either, a `densities` image renders 1x and 2x from the source's full dimensions, leaving two identical srcset candidates.",
+      );
+    if (
+      remote &&
+      Astro.props.variant !== undefined &&
+      !isRemoteAllowed(src, imageConfig)
+    )
+      notices.push(
+        `"${src}" comes from a host that neither image.remotePatterns nor image.domains lets through, so every srcset candidate is that same untouched file. Allow the host in the config to have it resized.`,
+      );
+    if (crop && variant === "full-width") {
+      const lost = SCREEN_WIDTHS.filter((w) => w <= src.width && w > widest!);
+      if (lost.length)
+        notices.push(
+          `a ${width}×${height} crop of a ${src.width}×${src.height} source is at most ${widest}px wide, so ${lost.join(", ")} were dropped, not enlarged. A taller source keeps them.`,
+        );
+    }
+  }
+  for (const notice of notices) console.warn(`[trix] <Img>: ${notice}`);
+}
+
+const imageClass = ["image"];
+if (variant === "densities") imageClass.push("densities");
+if (transparent) imageClass.push("transparent");
+if (utilities) imageClass.push(utilities);
+const priority = fetchPriority !== "auto" ? fetchPriority : undefined;
+
+function responsive(): object {
+  if (svg || (remote && Astro.props.variant === undefined))
+    return { layout: "none" };
+  if (variant === "densities")
+    return { densities: crop && 2 * width > widest! ? [1] : [1, 2] };
+  if (variant === "full-width")
+    return {
+      layout: "full-width",
+      ...(load === "lazy" && { sizes: "auto" }),
+      ...(widest !== undefined && { widths: upTo(SCREEN_WIDTHS) }),
+    };
+  const rem = (width ?? 1440) / 16;
+  return {
+    layout: "constrained",
+    sizes: sizes ?? `(min-width: ${rem}rem) ${rem}rem, 100vw`,
+    ...(crop && { widths: upTo([width, 2 * width]) }),
+  };
+}
+---
+
+{
+  render && src && fromPublic && (
+    <img
+      {...{
+        src,
+        alt: alt ?? "",
+        width,
+        height,
+        loading: load,
+        fetchpriority: priority,
+        ...passed,
+        class: imageClass.join(" "),
+      }}
+    />
+  )
+}
+{
+  render && src && !fromPublic && (
+    <Image
+      {...({
+        src,
+        alt: alt ?? "",
+        ...(quality !== "high" && { quality }),
+        loading: load,
+        ...(svg && { format: "svg" }),
+        ...(priority && { fetchpriority: priority }),
+        width,
+        height,
+        ...(remote && !sized && { inferSize: true }),
+        ...responsive(),
+        ...passed,
+        class: imageClass.join(" "),
+      } as ComponentProps<typeof Image>)}
+    />
+  )
+}

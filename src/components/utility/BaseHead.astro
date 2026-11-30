@@ -1,0 +1,179 @@
+---
+/**
+ * All of a page's <head> but what its layout adds: the cascade layer order,
+ * the color scheme and the color-mode script, the fonts, the title,
+ * description and canonical link, the page's other languages, the robots tag
+ * where one is due, Open Graph and Twitter cards, the icons and the page's
+ * JSON-LD. Its props are the page's own, passed on by the layout. Its markup
+ * never sets anything on <html> or <body>.
+ */
+import { fontData, Font } from "astro:assets";
+import JsonLd from "@/components/utility/JsonLd.astro";
+import type { SeoProps } from "@/types.ts";
+import type { Theme } from "@/styles/generated/tokens.ts";
+import {
+  SITE_NAME,
+  SITE_DESCRIPTION,
+  SITE_LOCALE,
+  COLOR_MODE,
+} from "@/consts.ts";
+import { pagePath, isNoindexRoute } from "@/utils/seo.ts";
+
+interface Props extends SeoProps {
+  /**
+   * The theme the layout pins on <html>, if any. It decides which color
+   * scheme the browser is told the page uses.
+   */
+  theme?: "inherit" | Theme;
+}
+
+const {
+  title,
+  description = SITE_DESCRIPTION,
+  image = "/og-image.jpg",
+  type = "website",
+  noindex,
+  schema,
+  theme = "inherit",
+  lang = SITE_LOCALE,
+  alternates,
+} = Astro.props;
+
+// Ranks the layers before any stylesheet arrives, so whichever loads first
+// cannot reorder them. global.css opens with the same statement.
+const layerOrder = "@layer base, patterns, components, utilities;";
+
+// The page's own path, the form canonicals and NOINDEX_ROUTES both use. A
+// page's own `noindex`, true or false, outranks the list.
+const path = pagePath(Astro.url);
+const hidden = noindex ?? isNoindexRoute(path);
+
+// An empty title counts as none, and one equal to the site's name is still
+// suffixed.
+const fullTitle = title ? `${title} | ${SITE_NAME}` : SITE_NAME;
+
+// Absolute on the site's origin, which astro.config.mjs takes from SITE_URL.
+// A full URL given as `image` passes through as it is.
+const onSite = (href: string) => new URL(href, Astro.site).href;
+const canonicalUrl = onSite(path);
+const shareImage = onSite(image);
+
+// This page and its versions in other languages, keyed by language tag; left
+// empty on a page with no others, which then names no languages at all.
+// `x-default`, for readers of any other language, points at the version in
+// SITE_LOCALE unless the page sets it itself.
+const languages: Record<string, string> = alternates
+  ? { ...alternates, [lang]: path }
+  : {};
+if (!languages["x-default"] && languages[SITE_LOCALE])
+  languages["x-default"] = languages[SITE_LOCALE];
+
+// Open Graph wants `en_US` where BCP 47 says `en-US`.
+const toOg = (tag: string) => tag.replace("-", "_");
+const ogLocale = toOg(lang);
+const ogAlternates = Object.keys(languages)
+  .filter((tag) => tag !== lang && tag !== "x-default")
+  .map(toOg);
+
+// What the browser should draw its own controls and scrollbars in before any
+// CSS loads. A pinned theme decides it outright; in `auto` the page may be
+// either until the script below has read the visitor's choice.
+const scheme =
+  theme !== "inherit"
+    ? theme === "dark"
+      ? "dark"
+      : "light"
+    : COLOR_MODE === "auto"
+      ? "light dark"
+      : COLOR_MODE;
+
+// Every declared family gets its @font-face rules; only the first is
+// preloaded, so a project declares its body font first. Of that family's
+// files, the upright Latin one draws most of a page's text.
+const families = Object.keys(fontData) as (keyof typeof fontData)[];
+const [firstFamily = []] = Object.values(fontData);
+const preloaded =
+  firstFamily.find(
+    ({ style, subset }) =>
+      style !== "italic" && (subset === undefined || subset === "latin"),
+  ) ?? firstFamily[0];
+const preloadHref = preloaded?.src[0]?.url;
+
+// The first thing to set the page's colors, so it runs before anything
+// paints. A mode the visitor picked goes on <html> as data-mode; with none,
+// the attribute is left off and the CSS follows the system. Unless a theme is
+// pinned, the color-scheme meta above is brought in line with it. It runs
+// again after each ClientRouter swap, which hands <html> the next page's
+// attributes without data-mode, and when another tab changes the choice. Its
+// text never changes from page to page: the router then keeps the running
+// copy, and a CSP hashes it once.
+const colorModeScript = `(() => {
+  const root = document.documentElement;
+  const syncMode = () => {
+    let mode = null;
+    try {
+      mode = localStorage.getItem("trix-mode");
+    } catch {}
+    if (mode) root.dataset.mode = mode;
+    else delete root.dataset.mode;
+    if ([...root.classList].some((name) => name.startsWith("theme-"))) return;
+    document
+      .querySelector('meta[name="color-scheme"]')
+      ?.setAttribute("content", mode || "light dark");
+  };
+  syncMode();
+  document.addEventListener("astro:after-swap", syncMode);
+  addEventListener("storage", ({ key }) => {
+    if (key === "trix-mode" || key === null) syncMode();
+  });
+})();`;
+---
+
+<meta charset="utf-8" />
+<style is:inline set:html={layerOrder}></style>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="text-scale" content="scale" />
+<meta name="color-scheme" content={scheme} />
+{COLOR_MODE === "auto" && <script is:inline set:html={colorModeScript} />}
+{families.map((cssVariable) => <Font cssVariable={cssVariable} />)}
+{
+  preloadHref && (
+    <link
+      rel="preload"
+      href={preloadHref}
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+  )
+}
+<title>{fullTitle}</title>
+<meta name="description" content={description} />
+<link rel="canonical" href={canonicalUrl} />
+{
+  Object.entries(languages).map(([tag, href]) => (
+    <link rel="alternate" hreflang={tag} href={onSite(href)} />
+  ))
+}
+{hidden && <meta name="robots" content="noindex, nofollow" />}
+<meta property="og:type" content={type} />
+<meta property="og:locale" content={ogLocale} />
+{
+  ogAlternates.map((tag) => (
+    <meta property="og:locale:alternate" content={tag} />
+  ))
+}
+<meta property="og:site_name" content={SITE_NAME} />
+<meta property="og:title" content={fullTitle} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonicalUrl} />
+<meta property="og:image" content={shareImage} />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={fullTitle} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={shareImage} />
+<link rel="icon" href="/favicon.ico" sizes="32x32" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<meta name="generator" content={Astro.generator} />
+{schema && <JsonLd data={schema} />}

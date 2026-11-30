@@ -1,0 +1,28 @@
+---
+import { slotContent } from "@/utils/slots.ts";
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"button"> & {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+};
+
+const { render = true, class: className, ...rest } = Astro.props;
+
+const inner = await slotContent(Astro.slots);
+---
+
+{
+  render && inner && (
+    <button
+      class:list={["tabs_link", className]}
+      type="button"
+      data-tab-link
+      {...rest}
+    >
+      <span class="tabs_link_text text-style-trim">
+        <Fragment set:html={inner} />
+      </span>
+    </button>
+  )
+}

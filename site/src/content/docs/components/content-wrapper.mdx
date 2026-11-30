@@ -1,0 +1,100 @@
+---
+title: ContentWrapper
+description: Groups a block's eyebrow, heading, copy and button row, on its own or next to media, in any of eight layouts.
+order: 13
+component: wrapper/ContentWrapper
+---
+
+import background from "@/assets/shared/graphics/background.svg";
+
+One `ContentWrapper` holds one block of content: an eyebrow, a heading, a few
+lines of copy, a row of buttons. The usual structure drops it straight into a
+`Section`. It puts no spacing between those blocks; their margins supply it.
+
+## Alignment
+
+```astro live stage="stack"
+<ContentWrapper centered>
+  <Eyebrow>Eyebrow</Eyebrow>
+  <Heading tag="h3" variant="h4">A centered block</Heading>
+  <Paragraph maxWidth={36}
+    >Text, buttons and the block itself all follow the same alignment.</Paragraph
+  >
+  <ButtonWrapper>
+    <Button>Primary</Button>
+    <Button emphasis="secondary">Secondary</Button>
+  </ButtonWrapper>
+</ContentWrapper>
+```
+
+One shared setting governs the alignment of every child, so the single
+`centered` prop brings the text, the wrapper itself and any button row to the
+middle in one step. It is offered on the `stack` variant alone.
+
+## Filling a tall column
+
+A `Col` placed next to an image in a `Row` usually ends up taller than the
+blocks in it, and they gather at its top. `distribute` makes the wrapper take
+the column's whole height and spreads the blocks across it, holding the first
+at the top edge and the last at the bottom.
+
+```astro
+<Row>
+  <Col span={6}>
+    <ContentWrapper distribute>
+      <ContentWrapper>
+        <Heading tag="h2">Made to measure</Heading>
+        <ButtonWrapper>
+          <Button>Book a call</Button>
+        </ButtonWrapper>
+      </ContentWrapper>
+      <Paragraph>Every project starts with a short conversation.</Paragraph>
+    </ContentWrapper>
+  </Col>
+  <Col span={6}>
+    <Img src={workshop} />
+  </Col>
+</Row>
+```
+
+Use `distribute` for this, not a `justify-content` utility: set on the
+wrapper, that has no effect on how the blocks are spaced. Like `centered`, it
+is a `stack` option only.
+
+## Beside media
+
+`variant` sets how the content and the media are arranged. The media goes in
+the `column2` slot, and the rest of the children make up the content.
+
+```astro live stage="stack"
+<ContentWrapper variant="columns">
+  <Heading tag="h3" variant="h4">Columns</Heading>
+  <Paragraph>Text on one side, media on the other.</Paragraph>
+  <Img slot="column2" src={background} width={1920} height={1080} />
+</ContentWrapper>
+```
+
+| Variant          | Arrangement                                                        |
+| ---------------- | ------------------------------------------------------------------ |
+| `stack`          | the default: everything in a single column                         |
+| `auto-width`     | the heading beside the text, both sized to fit what they hold      |
+| `columns`        | an even split, half content and half media                         |
+| `breakout`       | the media runs past the content column, out to the viewport's edge |
+| `contain`        | the media held inside a bounded frame, together with the content   |
+| `sticky-content` | next to tall media, the text column stays put while the page moves |
+| `sticky-visual`  | next to long text, the media column stays put while the page moves |
+| `card`           | the text on a panel laid over the media                            |
+
+On `columns`, `breakout` and `contain`, `reverse` swaps the two columns so the
+media leads. A new project renders every variant, live, at `/components`.
+
+A `card` starts out dark, which keeps light text readable over a photograph.
+Set `theme` to choose another theme for it, or `theme="inherit"` to let the
+card switch along with the page between light and dark. The home page of a new
+project works this way, and its picture sits in the markup as SVG so its
+colours can switch too. Placed through `<img>`, that same file always draws
+dark.
+
+## Props
+
+<Props of="wrapper/ContentWrapper" />

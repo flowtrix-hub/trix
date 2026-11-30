@@ -1,0 +1,52 @@
+---
+title: Upgrading
+description: An upgrade brings a site up to Trix's newest release, and every customisation the owner made comes through it.
+order: 10
+---
+
+A Trix site holds a copy of the framework's source code instead of depending
+on a package, so upgrading it means merging new framework code with the
+owner's. `/trix-upgrade` runs the whole upgrade, following the procedure in
+`.agents/skills/trix-upgrade/SKILL.md`. It merges three versions: `base`,
+which is Trix at the commit the site started from; the site as it is now; and
+`latest`, the newest tagged Trix release. `npm create trix-astro` writes a
+stamp into `package.json`, a `trix` object holding the release and the commit.
+Using the stamped commit as the merge base means the framework's lines and the
+owner's lines can be told apart precisely. A site without a stamp falls back
+to the oldest release as `base`, and the report says so. Trix moved to
+flowtrix-hub/trix at 1.0.0 with a new history, so a site made before then
+takes its `base` from Trix's old home, aditya-flowtrix/trix. That repository
+is private, so the upgrade needs the GitHub CLI signed in to an account that
+can read it.
+
+Afterwards the site uses only the names and placements of current Trix, and
+every edit the owner made is still there. When those two aims conflict, or the
+three versions can't be reconciled, the skill asks and the owner decides. The
+steps:
+
+1. It won't begin while the working tree holds uncommitted changes. Before it
+   changes anything, it makes an empty commit, `Before Trix upgrade`, so a
+   single diff from that commit shows everything the upgrade did.
+2. Ahead of any edit, it records every page at a desktop width and a mobile
+   width. That record is the baseline for the comparison at the end.
+3. It reads the
+   [changelog](https://github.com/flowtrix-hub/trix/blob/main/CHANGELOG.md),
+   the record of what changed in each release, before opening any diff, then
+   merges. Every use of a prop or class Trix renamed gets the new name in the
+   owner's code, and imports and tags follow the components Trix moved. Tokens
+   are merged one at a time, keeping the owner's values.
+4. It runs `npm run check` and `npm run build`, which must both succeed, then
+   records the pages again and compares them with the first record. Each
+   visual difference needs a cause traced to it, though the count doesn't have
+   to be zero.
+5. It updates the stamp to the new release and makes one commit.
+
+Nothing in `src/pages`, `src/content` or `src/assets` gets replaced, though
+the code in those folders still moves to the new names. `/trix-upgrade` never
+overwrites `PROJECT.md` either. Older sites kept their **This project** section
+in a skill file, which the upgrade replaces, so that section is first copied,
+unchanged, onto the end of `PROJECT.md`, and the report lists the move. That
+append is the only change the upgrade makes to the file.
+
+[Agent skills](/docs/guides/agent-skills) covers how skills are called, and
+[Installation](/docs/installation) how a new site gets its stamp.

@@ -1,0 +1,117 @@
+---
+import { slotContent } from "@/utils/slots.ts";
+import arrow from "@/assets/icons/arrow.svg";
+import Icon from "@/components/media/Icon.astro";
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"details"> & {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** Text of the toggle, shown whether the item is open or shut. */
+  heading?: string;
+  /** The item starts open. */
+  open?: boolean;
+};
+
+const {
+  render = true,
+  heading,
+  open = false,
+  class: className,
+  ...rest
+} = Astro.props;
+
+const inner = await slotContent(Astro.slots);
+---
+
+{
+  render && heading && inner && (
+    <details
+      data-accordion-group
+      open={open}
+      class:list={["accordion_item", className]}
+      {...rest}
+    >
+      {/* A span, not a heading: screen readers drop headings in a summary. */}
+      <summary class="accordion_toggle">
+        <Icon class="accordion_icon" src={arrow} variant="small" />
+        <span class="accordion_title text-style-h5">{heading}</span>
+      </summary>
+      <div class="accordion_body margin-trim">
+        <Fragment set:html={inner} />
+      </div>
+    </details>
+  )
+}
+
+<style is:global>
+  @layer components {
+    .accordion_item {
+      interpolate-size: allow-keywords;
+      border-bottom: var(--border-width) solid var(--border);
+      transition: border-color var(--hover-duration) var(--hover-ease);
+    }
+
+    @media (hover: hover) {
+      .accordion_item:hover {
+        border-bottom-color: currentcolor;
+      }
+    }
+
+    .accordion_toggle {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      padding-block: var(--space-5);
+      list-style: none;
+      cursor: pointer;
+    }
+
+    .accordion_toggle::-webkit-details-marker {
+      display: none;
+    }
+
+    /* Shut, the arrow points along the line of text; open, it points down. */
+    .accordion_icon {
+      flex: none;
+    }
+
+    .accordion_toggle:dir(rtl) .accordion_icon {
+      rotate: 180deg;
+    }
+
+    .accordion_item:is([open], .stacki-opened) .accordion_icon,
+    .stacki-designer .accordion_wrap.preview .accordion_icon {
+      rotate: 90deg;
+    }
+
+    .accordion_item::details-content {
+      block-size: 0;
+      overflow: hidden;
+      content-visibility: hidden;
+    }
+
+    .accordion_item:is([open], .stacki-opened)::details-content,
+    .stacki-designer .accordion_wrap.preview .accordion_item::details-content {
+      block-size: auto;
+      content-visibility: visible;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .accordion_icon {
+        transition: rotate var(--open-duration) var(--open-ease);
+      }
+
+      .accordion_item::details-content {
+        transition:
+          block-size var(--open-duration) var(--open-ease),
+          content-visibility var(--open-duration) var(--open-ease)
+            allow-discrete;
+      }
+    }
+
+    .accordion_body {
+      padding-bottom: var(--space-5);
+    }
+  }
+</style>

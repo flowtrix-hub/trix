@@ -1,0 +1,60 @@
+{
+  "name": "trix",
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Trix — a design-ready Astro framework. One token system for designers (Figma) and developers (Astro), plus skills that migrate Webflow, Framer, WordPress and other sites.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/flowtrix-hub/trix.git"
+  },
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "tokens": "node scripts/tokens.ts",
+    "check": "node scripts/tokens.ts --check && node scripts/conventions.ts && astro check",
+    "seo": "node scripts/seo/audit.ts --dir dist",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test:browsers": "node tests/browsers.ts",
+    "test:cms": "node tests/cms.ts",
+    "test:components": "node tests/components.ts",
+    "test:consent": "node tests/consent.ts",
+    "test:conventions": "node tests/conventions.ts",
+    "test:create": "node tests/create.ts",
+    "test:import-figma": "node tests/import-figma.ts",
+    "test:tokens": "node tests/tokens.ts",
+    "docs:dev": "cd site && astro dev",
+    "docs:build": "cd site && astro build",
+    "docs:preview": "cd site && astro preview",
+    "docs:deploy": "npm run docs:build && wrangler deploy"
+  },
+  "dependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/sitemap": "^3.7.5",
+    "@phosphor-icons/core": "^2.1.1",
+    "@portabletext/to-html": "^6.0.0",
+    "astro": "^7.4.12",
+    "typescript": "^6.0.3"
+  },
+  "devDependencies": {
+    "@astrojs/mdx": "^8.1.6",
+    "@portabletext/html": "^2.0.3",
+    "@portabletext/schema": "^3.1.1",
+    "@types/jsdom": "^30.0.0",
+    "axe-core": "^4.14.1",
+    "jsdom": "^31.0.1",
+    "playwright-core": "^1.65.1",
+    "prettier": "^3.10.1",
+    "prettier-plugin-astro": "^0.14.1",
+    "wrangler": "^4.164.0"
+  },
+  "trix": {
+    "version": "1.0.0"
+  }
+}

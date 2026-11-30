@@ -1,0 +1,21 @@
+---
+import Layout from "@/layouts/BaseLayout.astro";
+import Paragraph from "@/components/typography/Paragraph.astro";
+import StyleGuide from "@/components/content/StyleGuide.astro";
+---
+
+<Layout
+  title="Style Guide"
+  description="Every token in the design system, rendered live from src/styles/tokens.css."
+  gridOverlay
+>
+  <StyleGuide>
+    <Paragraph variant="large" maxWidth={60}>
+      Brand and type, colours and spacing, layout and motion, icons and
+      components: the whole design system, gathered in one place. Not one value
+      here is typed in by hand: <code>src/styles/tokens.css</code> or
+      <code>src/styles/themes.css</code> supplies each, so edit a token in either
+      file and the change reaches this page and every other one.
+    </Paragraph>
+  </StyleGuide>
+</Layout>

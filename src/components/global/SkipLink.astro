@@ -1,0 +1,60 @@
+---
+import Button from "@/components/Button.astro";
+
+interface Props {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** Focus moves to the element with this `id` (no `#`). Defaults to `main`. */
+  target?: string;
+  /** Visible text of the skip link. Defaults to `Skip to main content`. */
+  label?: string;
+}
+
+const {
+  render = true,
+  target = "main",
+  label = "Skip to main content",
+} = Astro.props;
+---
+
+{
+  render && (
+    <Button element="link" href={"#" + target} class="skip-link">
+      {label}
+    </Button>
+  )
+}
+
+<script>
+  import { mount } from "@/utils/mount.ts";
+
+  // Safari scrolls to the fragment yet leaves keyboard focus on the link, so
+  // focus is moved by hand. The default action still runs and sets the hash.
+  mount<HTMLAnchorElement>(".skip-link", (skip) => {
+    skip.addEventListener("click", () => {
+      const goal = document.getElementById(skip.hash.substring(1));
+      if (!goal) return;
+      if (!goal.hasAttribute("tabindex")) goal.tabIndex = -1;
+      goal.focus();
+    });
+  });
+</script>
+
+<style is:global>
+  @layer components {
+    .skip-link {
+      position: fixed;
+      top: var(--space-2);
+      inset-inline-start: var(--space-2);
+      z-index: 100;
+      translate: 0 calc(-100% - var(--space-2) * 2);
+
+      /* Any focus, not only keyboard focus. The nav shares z-index 100 and
+         comes later in the page, so the focused link sits one level higher. */
+      &:focus {
+        translate: 0 0;
+        z-index: 101;
+      }
+    }
+  }
+</style>

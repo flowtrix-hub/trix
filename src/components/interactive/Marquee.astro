@@ -1,0 +1,198 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import Button from "@/components/Button.astro";
+import { slotContent } from "@/utils/slots.ts";
+
+type Props = HTMLAttributes<"div"> & {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** What screen readers call the moving strip. Defaults to `Marquee`. */
+  label?: string;
+  /** `forwards` scrolls toward the start edge; `backwards` reverses it. Defaults to `forwards`. */
+  direction?: "forwards" | "backwards";
+  /** Stops the strip while the pointer rests on it. Focus inside it and the pause button stop it either way. */
+  pauseOnHover?: boolean;
+};
+
+const {
+  render = true,
+  label = "Marquee",
+  direction = "forwards",
+  pauseOnHover = false,
+  class: utilities,
+  ...passed
+} = Astro.props;
+
+const markup = await slotContent(Astro.slots);
+
+// Void and self-closing tags open no level, so they never hide the elements
+// after them from the count.
+const empty =
+  /^(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/i;
+let level = 0;
+let items = 0;
+for (const [tag, tagName] of markup.matchAll(/<\/?([a-z][^\s/>]*)[^>]*>/gi)) {
+  if (tag[1] === "/") {
+    if (level > 0) level--;
+  } else {
+    if (level === 0) items++;
+    if (!empty.test(tagName) && !tag.endsWith("/>")) level++;
+  }
+}
+// Text alone still counts as one, or the cycle would last no time at all.
+const count = Math.max(items, 1);
+---
+
+{
+  render && markup && (
+    <div
+      class:list={[
+        "marquee_wrap",
+        { backwards: direction === "backwards", "hover-pause": pauseOnHover },
+        utilities,
+      ]}
+      style={`--_count: ${count}`}
+      role="group"
+      aria-label={label}
+      {...passed}
+    >
+      <div class="marquee_viewport">
+        <div class="marquee_track">
+          <div class="marquee_panel" set:html={markup} />
+          {/* The copy is in the HTML, not cloned later, so it is there
+              without scripts and each component in it starts up once. */}
+          <div
+            class="marquee_panel"
+            aria-hidden="true"
+            inert
+            set:html={markup}
+          />
+        </div>
+      </div>
+      <Button
+        variant="play"
+        emphasis="secondary"
+        pressed
+        class="marquee_toggle"
+        data-marquee-toggle
+      />
+    </div>
+  )
+}
+
+<script>
+  import { mount } from "@/utils/mount.ts";
+
+  const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+  mount(".marquee_wrap", (marquee, signal) => {
+    const button = marquee.querySelector("[data-marquee-toggle]");
+    if (!button) return;
+
+    // The button names what a press does: the opposite of the state.
+    const enter = (state: "playing" | "paused") => {
+      marquee.dataset.state = state;
+      button.toggleAttribute("data-playing", state === "playing");
+      button.setAttribute("aria-label", state === "playing" ? "Pause" : "Play");
+    };
+    // The system setting decides at the start, and again each time it
+    // changes, over whatever the visitor chose in between.
+    const fromSystem = () => enter(lessMotion.matches ? "paused" : "playing");
+    const flip = () =>
+      enter(marquee.dataset.state === "playing" ? "paused" : "playing");
+    fromSystem();
+    lessMotion.addEventListener("change", fromSystem, { signal });
+    button.addEventListener("click", flip);
+  });
+</script>
+
+<style is:global>
+  @layer components {
+    .marquee_wrap {
+      --_gap-size: var(--space-6);
+      --_item-height: 3rem;
+      /* Time per item; the markup gives the count. */
+      --_speed: 4s;
+      --_count: 1;
+      --_duration: calc(var(--_count) * var(--_speed));
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+      width: 100%;
+    }
+
+    .marquee_viewport {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: clip;
+      container-type: inline-size;
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        black 3%,
+        black 97%,
+        transparent
+      );
+    }
+
+    .marquee_track {
+      display: flex;
+      width: max-content;
+      align-items: center;
+      gap: var(--_gap-size);
+      animation: marquee var(--_duration) linear infinite;
+    }
+
+    .marquee_wrap.backwards .marquee_track {
+      animation-direction: reverse;
+    }
+
+    .marquee_track:focus-within,
+    .marquee_wrap.hover-pause:hover .marquee_track,
+    .marquee_wrap[data-state="paused"] .marquee_track {
+      animation-play-state: paused;
+    }
+
+    /* Under reduced motion the strip holds still until Play is pressed. */
+    @media (prefers-reduced-motion: reduce) {
+      .marquee_wrap:not([data-state="playing"]) .marquee_track {
+        animation-play-state: paused;
+      }
+    }
+
+    /* 100cqw is the viewport's width: even a handful of items fills it,
+       evenly spaced. */
+    .marquee_panel {
+      display: flex;
+      flex: none;
+      min-width: 100cqw;
+      justify-content: space-around;
+      align-items: center;
+      gap: var(--_gap-size);
+    }
+
+    .marquee_panel > * {
+      flex: none;
+      margin-block: 0;
+    }
+
+    /* A set height makes the width follow the media's own ratio, known
+       before it loads, so the panel keeps its width. */
+    .marquee_panel > :is(.image, .video) {
+      width: auto;
+      height: var(--_item-height);
+    }
+
+    .marquee_toggle {
+      flex: none;
+    }
+
+    /* Track = 2 panels + 1 gap, so -50% - gap / 2 = -(1 panel + 1 gap): one
+       full period of the repeating strip. */
+    @keyframes marquee {
+      to {
+        translate: calc(-50% - var(--_gap-size) / 2) 0;
+      }
+    }
+  }
+</style>

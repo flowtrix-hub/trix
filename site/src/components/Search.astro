@@ -1,0 +1,386 @@
+---
+/**
+ * The docs' search, a modal over the page. Anything carrying
+ * `data-search-open` opens it when clicked, as do Cmd/Ctrl+K and `/`. The
+ * index, /search.json, is fetched the first time it opens. Escape, the close
+ * button or a press anywhere outside it shuts it again.
+ */
+import Icon from "@/components/media/Icon.astro";
+---
+
+<dialog class="search_wrap" aria-label="Search the docs" closedby="any">
+  <div class="search_bar">
+    <Icon name="magnifying-glass" variant="small" />
+    <input
+      class="search_input"
+      type="search"
+      role="combobox"
+      aria-expanded="true"
+      aria-controls="search-results"
+      aria-autocomplete="list"
+      autocomplete="off"
+      spellcheck="false"
+      placeholder="Search the docs…"
+    />
+    <form method="dialog">
+      <button class="search_close" aria-label="Close search">
+        <Icon name="x" variant="small" />
+      </button>
+    </form>
+  </div>
+  <ul
+    class="search_results"
+    id="search-results"
+    role="listbox"
+    aria-label="Results"
+  >
+  </ul>
+  <p class="search_empty" hidden>No results. Try a component name or a prop.</p>
+  <p class="search_hints" aria-hidden="true">
+    <span><kbd>↑</kbd> <kbd>↓</kbd> to move</span><span
+      ><kbd>↵</kbd> to open</span
+    ><span><kbd>esc</kbd> to close</span>
+  </p>
+</dialog>
+
+<style is:global>
+  @layer components {
+    .search_wrap {
+      width: min(40rem, 100% - 2 * var(--site-margin));
+      max-height: min(36rem, 100dvh - 6rem);
+      margin: 4rem auto auto;
+      padding: 0;
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-main);
+      background-color: var(--background);
+      color: var(--text);
+      box-shadow: 0 1.5rem 4rem -1rem rgb(0 0 0 / 0.4);
+    }
+
+    /* Only while open: a closed dialog has to stay hidden. */
+    .search_wrap[open] {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* A wheel or swipe over the open dialog or its backdrop ends there, so
+       the page underneath holds still. */
+    .search_wrap:modal {
+      overscroll-behavior: contain;
+    }
+
+    .search_wrap::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
+      background-color: rgb(0 0 0 / 0.5);
+      backdrop-filter: blur(0.25rem);
+    }
+
+    .search_bar {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      padding: var(--space-3) var(--space-4);
+      border-bottom: var(--border-width) solid var(--border);
+    }
+
+    .search_input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      font-size: var(--text-large);
+      outline: none;
+    }
+
+    .search_input::-webkit-search-cancel-button {
+      display: none;
+    }
+
+    .search_close {
+      display: flex;
+      padding: 0.25rem;
+      border: 0;
+      border-radius: var(--radius-xsmall);
+      background: none;
+      color: var(--text-2);
+      cursor: pointer;
+    }
+
+    .search_results {
+      overflow-y: auto;
+      margin: 0;
+      padding: var(--space-1);
+      list-style: none;
+    }
+
+    .search_results:empty {
+      display: none;
+    }
+
+    .search_group {
+      padding: var(--space-3) var(--space-2) var(--space-1);
+      color: var(--text-2);
+      font-size: var(--text-xsmall);
+      font-weight: var(--primary-semibold);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    /* Title and group on the first row, the excerpt cut to one line below. */
+    .search_result a {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0 var(--space-3);
+      padding: var(--space-2);
+      border-radius: var(--radius-small);
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .search_result[aria-selected="true"] a {
+      background-color: var(--background-2);
+    }
+
+    .search_result_title {
+      font-weight: var(--primary-semibold);
+    }
+
+    .search_result_group {
+      color: var(--text-2);
+      font-size: var(--text-xsmall);
+    }
+
+    .search_result_text {
+      grid-column: 1 / -1;
+      overflow: hidden;
+      color: var(--text-2);
+      font-size: var(--text-small);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .search_empty {
+      padding: var(--space-5) var(--space-4);
+      color: var(--text-2);
+    }
+
+    .search_hints {
+      display: flex;
+      gap: var(--space-4);
+      margin-top: auto;
+      padding: var(--space-2) var(--space-4);
+      border-top: var(--border-width) solid var(--border);
+      color: var(--text-2);
+      font-size: var(--text-xsmall);
+    }
+
+    .search_hints kbd {
+      padding: 0 0.375rem;
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-xsmall);
+      font-family: inherit;
+    }
+  }
+</style>
+
+<script>
+  type Entry = {
+    k: "page" | "heading";
+    t: string;
+    c: string;
+    p: string;
+    d: string;
+  };
+
+  const dialog = document.querySelector<HTMLDialogElement>(".search_wrap")!;
+  const input = dialog.querySelector<HTMLInputElement>(".search_input")!;
+  const list = dialog.querySelector<HTMLUListElement>(".search_results")!;
+  const empty = dialog.querySelector<HTMLElement>(".search_empty")!;
+
+  let pending: Promise<Entry[]> | undefined;
+  let active = 0;
+
+  // Asked for once per page and shared by every search after. A failure is
+  // forgotten, so opening again tries afresh.
+  const index = () =>
+    (pending ??= fetch("/search.json")
+      .then((response) => {
+        if (!response.ok) throw new Error(`/search.json: ${response.status}`);
+        return response.json() as Promise<Entry[]>;
+      })
+      .catch((error) => {
+        pending = undefined;
+        throw error;
+      }));
+
+  // Each word has to turn up somewhere. A hit in the title counts most, one
+  // at its start more still; pages edge out headings on a tie.
+  function score(entry: Entry, words: string[]) {
+    const title = entry.t.toLowerCase();
+    const around = `${entry.c} ${entry.d}`.toLowerCase();
+    let total = entry.k === "page" ? 2 : 0;
+    for (const word of words) {
+      if (title.startsWith(word)) total += 20;
+      else if (title.includes(word)) total += 10;
+      else if (around.includes(word)) total += 1;
+      else return 0;
+    }
+    return total;
+  }
+
+  function span(className: string, text: string) {
+    const element = document.createElement("span");
+    element.className = className;
+    element.textContent = text;
+    return element;
+  }
+
+  const optionsNow = () =>
+    list.querySelectorAll<HTMLElement>('[role="option"]');
+
+  function choose(i: number) {
+    const options = optionsNow();
+    if (!options.length) {
+      input.removeAttribute("aria-activedescendant");
+      return;
+    }
+    active = (i + options.length) % options.length;
+    options.forEach((option, n) =>
+      option.setAttribute("aria-selected", String(n === active)),
+    );
+    input.setAttribute("aria-activedescendant", options[active].id);
+    options[active].scrollIntoView({ block: "nearest" });
+  }
+
+  async function render() {
+    let entries: Entry[];
+    try {
+      entries = await index();
+    } catch {
+      return;
+    }
+    const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const found = words.length
+      ? entries
+          .map((entry) => ({ entry, points: score(entry, words) }))
+          .filter(({ points }) => points > 0)
+          .sort((a, b) => b.points - a.points)
+          .slice(0, 12)
+          .map(({ entry }) => entry)
+      : entries.filter((entry) => entry.k === "page").slice(0, 6);
+
+    list.replaceChildren();
+    let n = 0;
+    for (const [kind, heading] of [
+      ["page", "Pages"],
+      ["heading", "Sections"],
+    ] as const) {
+      const ofKind = found.filter((entry) => entry.k === kind);
+      if (!ofKind.length) continue;
+      const label = document.createElement("li");
+      label.className = "search_group";
+      label.setAttribute("role", "presentation");
+      label.textContent = heading;
+      list.append(label);
+      for (const entry of ofKind) {
+        const option = document.createElement("li");
+        option.className = "search_result";
+        option.id = `search-result-${n++}`;
+        option.setAttribute("role", "option");
+        option.setAttribute("aria-selected", "false");
+        const link = document.createElement("a");
+        link.href = entry.p;
+        link.tabIndex = -1;
+        link.append(
+          span("search_result_title", entry.t),
+          span("search_result_group", entry.c),
+          span("search_result_text", entry.d),
+        );
+        option.append(link);
+        list.append(option);
+      }
+    }
+    empty.hidden = found.length > 0;
+    choose(0);
+  }
+
+  function open() {
+    if (!dialog.open) dialog.showModal();
+    input.select();
+    void render();
+  }
+
+  input.addEventListener("input", () => void render());
+
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      choose(active + (event.key === "ArrowDown" ? 1 : -1));
+    } else if (event.key === "Enter") {
+      const link = list.querySelector<HTMLAnchorElement>(
+        '[aria-selected="true"] a',
+      );
+      if (!link) return;
+      // Closed first: a heading on this same page only scrolls, and the
+      // modal would otherwise stay over it.
+      dialog.close();
+      location.href = link.href;
+    }
+  });
+
+  list.addEventListener("mousemove", (event) => {
+    const option = (event.target as Element).closest('[role="option"]');
+    if (option) choose([...optionsNow()].indexOf(option as HTMLElement));
+  });
+
+  list.addEventListener("click", (event) => {
+    // A modified click opens elsewhere; search stays put.
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+    if ((event.target as Element).closest("a")) dialog.close();
+  });
+
+  // closedby="any" lets the browser close it on an outside press. Where that
+  // attribute isn't known yet, a press that both starts and ends on the
+  // backdrop does the same. The backdrop reports the dialog as its target,
+  // and so does the dialog's own border, so the point must also lie beyond
+  // the dialog's box.
+  if (!("closedBy" in HTMLDialogElement.prototype)) {
+    const onBackdrop = (event: PointerEvent) => {
+      if (event.target !== dialog) return false;
+      const box = dialog.getBoundingClientRect();
+      return (
+        event.clientX < box.left ||
+        event.clientX > box.right ||
+        event.clientY < box.top ||
+        event.clientY > box.bottom
+      );
+    };
+    let downOnBackdrop = false;
+    dialog.addEventListener("pointerdown", (event) => {
+      downOnBackdrop = onBackdrop(event);
+    });
+    dialog.addEventListener("pointerup", (event) => {
+      if (downOnBackdrop && onBackdrop(event)) dialog.close();
+    });
+  }
+
+  for (const opener of document.querySelectorAll("[data-search-open]")) {
+    opener.addEventListener("click", open);
+  }
+
+  document.addEventListener("keydown", (event) => {
+    const typing =
+      event.target instanceof Element &&
+      event.target.closest("input, textarea, select, [contenteditable]");
+    const shortcut =
+      (event.key === "k" && (event.metaKey || event.ctrlKey)) ||
+      (event.key === "/" && !typing);
+    if (!shortcut) return;
+    event.preventDefault();
+    open();
+  });
+</script>

@@ -1,0 +1,28 @@
+# What builds and installs produce, at any depth (site/ included)
+dist/
+.astro/
+.wrangler/
+node_modules/
+
+# Package manager logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment files and local secrets: dev and build read .env.local and
+# .env.*.local; the Worker reads .dev.vars and .dev.vars.<env> in local development
+.env
+.env.production
+.env.local
+.env.*.local
+.dev.vars*
+
+# Editor, system and agent-tool files
+.DS_Store
+.idea/
+.claude/settings.local.json
+
+# Reports and baselines from Trix's tools, and /trix-upgrade's working folder
+.trix/
+.trix-upgrade/

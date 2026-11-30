@@ -1,0 +1,72 @@
+---
+/**
+ * Every docs page, grouped as the content folders are. Below 62rem it is a
+ * popover drawer, opened by the page's Menu button; from 62rem a column.
+ */
+import { GROUPS, allDocs, docPath, groupOf } from "~/docs.ts";
+
+interface Props {
+  /** The path of the page this sidebar sits on. Its link is marked as the page you are on. */
+  current: string;
+}
+
+const { current } = Astro.props;
+const docs = await allDocs();
+const groups = GROUPS.map(([folder, label]) => ({
+  label,
+  pages: docs
+    .filter((doc) => groupOf(doc) === folder)
+    .map((doc) => ({
+      href: docPath(doc),
+      title: doc.data.title,
+      badge: doc.data.badge,
+    })),
+}));
+---
+
+<nav class="docs-nav_wrap" id="docs-nav" popover aria-label="Documentation">
+  {
+    groups.map(({ label, pages }) => (
+      <div class="docs-nav_group">
+        <p class="docs-nav_label">{label}</p>
+        <ul class="docs-nav_list">
+          {pages.map(({ href, title, badge }) => (
+            <li>
+              <a
+                href={href}
+                aria-current={href === current ? "page" : undefined}
+              >
+                {title}
+                {badge && <span class="docs-nav_badge">{badge}</span>}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))
+  }
+</nav>
+
+<script>
+  const nav = document.querySelector<HTMLElement>("#docs-nav");
+
+  if (nav) {
+    const here = nav.querySelector<HTMLElement>('a[aria-current="page"]');
+    // The nav is the link's offset parent in both layouts, so this scrolls
+    // the nav alone and leaves the page where it is.
+    const centre = () => {
+      if (here) nav.scrollTop = here.offsetTop - nav.clientHeight / 2;
+    };
+    centre();
+    nav.addEventListener("toggle", centre);
+
+    // The drawer closes once a link is chosen; the link still navigates.
+    nav.addEventListener("click", (event) => {
+      if (
+        (event.target as Element).closest("a") &&
+        nav.matches(":popover-open")
+      )
+        nav.hidePopover();
+    });
+  }
+</script>

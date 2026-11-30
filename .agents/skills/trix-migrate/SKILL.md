@@ -1,0 +1,434 @@
+---
+name: trix-migrate
+description: >-
+  Carry a whole website over to Trix on Astro from wherever it runs today,
+  be it Webflow, Framer, WordPress, Wix, Squarespace or any other platform, so
+  that it looks the same as the live site, brings its CMS content, forms,
+  redirects, SEO metadata and animations along, and keeps nothing of the old
+  platform. Use it when a live URL or code export arrives for the move; when a
+  site is to be moved, ported or migrated; when it needs rebuilding or
+  converting, or its owner wants to escape the platform; or for the question
+  of how pages, forms or CMS items reach Astro.
+---
+
+# Moving a site onto Trix
+
+A migration is done when two things are true. Put the old site and the new one
+side by side, and nobody can say which is which. Look inside the new one, and
+nothing of the old platform is there: no class, variable name, data attribute,
+script or file from its CDN. Content, URLs and search metadata arrive exactly as
+they were.
+
+The work is a short intake, then six phases in a fixed order. This file covers
+the phases, the project record and the measuring tools. Each platform has a
+reference with its own detail on top; read this file first, then that one.
+
+| The source                                                                                        | Its reference             |
+| ------------------------------------------------------------------------------------------------- | ------------------------- |
+| Webflow, on any class system: Client-First, `u-` utilities, `cc-` combo classes with a grid, none | `references/webflow.md`   |
+| WordPress: a block theme, a classic theme, Elementor, Divi, Bricks                                | `references/wordpress.md` |
+| Framer                                                                                            | `references/framer.md`    |
+| Anything else: Wix, Squarespace, static HTML                                                      | `references/other.md`     |
+
+Only `u-` is a utility system. `cc-` is a combo-class system built around a
+`row` and `col-*` grid, and the Webflow reference treats it as one.
+
+A request for one part alone goes to that part's skill: the design system to
+`/trix-style-guide`, the CMS to `/trix-cms`. This skill calls both.
+
+## The project record
+
+The migration remembers through `PROJECT.md`, so your first act is to open and
+read it. Each answer goes in as soon as it arrives: which sources exist and
+their paths on disk, every decision, how far each page has got. Its `Migration`
+section belongs to this skill.
+
+This matters more here than anywhere. Once the old site is switched off, an
+answer nobody wrote down can no longer be checked against anything.
+
+## The order of work
+
+| Stage                  | What it does                                                                    | Ends when                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| **Intake**             | gathers the sources, runs the inventory, settles what Trix has no answer for    | the inventory has run; every such feature has an agreed approach on record |
+| **1. Style guide**     | the design system, measured: tokens, themes, fonts, brand assets                | `verify.ts` reports every check identical                                  |
+| **2. Preparation**     | once for the whole site: images, icons, class map, variable map, component list | the maps exist; every in-scope asset is local                              |
+| **3. Pilot**           | the home page with the navigation and footer, finished                          | every item of the pilot sign-off holds, the owner's review included        |
+| **4. Remaining pages** | every other page, one at a time, through the pilot's steps                      | per page: content parity, and the page marked signed off                   |
+| **5. Wiring**          | CMS, forms, lists, redirects, SEO                                               | counts equal; each form and redirect tested; SEO parity clean              |
+| **6. Launch**          | the switch to the new site                                                      | the live checks pass                                                       |
+
+Two rules keep the order honest. Nothing is rebuilt before intake is over. And
+before the pilot's sign-off, no phase is applied to every page at once. Only
+the substitution all pages depend on (the tokens, the two rename maps, the
+assets) is done site-wide, a single time, ahead of the pilot.
+
+### Reporting
+
+Close every phase with a report: the work done, the checks run with their
+figures, the decisions taken, and what is still open. Open items may remain, as
+long as each one is listed.
+
+## Intake
+
+### Five sources
+
+Ask for all five before anything else, and write each one under `PROJECT.md` →
+**Sources** as it arrives, local paths included.
+
+1. **The live URL.** It is the site as visitors get it, and the only place its
+   motion can be watched.
+2. **Platform access:** an editor invite on Framer, the Webflow MCP on Webflow,
+   admin access or the REST API on WordPress. Settings made per instance and
+   CMS bindings live there and nowhere else.
+3. **The content:** a CSV file for each collection, a WXR file from WordPress,
+   or access to the API.
+4. **A code export,** where the platform gives a usable one. Webflow does;
+   Framer and WordPress don't; a static HTML site is its own export.
+5. **The redirects:** the 301 list the platform already holds. Of the five,
+   this one can least afford to wait. Most platforms offer no API for it, it
+   disappears along with the old site, and without it every link left over
+   from earlier redesigns breaks.
+
+Without platform access, per-instance settings and bindings can only be
+guessed. On Webflow that is a stop: the Webflow MCP is required, as
+`references/webflow.md` says, so tell the owner and wait. On other platforms,
+carry on from measuring the rendered site, as `references/other.md` does, and
+tell the owner what that costs: every setting and binding becomes an inference.
+
+### Inventory
+
+```bash
+node scripts/measure/inventory.ts --url <site url>
+node scripts/measure/inventory.ts --dir <export folder>   # as well, when there is an export
+```
+
+It writes `.trix/inventory.json` and prints a summary: the platform, the CSS
+framework and libraries (its `Built with` line), the number of pages, the
+forms, the hosts serving images and scripts, and the fonts.
+
+### What Trix has no answer for
+
+E-commerce, memberships, gated pages, logic and automation, multi-language, and
+the platform's own site search have no counterpart in Trix. Each one changes
+what the project is. When the inventory or the owner turns one up, stop, agree
+an approach with the owner before anything is rebuilt, and write it under
+`PROJECT.md` → **Out of scope**.
+
+## Phase 1: Style guide
+
+Run `/trix-style-guide`. It measures the live site and turns it into the design
+system: tokens, themes, fonts and the brand assets (favicon, Webflow's webclip
+or touch icon, the OG image). It writes two style files to `src/styles/`,
+`tokens.css` plus `themes.css`; then it fills `PROJECT.md` → Design system.
+
+The phase ends when `verify.ts` (`scripts/measure/verify.ts`, which the style
+guide skill runs) reports every check identical.
+
+## Phase 2: Preparation
+
+The work every page relies on, done once for the whole site.
+
+The maps measure a page of the project, so start the dev server first:
+
+```bash
+npx astro dev --background
+npx astro dev status   # prints the dev address
+```
+
+The address is `http://localhost:4321` unless something else held the port.
+
+### Rename maps
+
+```bash
+node scripts/measure/classes.ts --source <live page url> --local <dev address>/style-guide
+node scripts/measure/variables.ts --source <live page url> --local <dev address>/style-guide
+```
+
+With a code export, `--dir <export folder>` takes the place of `--source`, and
+`--page` picks the page to read. Given neither `--source` nor `--dir`, or no
+`--local`, the scripts print their usage and stop.
+
+- `classes.ts` pairs classes by what they compute, never by what they are
+  called, and writes `.trix/class-map.md` and `.trix/class-map.json`. Rename a
+  class only as the map says. Two classes with the same name are no evidence.
+  The script's console output ends with a `Same name, different effect` list:
+  Trix classes that share a source class's name yet compute something else.
+  Those are where a rename by name goes wrong; in the map file, their rows read
+  `renamed (same name differs!)`.
+- `variables.ts` pairs the source's variables with Trix tokens by value, and
+  writes `.trix/variable-map.md`, `.trix/variable-map.json` and
+  `.trix/rename-variables.sed`. Run `rename-variables.sed` over CSS as you move
+  it into components: it turns the source's `var()` references into Trix
+  tokens.
+
+### Images and icons
+
+Every image on an in-scope page comes into the project now, at its original
+resolution and never as a downsized copy. Download whatever the platform's CDN
+still serves: those files stop loading the day the old site goes. If an export
+refers to an image it doesn't contain, note it.
+
+- Rename each file for what it shows, and file it under
+  `src/assets/pages/<page>/`, in `images/`, `graphics/` or `logos/`. A file that
+  two or more pages use goes in `shared/` (`src/assets/shared/`). The rules are
+  in `TRIX.md` → Assets.
+- Images render through `media/Img`: Astro optimises the file and writes the
+  `srcset`.
+- Keep the source's alt text. Where it is empty or just a file name, write a
+  proper one (`TRIX.md` → Assets). `compare-pages.mjs` lists every live alt text
+  the local page is missing.
+- An icon font gives way to `<Icon name>` from Phosphor, or to the site's own
+  SVG files, kept in `src/assets/icons/` and passed as `<Icon src>`.
+
+### The component list
+
+Plan one Trix component for each distinct block the source is made of. On
+Webflow, `split-css.mjs` sorts the site stylesheet into those blocks:
+
+```bash
+node .agents/skills/trix-migrate/scripts/split-css.mjs <css file>
+```
+
+On other platforms, list the distinct section structures the pages are made
+from. The inventory doesn't record sections; `references/other.md` rebuilds
+each one from `design.ts --pages`, the inventory's content, and a screenshot at
+desktop and phone width.
+
+Preparation ends when both maps exist and every in-scope asset is local.
+
+## Phase 3: Pilot
+
+The home page (`src/pages/index.astro`), with the site's navigation and
+footer, carried all the way: Trix components throughout, each block's CSS in
+its own component file, the content bound (CMS lists show the items the source
+page shows until Phase 5 imports the collections), the motion running. Then
+everything stops for the owner.
+
+Building one page first is cheaper than it looks. A mistake costs one repair for
+every page it reached before anyone noticed. Say the pilot's testimonials are
+copied across as plain divs instead of being built on `Card`. Found at the
+owner's review, that is one component to correct. Found after thirty pages have
+reused the pattern, it is thirty pages to edit and thirty comparisons to run
+again. The home page makes the best pilot because nearly every component the
+library ships turns up on it somewhere, and the navigation and footer appear on
+every page.
+
+### Assembling a page
+
+- The chrome never goes in a page file. The navigation lives in
+  `global/Nav.astro`, the footer in `global/Footer.astro` (both under
+  `src/components/`), and the frame around every page in `BaseLayout`.
+- Pages draw on the library: `Section`, `Grid`, `ContentWrapper`; `Eyebrow`,
+  `Heading`, `Paragraph`; `Img`, `Card`, `Button`, `ButtonWrapper`; any other
+  component that fits. For method, see two sections
+  of `TRIX.md`: Building a page, and Components you build yourself.
+- A block with CSS or script of its own becomes a custom component in
+  `src/components/content/`, or in `section/` (`src/components/section/`) when
+  its code acts on the section element itself.
+- Classes are renamed from `.trix/class-map.md`, variables by
+  `rename-variables.sed`.
+- CSS you move goes in the file of the component it styles, as a
+  `<style is:global>` block wrapped in `@layer components` (`TRIX.md` → Styling
+  acceptance list). A page never gets a stylesheet.
+
+### Spacing direction
+
+Source sites tend to space blocks with a `margin-bottom` on the earlier one. In
+Trix the later element carries the space, through the `--*-margin-top` tokens
+and rules such as `.heading:has(+ .text)`, and a container spaces its children
+with `gap`. Keep the measured amount; only the element that holds it changes.
+
+### Builder wrappers
+
+A div whose only purpose was to give one heading or paragraph a flex context is
+deleted, along with its CSS rule. They are easy to spot by class:
+`elementor-widget-container` (Elementor), `heading-wrapper` (Client-First),
+`u-heading` (Webflow's `u-` system).
+
+### Motion
+
+Watch every animation on the live site before rebuilding it, and note under
+`PROJECT.md` → Migration → Animations what moved, by what means, and what does
+the job in Trix. Easing and timing are the source's, measured live. The result
+is at least as smooth as the original, and smoother where it can be.
+
+Pick the lightest tool that reproduces each effect, with scroll-driven
+animation and plain CSS transitions ahead of any script:
+
+| On the source                             | In Trix                                                                                                  |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| a fade-up reveal, on its own or staggered | the `animate` prop, with the `--reveal-*` tokens set to the source's timing                              |
+| a hover effect                            | CSS                                                                                                      |
+| an element pinned while the page scrolls  | `position: sticky`                                                                                       |
+| motion scrubbed by the scroll position    | described, its values confirmed, then built with `animation-timeline`                                    |
+| any other effect a scroll triggers        | an `IntersectionObserver` inside the element's own component                                             |
+| a choreographed timeline                  | described, its values confirmed, then scripted with the Web Animations API in the component's `<script>` |
+
+A platform's motion engine (Webflow IX, the appear effects of Framer Motion)
+is left behind. Rebuild each of its effects from the table above in the
+element's own component; a script there selects its targets through data
+attributes.
+
+The same holds for libraries. GSAP, Lenis, Swiper, Finsweet Attributes and
+jQuery are never installed, imported or loaded; what they did is rebuilt as
+Trix code (`TRIX.md` → Behaviour: our own code), and `references/webflow.md`
+gives the replacement for each. `npm run check` fails on an `fs-` attribute, an
+import nobody approved, or a `<script src>` from another host.
+
+Every animation moves `transform` and `opacity` and nothing else, honours
+`prefers-reduced-motion`, and never reads and writes layout in a loop.
+
+### Pilot sign-off
+
+Run the comparison against the live page:
+
+```bash
+node .agents/skills/trix-migrate/scripts/compare-pages.mjs --live <url> --local <url> --shots
+```
+
+With `--shots`, it also saves screenshots of both pages in
+`.trix/compare/<slug>/`, at 1440px and 390px. Then check every item:
+
+- [ ] `compare-pages.mjs` reports content parity exact.
+- [ ] Screenshots of the live page and the rebuild have been compared, at
+      desktop width and at mobile width.
+- [ ] Every section, heading, eyebrow and button is a Trix component.
+- [ ] The chrome lives in the layout.
+- [ ] No source class, source variable name, platform data attribute or
+      platform script is left. Prove it by grepping `src/` for every prefix the
+      platform's reference lists, not by eye, skipping only any platform files
+      that later pages still need; the platform's reference names them and says
+      when they go. On Webflow that means `w-`, `u-`,
+      `data-wf-*`, `data-w-id` and `webflow.js`; a `u-` class with no Trix
+      counterpart may stay only when it is listed with its reason.
+- [ ] The motion runs, honours `prefers-reduced-motion`, and is no less smooth
+      than the source's.
+- [ ] The owner has reviewed the pilot, and every change they asked for is in.
+
+This is a hard stop. Ask the owner for a review, and leave the second page
+alone until the review is done and its changes are made.
+
+## Phase 4: Remaining pages
+
+Every other page follows, one at a time, each through the pilot's steps and
+its sign-off. A need the pilot never settled is decided once, written into
+`PROJECT.md`, and applied on every page from then on. When a page reaches
+content parity, mark it signed off under `PROJECT.md` → **Pages**.
+
+### Markup fixes
+
+An export is nested divs, and nobody comes back later to tidy it, so fix the
+markup while translating each page:
+
+- One `<h1>` per page, and heading levels that step down without a gap. The
+  look comes from `variant` and the level from `tag`.
+- A CMS detail page sits in an `<article>`, with its dates in
+  `<time datetime>`.
+- A table's header cells are `<th scope="col">`.
+- Every link with `target="_blank"` carries `rel="noopener"`.
+- No `noindex` is left behind by the export or by staging.
+
+## Phase 5: Wiring
+
+### CMS content
+
+`/trix-cms` has the procedure. Read the CMS through the API the platform offers,
+or from a complete export. Where the content ends up is the owner's call:
+
+- typed content collections, with every image and file fetched into the
+  project;
+- headless, so editors keep the CMS they know;
+- a new headless CMS, such as Sanity.
+
+The counts must equal the source's exactly. `scripts/cms/verify.ts` proves it,
+or the counts the new CMS reports.
+
+### Lists
+
+An export never holds a list's filters, sorts or limits; they live in the
+platform. Find each one there and write it in `PROJECT.md` → List filters and
+sorts.
+
+- A list narrowed at build time uses `.filter()` and `.slice()`, and pages
+  built ahead of time come from `paginate()`.
+- A list the visitor narrows, searches, sorts or pages through is `Filter`,
+  `FilterField` and `FilterItem`, with `paging` for load-more and numbered
+  pages.
+- Controls a static build can't run by itself (empty states, pagination,
+  filters) are either built or logged as follow-ups. A control that does
+  nothing never ships.
+
+### Forms
+
+Inventory every form: its fields, its validation rules and where its entries
+go. Pick the provider with the owner, and record it under `PROJECT.md` →
+Forms. Then submit each form and follow it through to its destination.
+
+### Redirects
+
+Redirects go in `public/_redirects`, which Cloudflare and Netlify answer with
+real 301s. The file holds the platform's existing 301 list, plus one redirect
+for every URL the move changes.
+
+Keep the source's URL form. Trix answers without a trailing slash (`/about`,
+not `/about/`), so a source whose URLs end in a slash changes `trailingSlash`
+and `build.format` in `astro.config.mjs`, as `/trix-seo` explains. Test every
+redirect.
+
+### Search metadata
+
+Titles and descriptions are carried over page by page from the source, never
+written afresh. `/trix-seo`'s parity script proves it; never judge it by eye.
+
+`scripts/seo/parity.ts` checks every indexable old URL: that it still answers,
+directly or through a redirect, and whether its `noindex`, title, description,
+`<h1>` and structured-data types match. It sorts each URL as **same**,
+**changed** or **lost**, and exits with an error on any **lost** one. Canonical
+tags, Open Graph, the sitemap and robots.txt are a separate matter:
+`npm run seo` (`scripts/seo/audit.ts`) checks them against Trix's own rules,
+not against the source. For a comparison by hand, `.trix/inventory.json` holds
+each source page's title, description, canonical, `og:image` and robots.
+
+Wiring ends when the counts are equal, each form and each redirect has been
+tested, and SEO parity is clean.
+
+## Phase 6: Launch
+
+The old site stays published until the new one passes its live checks. Before
+and after the switch:
+
+- [ ] Every page is signed off in `PROJECT.md` → **Pages**.
+- [ ] `npm run check` and `npm run build` are clean.
+- [ ] `npm run seo -- --production` passes.
+- [ ] `scripts/seo/parity.ts`, run from the old live site against staging,
+      shows no **lost** URL, and every title or description it marks
+      **changed** has been confirmed.
+- [ ] `SITE_URL` in `src/consts.ts` holds the production domain; the canonicals
+      and the sitemap are built from it.
+- [ ] robots.txt allows indexing in production. `src/pages/robots.txt.ts`
+      always serves `Allow: /`; a staging copy kept out of search has a
+      `Disallow: /` added by hand, which must not reach production, and
+      `npm run seo -- --production` fails if it does.
+- [ ] The 404 page is in place (`src/pages/404.astro`).
+- [ ] The redirects are deployed and tested, from the old URLs and the new.
+- [ ] The forms are tested on production.
+- [ ] Analytics, consent and the tag manager are carried over, brought in
+      through `/trix-consent` and the Content Security Policy, never as a
+      script inside a component (`TRIX.md` → Services and exceptions).
+- [ ] A day before the switch, the DNS TTL is down to 300 seconds; the DNS
+      moves afterwards.
+- [ ] The new sitemap is submitted to Search Console, and coverage is watched
+      for four weeks (`/trix-seo` → launch handoff).
+
+## Using this without skill loading
+
+An agent that loads skills, such as Claude Code or Codex, picks this one when a
+task fits; call it by name with `/trix-migrate` in Claude Code or
+`$trix-migrate` in Codex. Without one, every step works by hand: the guide and
+its references are Markdown, and the scripts run on Node.
+
+The measuring scripts drive a local Chrome or Edge through `playwright-core`.
+With neither installed, `npx playwright install chromium` provides Chromium.
+`compare-pages.mjs` looks for a Chrome-type browser at a few fixed paths, and
+leaves out its screenshots when it finds none.

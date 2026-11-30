@@ -1,0 +1,91 @@
+---
+import { uid } from "@/utils/unique-id.ts";
+import { slotContent } from "@/utils/slots.ts";
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"div"> & {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** One item open at a time: opening one closes the other. Left unset, any number can be open together. */
+  single?: boolean;
+  /** The first item starts open. */
+  openFirst?: boolean;
+  /** Design mode: every item shows open. */
+  preview?: boolean;
+};
+
+const {
+  render = true,
+  single = false,
+  openFirst = false,
+  preview = false,
+  class: className,
+  ...rest
+} = Astro.props;
+
+// Taken even when nothing renders, so later accordions keep their numbers.
+const groupName = single && uid("accordion");
+const grouping = groupName ? `name="${groupName}"` : "";
+const MARK = "data-accordion-group";
+
+const source = await slotContent(Astro.slots);
+const html = (
+  openFirst ? source.replace(MARK, `${grouping} open`) : source
+).replaceAll(MARK, grouping);
+---
+
+{
+  render && html && (
+    <div
+      class:list={["accordion_wrap", { single, preview }, className]}
+      {...rest}
+    >
+      <Fragment set:html={html} />
+    </div>
+  )
+}
+
+<script>
+  import { mount } from "@/utils/mount.ts";
+
+  // Moves an attribute's value to another name, when it has one.
+  const rename = (element: Element, from: string, to: string) => {
+    const value = element.getAttribute(from);
+    if (value === null) return;
+    element.setAttribute(to, value);
+    element.removeAttribute(from);
+  };
+
+  // Only the visual editor needs this: the native `name` group already keeps
+  // one item open, and Enter and Space on a summary already toggle it.
+  mount(".accordion_wrap", (wrap, signal) => {
+    const root = document.documentElement;
+
+    const syncItems = () => {
+      const editing = wrap.matches(".stacki-designer .preview");
+      for (const entry of wrap.getElementsByClassName("accordion_item")) {
+        if (entry.closest(".accordion_wrap") !== wrap) continue;
+        // A named group would let only one item stay open while editing.
+        if (editing) rename(entry, "name", "data-accordion-name");
+        else rename(entry, "data-accordion-name", "name");
+        if (editing || entry.matches(".stacki-opened"))
+          (entry as HTMLDetailsElement).open = true;
+      }
+    };
+
+    const watch = { attributeFilter: ["class"] };
+    const observer = new MutationObserver(syncItems);
+    observer.observe(root, watch);
+    observer.observe(wrap, { ...watch, subtree: true });
+    signal.addEventListener("abort", () => observer.disconnect());
+    syncItems();
+  });
+</script>
+
+<style is:global>
+  @layer components {
+    .accordion_wrap {
+      width: 100%;
+    }
+  }
+</style>

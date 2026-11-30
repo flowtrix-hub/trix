@@ -1,0 +1,17 @@
+---
+import Layout from "@/layouts/BaseLayout.astro";
+import Section from "@/components/wrapper/Section.astro";
+import Form from "@/components/form/Form.astro";
+import Input from "@/components/form/Input.astro";
+
+// The first field comes back from the server already marked invalid.
+---
+
+<Layout title="A field the server marked invalid">
+  <Section>
+    <Form action="/thanks">
+      <Input variant="email" label="Returned" aria-invalid="true" />
+      <Input variant="email" label="Fresh" />
+    </Form>
+  </Section>
+</Layout>

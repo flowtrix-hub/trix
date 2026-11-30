@@ -1,0 +1,93 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import type {
+  SectionSpace as SectionSize,
+  SpaceStep,
+  Theme,
+} from "@/styles/generated/tokens.ts";
+import { slotContent } from "@/utils/slots.ts";
+
+type SectionSpace = "none" | "even" | SectionSize;
+type ContainerGap = "0" | SpaceStep | Exclude<SectionSize, "navoverlap">;
+
+interface Props extends HTMLAttributes<"section"> {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** Colour theme of this block; nested content follows it. */
+  theme?: "inherit" | Theme;
+  /** The section's top padding. */
+  paddingTop?: SectionSpace;
+  /** The section's bottom padding. */
+  paddingBottom?: SectionSpace;
+  /** Spacing step for the container's `gap`. */
+  gap?: ContainerGap;
+  /** How the content lines up. */
+  align?: "start" | "center" | "end";
+  /** Makes the band at least as tall as the viewport. */
+  fullHeight?: boolean;
+  /** Reveals the content blocks in turn as they scroll into view. */
+  animate?: boolean;
+  /** Classes added to the inner container. */
+  containerClass?: string;
+  /** Attributes added to the inner container. */
+  containerAttrs?: HTMLAttributes<"div">;
+}
+
+const {
+  render = true,
+  theme = "inherit",
+  paddingTop = "medium",
+  paddingBottom = "medium",
+  gap = "8",
+  align,
+  fullHeight = false,
+  animate = false,
+  containerClass,
+  containerAttrs = {},
+  class: extra,
+  ...passed
+} = Astro.props;
+
+const content = render ? await slotContent(Astro.slots) : "";
+const background = render ? await slotContent(Astro.slots, "background") : "";
+
+// Medium is the pattern's own padding, so it needs no class.
+const paddingSuffix = (size?: SectionSpace) =>
+  !size || size === "medium"
+    ? undefined
+    : size === "none"
+      ? "0"
+      : size === "even"
+        ? "sitemargin"
+        : size;
+const top = paddingSuffix(paddingTop);
+const bottom = paddingSuffix(paddingBottom);
+
+const outer = ["section"];
+if (top) outer.push(`padding-top-${top}`);
+if (bottom) outer.push(`padding-bottom-${bottom}`);
+if (fullHeight) outer.push("min-height-screen");
+if (theme && theme !== "inherit") outer.push(`theme-${theme}`);
+if (align) outer.push(`alignment-${align}`);
+if (extra) outer.push(extra);
+
+const { class: innerExtra, ...innerPassed } = containerAttrs;
+const inner = ["container"];
+if (gap !== "8") inner.push(`gap-${gap}`);
+for (const name of [containerClass, innerExtra]) if (name) inner.push(name);
+const innerAttributes = {
+  "data-animate": animate ? "" : undefined,
+  ...innerPassed,
+};
+---
+
+{
+  (content || background) && (
+    <section class={outer.join(" ")} {...passed}>
+      {background && <div class="section_background" set:html={background} />}
+      {content && (
+        <div class={inner.join(" ")} {...innerAttributes} set:html={content} />
+      )}
+    </section>
+  )
+}

@@ -1,0 +1,149 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { slotContent } from "@/utils/slots.ts";
+
+type Shared = HTMLAttributes<"div"> & {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** Reveals the items in turn as they scroll into view. */
+  animate?: boolean;
+};
+
+type Modes =
+  | {
+      /** Rule the grid uses to size its tracks. Defaults to `columns`. */
+      variant?: "columns";
+      /** Column count on the narrowest screens, under 30rem. Defaults to `1`. @min 1 @max 12 @int */
+      xsmall?: number;
+      /** Column count when the viewport is 30rem or more. Unset: same as `xsmall`. @min 1 @max 12 @int */
+      small?: number;
+      /** Column count when the viewport is 48rem or more. Unset: same as `small`. @min 1 @max 12 @int */
+      medium?: number;
+      /** Column count when the viewport is 62rem or more. Unset: same as `medium`. @min 1 @max 12 @int */
+      large?: number;
+      maxColumnCount?: never;
+      minColumnWidth?: never;
+    }
+  | {
+      variant: "autofit" | "autofill";
+      xsmall?: never;
+      small?: never;
+      medium?: never;
+      large?: never;
+      /** Upper limit on tracks per row. Defaults to `12`. @min 1 @max 12 @int */
+      maxColumnCount?: number;
+      /** Tracks stay at least this many rem wide unless the grid itself is narrower; fractions allowed. Defaults to `12`. @min 1 */
+      minColumnWidth?: number;
+    };
+
+type Props = Shared & Modes;
+
+type AllProps = Shared & {
+  variant?: "columns" | "autofit" | "autofill";
+  xsmall?: number;
+  small?: number;
+  medium?: number;
+  large?: number;
+  maxColumnCount?: number;
+  minColumnWidth?: number;
+};
+
+const {
+  render = true,
+  variant = "columns",
+  xsmall = 1,
+  small,
+  medium,
+  large,
+  maxColumnCount,
+  minColumnWidth,
+  animate = false,
+  class: extra,
+  ...passed
+} = Astro.props as AllProps;
+
+const html = render ? await slotContent(Astro.slots) : "";
+
+const minWidthUsable = Number.isFinite(minColumnWidth) && minColumnWidth! > 0;
+if (minColumnWidth !== undefined && !minWidthUsable && import.meta.env.DEV)
+  console.warn(
+    `[trix] <Grid minColumnWidth={${minColumnWidth}}> is not a positive, finite width; tracks keep their 12rem floor.`,
+  );
+
+const settings: Record<string, number | undefined> =
+  variant === "autofit" || variant === "autofill"
+    ? {
+        "max-cols": maxColumnCount,
+        "min-col-width": minWidthUsable ? minColumnWidth : undefined,
+      }
+    : {
+        "cols-xs": xsmall === 1 ? undefined : xsmall,
+        "cols-sm": small,
+        "cols-md": medium,
+        "cols-lg": large,
+      };
+const style = Object.entries(settings)
+  .filter(([, value]) => value != null)
+  .map(([name, value]) => `--_${name}: ${value}`)
+  .join("; ");
+
+const classes = ["grid"];
+if (variant !== "columns") classes.push(variant);
+if (extra) classes.push(extra);
+const attributes = {
+  style: style || undefined,
+  "data-animate": animate ? "" : undefined,
+  ...passed,
+};
+---
+
+{html && <div class={classes.join(" ")} {...attributes} set:html={html} />}
+
+<style is:global>
+  @layer components {
+    .grid {
+      --_cols: var(--_cols-xs);
+      --_cols-xs: 1;
+      --_cols-sm: var(--_cols-xs);
+      --_cols-md: var(--_cols-sm);
+      --_cols-lg: var(--_cols-md);
+      --_gap-size: var(--site-gutter);
+      width: 100%;
+      display: grid;
+      grid-column-gap: var(--_gap-size);
+      grid-row-gap: var(--_gap-size);
+      grid-template-columns: repeat(var(--_cols), minmax(0, 1fr));
+
+      @media (width >= 30rem) {
+        --_cols: var(--_cols-sm);
+      }
+
+      @media (width >= 48rem) {
+        --_cols: var(--_cols-md);
+      }
+
+      @media (width >= 62rem) {
+        --_cols: var(--_cols-lg);
+      }
+
+      &:is(.autofit, .autofill) {
+        --_max-cols: 12;
+        --_min-col-width: 12;
+        --_fit: (100% - (var(--_max-cols) - 1) * var(--_gap-size)) /
+          var(--_max-cols);
+        --_track: min(
+          max(calc(var(--_min-col-width) * 1rem), var(--_fit)),
+          100%
+        );
+      }
+
+      &.autofit {
+        grid-template-columns: repeat(auto-fit, minmax(var(--_track), 1fr));
+      }
+
+      &.autofill {
+        grid-template-columns: repeat(auto-fill, minmax(var(--_track), 1fr));
+      }
+    }
+  }
+</style>

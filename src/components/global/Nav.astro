@@ -1,0 +1,383 @@
+---
+import Icon from "@/components/media/Icon.astro";
+import NavLink from "@/components/global/NavLink.astro";
+import ThemeToggle from "@/components/interactive/ThemeToggle.astro";
+import logo from "@/assets/logo/logo.svg";
+import { SITE_NAME } from "@/consts.ts";
+
+interface Props {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** Turn on when the first section runs behind the bar, as a full-bleed hero does; that section then needs `paddingTop="navoverlap"`. */
+  overlap?: boolean;
+}
+
+const { render = true, overlap = false } = Astro.props;
+---
+
+{
+  render && (
+    <header class:list={["nav_wrap", overlap && "overlap"]}>
+      <div class="nav_inner">
+        <a class="nav_logo" href="/" aria-label={SITE_NAME}>
+          <Icon src={logo} variant="full-width" />
+        </a>
+        <nav aria-label="Main">
+          <button
+            class="nav_toggle"
+            type="button"
+            aria-label="Menu"
+            aria-expanded="false"
+            aria-controls="nav-menu"
+            popovertarget="nav-menu"
+          >
+            <span class="nav_toggle_icon" />
+          </button>
+          <div class="nav_menu" id="nav-menu" popover="auto">
+            <ul class="nav_links">
+              <NavLink href="/">Home</NavLink>
+              <NavLink href="/style-guide">Style Guide</NavLink>
+              <NavLink href="/components">Components</NavLink>
+            </ul>
+            <ThemeToggle class="nav_theme" />
+          </div>
+        </nav>
+      </div>
+    </header>
+  )
+}
+
+<script>
+  import { mount } from "@/utils/mount.ts";
+
+  mount(".nav_wrap", (bar, signal) => {
+    const button = bar.querySelector<HTMLButtonElement>(".nav_toggle");
+    const menu = bar.querySelector<HTMLElement>(".nav_menu");
+    if (!button || !menu) return;
+
+    // The browser opens and closes the popover, Escape and a click elsewhere
+    // included; the toggle only reports the state.
+    menu.addEventListener("toggle", (event) => {
+      button.ariaExpanded = `${(event as ToggleEvent).newState === "open"}`;
+    });
+
+    // From 48rem the links sit in the bar, so the menu is no popover there.
+    const wide = matchMedia("(width >= 48rem)");
+    const fit = () => {
+      if (wide.matches) menu.removeAttribute("popover");
+      else menu.popover = "auto";
+      button.ariaExpanded = `${menu.matches(":popover-open")}`;
+    };
+    fit();
+    wide.addEventListener("change", fit, { signal });
+
+    // Following a link shuts the menu; the navigation itself goes ahead.
+    menu.addEventListener("click", ({ target }) => {
+      if (
+        target instanceof Element &&
+        target.closest("a") &&
+        menu.matches(":popover-open")
+      )
+        menu.hidePopover();
+    });
+  });
+</script>
+
+<style is:global>
+  @layer components {
+    .nav_wrap {
+      /* The phone menu and a mega Dropdown hang from the bar's lower edge. */
+      anchor-name: --nav;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      justify-content: center;
+      padding-inline: var(--site-margin);
+      background-color: var(--background);
+      color: var(--text);
+      border-bottom: var(--border-width) solid var(--border);
+
+      &.overlap {
+        position: fixed;
+        inset-inline: 0;
+      }
+    }
+
+    .nav_inner {
+      width: 100%;
+      max-width: var(--max-width-main);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0 var(--space-6);
+    }
+
+    .nav_logo,
+    .nav_toggle {
+      min-height: var(--nav-height);
+    }
+
+    .nav_logo {
+      display: flex;
+      align-items: center;
+      width: 3.5rem;
+      transition: opacity var(--hover-duration) var(--hover-ease);
+
+      @media (hover: hover) {
+        &:hover {
+          opacity: 0.6;
+        }
+      }
+    }
+
+    .nav_toggle {
+      --_icon-width: 1.5rem;
+      --_bar-gap: 0.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 2.75rem;
+      /* Half the hit area's spare width hangs past the edge, so the icon
+         lines up with the content. */
+      margin-right: calc((2.75rem - var(--_icon-width)) / -2);
+      color: inherit;
+      border-radius: var(--radius-small);
+      transition: opacity var(--hover-duration) var(--hover-ease);
+
+      @media (hover: hover) {
+        &:hover {
+          opacity: 0.6;
+        }
+      }
+    }
+
+    .nav_toggle_icon {
+      position: relative;
+      display: block;
+      width: var(--_icon-width);
+      height: calc(var(--_bar-gap) + var(--border-width));
+
+      &::before,
+      &::after {
+        content: "";
+        position: absolute;
+        inset-inline: 0;
+        height: var(--border-width);
+        background-color: currentcolor;
+      }
+
+      &::before {
+        top: 0;
+      }
+
+      &::after {
+        top: var(--_bar-gap);
+      }
+    }
+
+    .nav_toggle[aria-expanded="true"] .nav_toggle_icon::before {
+      transform: translateY(calc(var(--_bar-gap) / 2)) rotate(45deg);
+    }
+
+    .nav_toggle[aria-expanded="true"] .nav_toggle_icon::after {
+      transform: translateY(calc(var(--_bar-gap) / -2)) rotate(-45deg);
+    }
+
+    /* Phones: a popover across the page, hung from the bar. It scrolls on
+       its own, and its scroll never reaches the page behind. */
+    .nav_menu {
+      /* The bar's set height and its rule first, for a browser that can't
+         anchor to it. */
+      inset-block: calc(var(--nav-height) + var(--border-width)) auto;
+      inset-block-start: anchor(--nav bottom);
+      inset-inline: 0;
+      width: auto;
+      max-height: calc(100dvh - var(--nav-height));
+      margin: 0;
+      padding: 0;
+      overflow-x: clip;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      color: inherit;
+      background-color: var(--background);
+      border: 0;
+      border-bottom: var(--border-width) solid var(--border);
+      opacity: 0;
+      transition-property: opacity, translate;
+      transition-duration: var(--open-duration);
+      transition-timing-function: var(--open-ease);
+    }
+
+    .nav_menu:popover-open {
+      opacity: 1;
+    }
+
+    @starting-style {
+      .nav_menu:popover-open {
+        opacity: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .nav_toggle_icon::before,
+      .nav_toggle_icon::after {
+        transition: transform var(--open-duration) var(--open-ease);
+      }
+
+      .nav_menu {
+        translate: 0 -0.5rem;
+      }
+
+      .nav_menu:popover-open {
+        translate: 0 0;
+      }
+
+      @starting-style {
+        .nav_menu:popover-open {
+          translate: 0 -0.5rem;
+        }
+      }
+    }
+
+    /* Where the browser can hold the closing menu in the top layer, it stays
+       there until its fade has run. */
+    @supports (overlay: auto) {
+      .nav_menu {
+        transition-property: opacity, translate, display, overlay;
+        transition-behavior: allow-discrete;
+      }
+    }
+
+    .nav_links {
+      display: flex;
+      flex-direction: column;
+      padding: var(--space-2) var(--site-margin) var(--space-4);
+      font-size: var(--text-main);
+      font-weight: var(--primary-medium);
+    }
+
+    .nav_links > li + li {
+      border-top: var(--border-width) solid var(--border);
+    }
+
+    .nav_link {
+      display: block;
+      padding-block: var(--space-3);
+      color: var(--text-2);
+      text-decoration: none;
+      text-underline-offset: 0.4em;
+      text-decoration-thickness: var(--border-width);
+      transition: color var(--hover-duration) var(--hover-ease);
+
+      &[aria-current="page"] {
+        color: var(--text);
+        text-decoration: underline;
+      }
+
+      @media (hover: hover) {
+        &:hover {
+          color: var(--text);
+        }
+      }
+    }
+
+    /* A Dropdown among the links: its trigger reads as a link, and its
+       control padding matches a link row. */
+    .nav_links .dropdown_wrap {
+      --_control-pad: var(--space-3);
+    }
+
+    .nav_links .dropdown_toggle {
+      color: var(--text-2);
+
+      @media (hover: hover) {
+        &:hover {
+          color: var(--text);
+        }
+      }
+    }
+
+    .nav_sub {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .nav_sub .nav_link {
+      padding-block: var(--space-2);
+    }
+
+    .nav_theme {
+      margin: 0 var(--site-margin) var(--space-4);
+    }
+
+    /* From 48rem the menu is a row in the bar. Nothing in it may clip what
+       hangs below. */
+    @media (width >= 48rem) {
+      .nav_toggle {
+        display: none;
+      }
+
+      .nav_menu {
+        position: static;
+        display: flex;
+        align-items: center;
+        gap: var(--space-4);
+        max-height: none;
+        overflow: visible;
+        background-color: transparent;
+        border-bottom: 0;
+        opacity: 1;
+        translate: none;
+      }
+
+      .nav_links {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        padding: 0;
+        gap: var(--space-4);
+        font-size: var(--text-small);
+      }
+
+      .nav_links > li + li {
+        border-top: 0;
+      }
+
+      .nav_link {
+        padding-block: 0;
+      }
+
+      /* Dropdown reads this inside calc(), so the zero keeps its unit. */
+      .nav_links .dropdown_wrap {
+        --_control-pad: 0rem;
+      }
+
+      /* A panel lines up with its toggle's end edge and grows back towards
+         the start, opening out of that corner; a mega one hangs from the
+         whole bar. */
+      @supports (position-area: block-end) {
+        .nav_links .dropdown_wrap:not(.mega) .dropdown_content {
+          position-area: block-end span-inline-start;
+          transform-origin: top right;
+        }
+
+        .nav_links .dropdown_wrap.mega .dropdown_content {
+          position-anchor: --nav;
+        }
+      }
+
+      .nav_sub {
+        gap: var(--space-3);
+      }
+
+      .nav_sub .nav_link {
+        padding-block: 0;
+      }
+
+      .nav_theme {
+        margin: 0;
+      }
+    }
+  }
+</style>

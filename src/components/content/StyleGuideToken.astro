@@ -1,0 +1,179 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import StyleGuideCopy from "@/components/content/StyleGuideCopy.astro";
+
+type Base = HTMLAttributes<"div"> & {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** Which custom property to draw; leave off its `--` prefix. */
+  token: string;
+  /** Readout set beneath the property's name, when given. */
+  value?: string;
+  /** Where the system puts the token to work. */
+  note?: string;
+};
+
+type Props = Base &
+  (
+    | {
+        /** What the token measures, which decides how it is drawn. */
+        variant?: "color" | "space" | "radius";
+        on?: never;
+        ink?: never;
+      }
+    | {
+        variant: "foreground";
+        /** Colour behind the `Aa` sample, written as any CSS colour. */
+        on: string;
+        ink?: never;
+      }
+    | {
+        variant: "step";
+        on?: never;
+        /** Black or white, whichever stays legible on this step. */
+        ink: "black" | "white";
+      }
+  );
+
+type AllProps = Base & {
+  variant?: "color" | "space" | "radius" | "foreground" | "step";
+  on?: string;
+  ink?: "black" | "white";
+};
+
+const {
+  render = true,
+  token,
+  value,
+  note,
+  variant = "color",
+  on,
+  ink,
+  class: extra,
+  ...passed
+} = Astro.props as AllProps;
+
+const classes = ["style-guide-token_wrap"];
+if (variant !== "color") classes.push(variant);
+if (extra) classes.push(extra);
+
+const style = [`--_token: var(--${token})`];
+if (on) style.push(`--_on: ${on}`);
+if (ink) style.push(`--_ink: var(--${ink})`);
+
+// A ramp step is labelled by its number alone: `500` for brand-500.
+const label = variant === "step" ? token.split("-").at(-1) : `--${token}`;
+---
+
+{
+  render && token && (
+    <div class={classes.join(" ")} style={style.join("; ")} {...passed}>
+      {variant !== "step" && (
+        <div class="style-guide-token_track" aria-hidden="true">
+          <div class="style-guide-token_visual">
+            {variant === "foreground" && "Aa"}
+          </div>
+        </div>
+      )}
+      <div class="style-guide-token_info">
+        <StyleGuideCopy text={`var(--${token})`} label={label} />
+        {value && <span class="style-guide-token_value">{value}</span>}
+        {note && <span class="style-guide-token_note">{note}</span>}
+      </div>
+    </div>
+  )
+}
+
+<style is:global>
+  @layer components {
+    .style-guide-token_wrap {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+      min-width: 0;
+      .style-guide-token_visual {
+        aspect-ratio: 4 / 3;
+        border: var(--border-width) solid var(--border);
+        border-radius: var(--radius-main);
+        background-color: var(--_token);
+      }
+      .style-guide-token_info {
+        display: flex;
+        flex-direction: column;
+        align-items: start;
+        gap: 0.125rem;
+        min-width: 0;
+        font-size: var(--text-small);
+        line-height: var(--text-small-line-height);
+        font-variant-numeric: tabular-nums;
+        > .style-guide-copy_wrap {
+          font-weight: var(--primary-medium);
+        }
+      }
+      .style-guide-token_value,
+      .style-guide-token_note {
+        color: var(--text-2);
+      }
+      &.space {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-3) var(--site-gutter);
+        align-items: center;
+        @media (width >= 48rem) {
+          grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+        }
+        .style-guide-token_info {
+          order: -1;
+        }
+        @media (width >= 62rem) {
+          grid-template-columns:
+            minmax(0, 3fr) minmax(0, 2fr) minmax(0, 4fr)
+            minmax(0, 3fr);
+          .style-guide-token_info {
+            display: contents;
+          }
+          .style-guide-token_track {
+            order: 1;
+          }
+        }
+        .style-guide-token_visual {
+          width: var(--_token);
+          max-width: 100%;
+          height: 1rem;
+          aspect-ratio: auto;
+          border: 0;
+          border-radius: var(--radius-xsmall);
+          background-color: var(--button-background);
+        }
+      }
+      &.foreground .style-guide-token_visual {
+        display: grid;
+        place-items: center;
+        background-color: var(--_on);
+        color: var(--_token);
+        font-size: var(--h3);
+        font-weight: var(--h3-font-weight);
+      }
+      &.radius .style-guide-token_visual {
+        width: 100%;
+        max-width: 7rem;
+        aspect-ratio: 1;
+        border: calc(var(--border-width) * 2) solid var(--text);
+        border-radius: var(--_token);
+        background-color: var(--background-2);
+      }
+      &.step {
+        justify-content: end;
+        min-height: 4rem;
+        padding: var(--space-3);
+        background-color: var(--_token);
+        color: var(--_ink);
+        .style-guide-token_value,
+        .style-guide-token_note {
+          color: inherit;
+          opacity: 0.75;
+        }
+      }
+    }
+  }
+</style>

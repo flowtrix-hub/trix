@@ -1,0 +1,98 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import Icon from "@/components/media/Icon.astro";
+import { slug } from "@/utils/slug.ts";
+import { uid } from "@/utils/unique-id.ts";
+
+interface Props extends Omit<HTMLAttributes<"textarea">, "rows"> {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** Label text. Nothing renders without it. */
+  label?: string;
+  /** Text the field starts with. */
+  value?: string;
+  /** Form-data key for this field. Defaults to a slug of the label. */
+  name?: string;
+  /** Hint shown while the field is empty. */
+  placeholder?: string;
+  /** Message shown under the field once the visitor leaves it with an answer the browser rejects. */
+  error?: string;
+  /** Fewest lines the box shows. Defaults to `3`. @min 1 @int */
+  minLines?: number;
+  /** Most lines shown before the box starts scrolling. Defaults to `12`. @min 1 @int */
+  maxLines?: number;
+  /** Blocks sending until it has an answer, and puts an asterisk after the label. */
+  required?: boolean;
+}
+
+const {
+  render = true,
+  label,
+  value,
+  name,
+  placeholder,
+  error,
+  minLines = 3,
+  maxLines = 12,
+  required = false,
+  id = uid("field"),
+  class: className,
+  ...rest
+} = Astro.props;
+
+const lines = `--_min-lines: ${minLines}; --_max-lines: ${maxLines};`;
+// The parser drops a line break straight after <textarea>, so a value that
+// opens with one gets a spare.
+const content = value && /^[\r\n]/.test(value) ? `\n${value}` : (value ?? "");
+const errorId = error ? `${id}-error` : undefined;
+---
+
+{
+  label && render && (
+    <div style={lines} class:list={["field form-textarea", className]}>
+      <label for={id} class="field-label text-style-main">
+        <span>{label}</span>
+        {required && (
+          <span aria-hidden="true" class="field-star">
+            *
+          </span>
+        )}
+      </label>
+      <textarea
+        id={id}
+        rows={minLines}
+        required={required}
+        placeholder={placeholder}
+        name={name ?? slug(label)}
+        data-error={errorId}
+        class="field-control form-textarea_field text-style-main"
+        {...rest}
+        set:text={content}
+      />
+      {error && (
+        <p id={errorId} class="field-error text-style-small">
+          <Icon name="warning-circle" variant="small" aria-label="Error" />
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
+
+<style is:global>
+  @layer components {
+    /* Grows with its text where field-sizing works; rows sizes it elsewhere. */
+    .form-textarea_field {
+      field-sizing: content;
+      min-height: calc(
+        var(--_min-lines, 3) * 1lh + var(--_field-pad-block) * 2 +
+          var(--border-width) * 2
+      );
+      max-height: calc(
+        var(--_max-lines, 12) * 1lh + var(--_field-pad-block) * 2 +
+          var(--border-width) * 2
+      );
+      resize: vertical;
+    }
+  }
+</style>

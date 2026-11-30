@@ -1,0 +1,37 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { slotContent } from "@/utils/slots.ts";
+import { pagePath } from "@/utils/seo.ts";
+
+type Props = HTMLAttributes<"a"> & {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** `aria-current="page"` is added when this path equals the current page's. */
+  href: string;
+};
+
+const { render = true, href, class: className, ...rest } = Astro.props;
+
+const markup = render && (await slotContent(Astro.slots));
+
+// Paths alone are compared, both in pagePath's form, so a trailing slash or
+// `.html` makes no difference. A `#` link stays where it is and never counts.
+const isHere =
+  !href.startsWith("#") &&
+  pagePath(new URL(href, Astro.url)) === pagePath(Astro.url);
+const classes = className ? `nav_link ${className}` : "nav_link";
+---
+
+{
+  markup && (
+    <li>
+      <a
+        class={classes}
+        href={href}
+        aria-current={isHere ? "page" : undefined}
+        {...rest}
+        set:html={markup}
+      />
+    </li>
+  )
+}

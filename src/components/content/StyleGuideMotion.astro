@@ -1,0 +1,295 @@
+---
+import Row from "@/components/wrapper/Row.astro";
+import Col from "@/components/wrapper/Col.astro";
+import Button from "@/components/Button.astro";
+import StyleGuideCopy from "@/components/content/StyleGuideCopy.astro";
+import StyleGuideGroup from "@/components/content/StyleGuideGroup.astro";
+import StyleGuideItem from "@/components/content/StyleGuideItem.astro";
+import { model, value } from "@/utils/style-guide.ts";
+
+interface Props {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+}
+
+const { render = true } = Astro.props;
+
+const about: Record<string, { title: string; text: string }> = {
+  hover: {
+    title: "Hover",
+    text: "A quick answer when the pointer lands on a button or a link.",
+  },
+  open: {
+    title: "Open",
+    text: "Menus, accordions and panels as they open and close.",
+  },
+  reveal: {
+    title: "Reveal",
+    text: "Blocks settling into place as the page scrolls.",
+  },
+};
+
+const motion = Object.entries(
+  Object.groupBy(
+    model.tokens.filter(({ name }) => /^(hover|open|reveal)-/.test(name)),
+    ({ name }) => name.split("-")[0],
+  ),
+).map(([kind, tokens = []]) => ({ kind, ...about[kind], tokens }));
+
+const skeleton = "background-skeleton radius-small padding-3 text-style-small";
+---
+
+{
+  render && (
+    <>
+      <StyleGuideGroup
+        title="Timing"
+        caption="Every movement has its own length and easing. Hover a stage, or use Run, to watch it go."
+        variant="cards"
+      >
+        {motion.map(({ kind, title, text, tokens }) => (
+          <div class={`style-guide-motion_card ${kind}`}>
+            <div class="style-guide-motion_stage" aria-hidden="true">
+              <span class="style-guide-motion_dot" />
+            </div>
+            <div class="style-guide-motion_about">
+              <h4 class="text-style-h6">{title}</h4>
+              <p class="text-style-small">{text}</p>
+            </div>
+            <Button
+              size="small"
+              emphasis="secondary"
+              type="button"
+              class="style-guide-motion_play"
+              aria-label={`Run the ${kind} movement`}
+            >
+              Run
+            </Button>
+            <dl class="style-guide-motion_tokens">
+              {tokens.map(({ name, value: raw }) => (
+                <div>
+                  <dt>
+                    <StyleGuideCopy
+                      text={`var(--${name})`}
+                      label={`--${name}`}
+                    />
+                  </dt>
+                  <dd>
+                    {value(name)}
+                    {raw.startsWith("var(") && ` · follows ${raw.slice(4, -1)}`}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ))}
+      </StyleGuideGroup>
+      <StyleGuideGroup
+        title="Reveal"
+        caption="Section, Row, Col and Grid each take an animate prop."
+      >
+        <StyleGuideItem
+          label="<Row animate>"
+          note="Each column rises into place after the one before, once, when the row first scrolls in. Reduced motion skips it."
+          class="width-full"
+        >
+          <Row animate class="style-guide-motion_reveal">
+            {[1, 2, 3, 4].map((n) => (
+              <Col span={3} class={skeleton}>
+                {n}
+              </Col>
+            ))}
+          </Row>
+          <Button
+            size="small"
+            emphasis="secondary"
+            type="button"
+            class="style-guide-motion_replay"
+          >
+            Run again
+          </Button>
+        </StyleGuideItem>
+      </StyleGuideGroup>
+    </>
+  )
+}
+
+<script>
+  import { mount } from "@/utils/mount.ts";
+
+  const timers = new WeakMap<Element, number>();
+
+  mount(".style-guide-motion_play", (button, signal) => {
+    const card = button.closest<HTMLElement>(".style-guide-motion_card");
+    const dot = card?.querySelector(".style-guide-motion_dot");
+    if (!card || !dot) return;
+    button.addEventListener(
+      "click",
+      () => {
+        const longest = Math.max(
+          0,
+          ...getComputedStyle(dot)
+            .transitionDuration.split(",")
+            .map((d) => parseFloat(d) * (d.trim().endsWith("ms") ? 1 : 1000)),
+        );
+        clearTimeout(timers.get(card));
+        card.toggleAttribute("data-play", true);
+        timers.set(
+          card,
+          window.setTimeout(
+            () => card.removeAttribute("data-play"),
+            longest + 600,
+          ),
+        );
+      },
+      { signal },
+    );
+    signal.addEventListener("abort", () => clearTimeout(timers.get(card)));
+  });
+
+  mount(".style-guide-motion_replay", (button, signal) => {
+    const row = button.parentElement?.querySelector<HTMLElement>(
+      ".style-guide-motion_reveal",
+    );
+    if (!row) return;
+    button.addEventListener(
+      "click",
+      () => {
+        row.classList.remove("is-revealed");
+        // Reading the width forces a reflow, and that is what lets the reveal
+        // start over once the class returns.
+        void row.offsetWidth;
+        row.classList.add("is-revealed");
+      },
+      { signal },
+    );
+  });
+</script>
+
+<style is:global>
+  @layer components {
+    .style-guide-motion_card {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-content: start;
+      gap: var(--space-4) var(--space-3);
+      padding: var(--space-5);
+      border-radius: var(--radius-main);
+      background-color: var(--background-2);
+      > .style-guide-motion_stage,
+      > .style-guide-motion_tokens {
+        grid-column: 1 / -1;
+      }
+    }
+    .style-guide-motion_stage {
+      container-type: inline-size;
+      display: flex;
+      align-items: center;
+      height: 5rem;
+      padding-inline: var(--space-3);
+      border-radius: var(--radius-small);
+      background-color: var(--background-3);
+    }
+    .style-guide-motion_dot {
+      width: 2rem;
+      height: 2rem;
+      border-radius: var(--radius-round);
+      background-color: var(--text-2);
+      transition: background-color var(--hover-duration) var(--hover-ease);
+    }
+    .style-guide-motion_card:is(
+        [data-play],
+        :has(.style-guide-motion_stage:hover)
+      )
+      .style-guide-motion_dot {
+      background-color: var(--button-background);
+    }
+    .style-guide-motion_card.open .style-guide-motion_dot {
+      width: 20%;
+      border-radius: var(--radius-xsmall);
+    }
+    .style-guide-motion_card.reveal .style-guide-motion_dot {
+      opacity: 0.3;
+    }
+    .style-guide-motion_card.reveal:is(
+        [data-play],
+        :has(.style-guide-motion_stage:hover)
+      )
+      .style-guide-motion_dot {
+      opacity: 1;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .style-guide-motion_card.hover .style-guide-motion_dot {
+        transition:
+          translate var(--hover-duration) var(--hover-ease),
+          background-color var(--hover-duration) var(--hover-ease);
+      }
+      .style-guide-motion_card.hover:is(
+          [data-play],
+          :has(.style-guide-motion_stage:hover)
+        )
+        .style-guide-motion_dot {
+        translate: calc(100cqw - 2rem) 0;
+      }
+      .style-guide-motion_card.open .style-guide-motion_dot {
+        transition:
+          width var(--open-duration) var(--open-ease),
+          background-color var(--open-duration) var(--open-ease);
+      }
+      .style-guide-motion_card.open:is(
+          [data-play],
+          :has(.style-guide-motion_stage:hover)
+        )
+        .style-guide-motion_dot {
+        width: 100%;
+      }
+      .style-guide-motion_card.reveal .style-guide-motion_dot {
+        translate: 0 var(--reveal-distance);
+        transition:
+          translate var(--reveal-duration) var(--reveal-ease),
+          opacity var(--reveal-duration) var(--reveal-ease),
+          background-color var(--reveal-duration) var(--reveal-ease);
+      }
+      .style-guide-motion_card.reveal:is(
+          [data-play],
+          :has(.style-guide-motion_stage:hover)
+        )
+        .style-guide-motion_dot {
+        translate: 0 0;
+      }
+    }
+    .style-guide-motion_play {
+      align-self: start;
+    }
+    .style-guide-motion_reveal {
+      width: 100%;
+    }
+    .style-guide-motion_about {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+      > * {
+        margin: 0;
+      }
+      p {
+        color: var(--text-2);
+      }
+    }
+    .style-guide-motion_tokens {
+      font-size: var(--text-small);
+      line-height: var(--text-small-line-height);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      margin: 0;
+      dt {
+        font-weight: var(--primary-medium);
+      }
+      dd {
+        margin: 0;
+        color: var(--text-2);
+        overflow-wrap: anywhere;
+      }
+    }
+  }
+</style>

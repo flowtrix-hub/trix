@@ -1,0 +1,760 @@
+---
+import Grid from "@/components/wrapper/Grid.astro";
+import Row from "@/components/wrapper/Row.astro";
+import Col from "@/components/wrapper/Col.astro";
+import Paragraph from "@/components/typography/Paragraph.astro";
+import Button from "@/components/Button.astro";
+import StyleGuideCopy from "@/components/content/StyleGuideCopy.astro";
+import StyleGuideGroup from "@/components/content/StyleGuideGroup.astro";
+import StyleGuideItem from "@/components/content/StyleGuideItem.astro";
+import StyleGuideToken from "@/components/content/StyleGuideToken.astro";
+import { lengthLabel, model, px } from "@/utils/style-guide.ts";
+import { layoutGrid, toPx } from "@/utils/tokens.ts";
+
+interface Props {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+}
+
+type ColProps = {
+  /** What the sample column says. */
+  text: string;
+  /** Its width out of the 12 tracks, from 62rem up. @min 1 @max 12 @int */
+  span?: number;
+  /** Its width from 48rem, where the automatic stacking won't do. @min 1 @max 12 @int */
+  medium?: number;
+  /** Tracks left empty ahead of it, or `center` to centre it. */
+  offset?: number | "center";
+  /** Puts it at the start or the end of its row on wide screens. */
+  order?: "first" | "last";
+};
+
+const { render = true } = Astro.props;
+
+const breakpointUse: Record<string, string> = {
+  xsmall: "Phones held upright",
+  small: "Phones held sideways",
+  medium: "Tablets",
+  large: "Laptops and desktops",
+};
+
+const phoneWidth = toPx(model.breakpoints[0]?.value ?? "30rem") ?? 480;
+const frames = [375, 768, 992, 1440, 1920].map((frame) => ({
+  frame,
+  phone: frame < phoneWidth,
+  grid: layoutGrid(model, frame),
+}));
+const phoneGrid = frames[0].grid;
+
+const zones = [
+  {
+    name: "xsmall",
+    range: `Under ${px(phoneWidth)}`,
+    note: breakpointUse.xsmall,
+    query: "Base styles: no media query",
+  },
+  ...model.breakpoints.map(({ name, value }) => ({
+    name,
+    range: `${px(toPx(value))} and up`,
+    note: breakpointUse[name] ?? "",
+    query: `@media (width >= ${value})`,
+  })),
+];
+
+const skeleton = "background-skeleton radius-small padding-3 text-style-small";
+const rowExamples: { label: string; cols: ColProps[] }[] = [
+  {
+    label: "span={8} + span={4} — 6 + 6 on tablet, stacked on mobile",
+    cols: [
+      { text: "span 8", span: 8 },
+      { text: "span 4", span: 4 },
+    ],
+  },
+  {
+    label: "span={6} × 2",
+    cols: [
+      { text: "span 6", span: 6 },
+      { text: "span 6", span: 6 },
+    ],
+  },
+  {
+    label: "span={4} × 3 — 2 + 1 on tablet",
+    cols: Array.from({ length: 3 }, () => ({ text: "span 4", span: 4 })),
+  },
+  {
+    label: "span={3} × 4 — 2 × 2 on tablet and large phones",
+    cols: Array.from({ length: 4 }, () => ({ text: "span 3", span: 3 })),
+  },
+  {
+    label: 'span={8} offset="center" — full width on tablet',
+    cols: [{ text: 'span 8 · offset "center"', span: 8, offset: "center" }],
+  },
+  {
+    label:
+      "span={5} + span={6} offset={1} — media and text with a column of air",
+    cols: [
+      { text: "span 5", span: 5 },
+      { text: "span 6 · offset 1", span: 6, offset: 1 },
+    ],
+  },
+  {
+    label:
+      'span={6} + span={6} order="first" — second in the markup, first on desktop',
+    cols: [
+      { text: "span 6 · first in the markup", span: 6 },
+      { text: 'span 6 · order "first"', span: 6, order: "first" },
+    ],
+  },
+  {
+    label:
+      "span={4} medium={12} + span={8} medium={12} — an override wins over the automatic stacking",
+    cols: [
+      { text: "span 4 · medium 12", span: 4, medium: 12 },
+      { text: "span 8 · medium 12", span: 8, medium: 12 },
+    ],
+  },
+];
+
+const ratioUse: [string, string][] = [
+  ["16-9", "Video, and wide hero pictures"],
+  ["1-1", "Avatars, logos and grid tiles"],
+  ["3-2", "Camera photos, uncropped"],
+  ["2-3", "Portraits and book covers"],
+  ["2-1", "Banners running the full width"],
+  ["5-4", "Product shots with room to breathe"],
+  ["4-5", "Tall posts for social feeds"],
+];
+const ratios = ratioUse.map(([name, use]) => {
+  const [w, h] = name.split("-").map(Number);
+  return { name, use, w, h, size: `1200 × ${Math.round((1200 * h) / w)} px` };
+});
+const [first] = ratios;
+---
+
+{
+  render && (
+    <>
+      <StyleGuideGroup
+        title="Breakpoints"
+        caption="The widths where layouts change, narrowest first. The zone this window falls in is lit."
+      >
+        <p class="style-guide-breakpoints_now" hidden />
+        <ol class="style-guide-breakpoints_wrap">
+          {zones.map(({ name, range, note, query }, i) => (
+            <li
+              class="style-guide-breakpoints_zone"
+              style={`--_step: ${(i + 1) / zones.length}`}
+              data-zone={name}
+              data-query={i > 0 ? query.replace("@media ", "") : undefined}
+            >
+              <span class="style-guide-breakpoints_here" aria-hidden="true">
+                This window
+              </span>
+              <span class="style-guide-breakpoints_name text-style-h6">
+                {name}
+              </span>
+              <span class="style-guide-breakpoints_range text-style-small">
+                {range}
+              </span>
+              <span class="text-style-small">{note}</span>
+              <code class="text-style-xsmall">{query}</code>
+            </li>
+          ))}
+        </ol>
+      </StyleGuideGroup>
+      <StyleGuideGroup
+        title="Layout grid"
+        caption="The columns every page sits on, and what a Figma frame of each width should carry."
+      >
+        <div class="style-guide-grid_card">
+          <dl class="style-guide-grid_facts">
+            <div>
+              <dt>Columns</dt>
+              <dd>
+                <StyleGuideCopy
+                  text="var(--grid-columns)"
+                  label={`--grid-columns: ${phoneGrid.columns}`}
+                />
+              </dd>
+            </div>
+            <div>
+              <dt>Gutter</dt>
+              <dd>
+                <StyleGuideCopy
+                  text="var(--site-gutter)"
+                  label="--site-gutter"
+                />
+              </dd>
+            </div>
+            <div>
+              <dt>Margin</dt>
+              <dd>
+                <StyleGuideCopy
+                  text="var(--site-margin)"
+                  label="--site-margin"
+                />
+              </dd>
+            </div>
+            <div>
+              <dt>Max width</dt>
+              <dd>
+                <StyleGuideCopy
+                  text="var(--max-width-main)"
+                  label="--max-width-main"
+                />
+              </dd>
+            </div>
+          </dl>
+          <div class="flex-horizontal-wrap gap-3">
+            <Button data-grid-overlay-toggle aria-pressed="false">
+              Show grid overlay
+            </Button>
+            <Paragraph variant="small" class="margin-top-0">
+              Or press <kbd>Shift</kbd>+<kbd>G</kbd> on any page while
+              developing.
+            </Paragraph>
+          </div>
+        </div>
+        <StyleGuideItem label="The columns at this screen width">
+          <Row>
+            {Array.from({ length: phoneGrid.columns }, (_, i) => (
+              <Col
+                xsmall={1}
+                class="alignment-center background-skeleton radius-xsmall padding-block-2 text-style-xsmall"
+              >
+                <span class="style-guide-layout_number">{i + 1}</span>
+              </Col>
+            ))}
+          </Row>
+        </StyleGuideItem>
+        <StyleGuideItem label="Figma layout grid, per frame" class="width-full">
+          <div
+            class="style-guide-grid_table"
+            tabindex="0"
+            role="region"
+            aria-label="Figma layout grid, per frame"
+          >
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Frame</th>
+                  <th scope="col">Design on</th>
+                  <th scope="col">Margin</th>
+                  <th scope="col">Gutter</th>
+                  <th scope="col">Column (of 12)</th>
+                  <th scope="col">Content width</th>
+                </tr>
+              </thead>
+              <tbody>
+                {frames.map(({ frame, phone, grid }) => (
+                  <tr>
+                    <th scope="row">{frame}</th>
+                    <td>
+                      {phone
+                        ? "4 columns (one = span 3)"
+                        : `${grid.columns} columns`}
+                    </td>
+                    <td>{px(grid.margin)}</td>
+                    <td>{px(grid.gutter)}</td>
+                    <td>{px(grid.column)}</td>
+                    <td>{px(grid.container)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </StyleGuideItem>
+      </StyleGuideGroup>
+      <StyleGuideGroup
+        title="Row and Col — layouts on the 12 columns"
+        caption="Blocks sized in tracks out of 12, moved with an offset or an order. Narrower screens stack them unless a prop says otherwise."
+        variant="rows"
+      >
+        {rowExamples.map(({ label, cols }) => {
+          const [code, note] = label.split(" — ");
+          return (
+            <StyleGuideItem label={code} note={note}>
+              <Row>
+                {cols.map(({ text, ...placement }) => (
+                  <Col {...placement} class={skeleton}>
+                    {text}
+                  </Col>
+                ))}
+              </Row>
+            </StyleGuideItem>
+          );
+        })}
+      </StyleGuideGroup>
+      <StyleGuideGroup
+        title="Grid — equal columns"
+        caption="Matching items side by side, with a count per breakpoint or a least width for each."
+        variant="rows"
+      >
+        <StyleGuideItem label="Grid xsmall={1} small={2} medium={3} large={4}">
+          <Grid xsmall={1} small={2} medium={3} large={4} class="width-full">
+            {Array.from({ length: 8 }, (_, i) => (
+              <div class={skeleton}>{i + 1}</div>
+            ))}
+          </Grid>
+        </StyleGuideItem>
+        <StyleGuideItem label='Grid variant="autofit" minColumnWidth={14}'>
+          <Grid variant="autofit" minColumnWidth={14} class="width-full">
+            {Array.from({ length: 5 }, (_, i) => (
+              <div class={skeleton}>{i + 1}</div>
+            ))}
+          </Grid>
+        </StyleGuideItem>
+      </StyleGuideGroup>
+      <StyleGuideGroup
+        title="Containers"
+        caption="How wide content may run before it stops growing."
+        variant="rows"
+      >
+        <StyleGuideToken
+          token="max-width-main"
+          value={lengthLabel("max-width-main")}
+          variant="space"
+        />
+        <StyleGuideToken
+          token="max-width-small"
+          value={lengthLabel("max-width-small")}
+          variant="space"
+        />
+      </StyleGuideGroup>
+      <StyleGuideGroup
+        title="Aspect ratio"
+        caption="Classes that hold a box to one shape. Pick a ratio, or leave them to take turns."
+      >
+        <div
+          class="style-guide-ratio_wrap"
+          style={`--w: ${first.w}; --h: ${first.h}`}
+        >
+          <div class="style-guide-ratio_bar">
+            <fieldset class="style-guide-ratio_picker">
+              <legend class="sr-only">Choose a ratio</legend>
+              {ratios.map(({ name, w, h }, i) => (
+                <label>
+                  <input
+                    class="sr-only"
+                    type="radio"
+                    name="style-guide-ratio"
+                    value={name}
+                    data-w={w}
+                    data-h={h}
+                    checked={i === 0}
+                  />
+                  {`${w}:${h}`}
+                </label>
+              ))}
+            </fieldset>
+            <Button
+              variant="play"
+              emphasis="secondary"
+              size="small"
+              label="Stop cycling the shapes"
+              pressed
+              class="style-guide-ratio_toggle"
+            />
+          </div>
+          <div class="style-guide-ratio_stage" aria-hidden="true">
+            {ratios.map(({ w, h }) => (
+              <span
+                class="style-guide-ratio_outline"
+                style={`--w: ${w}; --h: ${h}`}
+              />
+            ))}
+            <div class="style-guide-ratio_frame">
+              <div class="style-guide-ratio_scene">
+                <span class="style-guide-ratio_sun" />
+                <span class="style-guide-ratio_hill back" />
+                <span class="style-guide-ratio_hill" />
+              </div>
+            </div>
+          </div>
+          {ratios.map(({ name, use, size }, i) => (
+            <div
+              class="style-guide-ratio_info"
+              data-ratio={name}
+              hidden={i > 0}
+            >
+              <StyleGuideCopy text={`ratio-${name}`} />
+              <span>{use}</span>
+              <span class="style-guide-ratio_size">{size}</span>
+            </div>
+          ))}
+        </div>
+      </StyleGuideGroup>
+    </>
+  )
+}
+
+<script>
+  import { mount } from "@/utils/mount.ts";
+
+  mount(".style-guide-breakpoints_now", (now, signal) => {
+    const zones = [
+      ...(now.nextElementSibling?.querySelectorAll<HTMLElement>(
+        "[data-zone]",
+      ) ?? []),
+    ];
+    const update = () => {
+      const current = zones.findLast(
+        ({ dataset }) => !dataset.query || matchMedia(dataset.query).matches,
+      );
+      if (!current) return;
+      now.textContent = `This window is ${window.innerWidth}px wide, which puts it in ${current.dataset.zone}. Resize it and the zone follows.`;
+      now.hidden = false;
+    };
+    update();
+    window.addEventListener("resize", update, { signal });
+  });
+
+  mount(".style-guide-ratio_wrap", (wrap, signal) => {
+    const inputs = [
+      ...wrap.querySelectorAll<HTMLInputElement>(
+        ".style-guide-ratio_picker input",
+      ),
+    ];
+    const infos = wrap.querySelectorAll<HTMLElement>(".style-guide-ratio_info");
+    const picker = wrap.querySelector<HTMLElement>(".style-guide-ratio_picker");
+    const toggle = wrap.querySelector<HTMLElement>(".style-guide-ratio_toggle");
+    const stage = wrap.querySelector(".style-guide-ratio_stage");
+    if (!inputs.length || !picker || !toggle || !stage) return;
+
+    let stopped = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let offscreen = true;
+    let focused = false;
+    let timer = 0;
+
+    const show = (input: HTMLInputElement) => {
+      wrap.style.setProperty("--w", input.dataset.w ?? "1");
+      wrap.style.setProperty("--h", input.dataset.h ?? "1");
+      for (const info of infos)
+        info.hidden = info.dataset.ratio !== input.value;
+    };
+    const step = () => {
+      const next =
+        inputs[(inputs.findIndex((i) => i.checked) + 1) % inputs.length];
+      next.checked = true;
+      show(next);
+    };
+    const run = () => {
+      clearInterval(timer);
+      toggle.toggleAttribute("data-playing", !stopped);
+      toggle.setAttribute(
+        "aria-label",
+        stopped ? "Cycle through the shapes" : "Stop cycling the shapes",
+      );
+      if (!stopped && !offscreen && !focused)
+        timer = window.setInterval(step, 2500);
+    };
+
+    // Setting `checked` from code fires no `change`, so only a visitor's own
+    // pick lands here.
+    picker.addEventListener("change", (event) => {
+      show(event.target as HTMLInputElement);
+      stopped = true;
+      run();
+    });
+    picker.addEventListener("focusin", () => {
+      focused = true;
+      run();
+    });
+    picker.addEventListener("focusout", (event) => {
+      focused = picker.contains(event.relatedTarget as Node | null);
+      run();
+    });
+    toggle.addEventListener("click", () => {
+      stopped = !stopped;
+      if (!stopped) step();
+      run();
+    });
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        offscreen = !entry.isIntersecting;
+        run();
+      },
+      { threshold: 0.5 },
+    );
+    observer.observe(stage);
+    signal.addEventListener("abort", () => {
+      clearInterval(timer);
+      observer.disconnect();
+    });
+    run();
+  });
+</script>
+
+<style is:global>
+  @layer components {
+    .style-guide-breakpoints_wrap {
+      display: grid;
+      gap: var(--space-1);
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      @media (width >= 48rem) {
+        grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+        gap: var(--border-width);
+      }
+    }
+    .style-guide-breakpoints_now {
+      margin: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .style-guide-breakpoints_zone {
+      --_on: 0;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+      padding: var(--space-4);
+      border-top: var(--space-2) solid
+        color-mix(
+          in lab,
+          var(--button-background) calc(var(--_step) * 100%),
+          var(--background-3)
+        );
+      background-color: color-mix(
+        in lab,
+        var(--button-background) calc(var(--_on) * 18%),
+        var(--background-2)
+      );
+      &[data-zone="xsmall"] {
+        --_on: 1;
+      }
+      @media (width >= 30rem) {
+        &[data-zone="xsmall"] {
+          --_on: 0;
+        }
+        &[data-zone="small"] {
+          --_on: 1;
+        }
+      }
+      @media (width >= 48rem) {
+        &[data-zone="small"] {
+          --_on: 0;
+        }
+        &[data-zone="medium"] {
+          --_on: 1;
+        }
+      }
+      @media (width >= 62rem) {
+        &[data-zone="medium"] {
+          --_on: 0;
+        }
+        &[data-zone="large"] {
+          --_on: 1;
+        }
+      }
+      code {
+        margin-top: var(--space-2);
+        color: var(--text-2);
+      }
+    }
+    .style-guide-breakpoints_here {
+      position: absolute;
+      inset-block-start: var(--space-3);
+      inset-inline-end: var(--space-3);
+      padding: 0.125rem 0.5rem;
+      border-radius: var(--radius-round);
+      background-color: var(--button-background);
+      color: var(--button-text);
+      font-size: var(--text-xsmall);
+      line-height: var(--text-xsmall-line-height);
+      opacity: var(--_on);
+    }
+    .style-guide-ratio_wrap {
+      display: grid;
+      gap: var(--space-5);
+      width: 100%;
+      padding: var(--space-5);
+      border-radius: var(--radius-main);
+      background-color: var(--background-2);
+    }
+    .style-guide-ratio_bar {
+      display: flex;
+      align-items: start;
+      justify-content: space-between;
+      gap: var(--space-3);
+    }
+    .style-guide-ratio_picker {
+      display: flex;
+      flex-wrap: wrap;
+      min-width: 0;
+      gap: var(--space-1);
+      margin: 0;
+      padding: var(--space-1);
+      border: 0;
+      border-radius: var(--radius-small);
+      background-color: var(--background-3);
+      font-size: var(--text-small);
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      label {
+        position: relative;
+        padding: var(--space-2) var(--space-3);
+        border-radius: var(--radius-xsmall);
+        cursor: pointer;
+        transition: background-color var(--hover-duration) var(--hover-ease);
+        &:hover {
+          background-color: color-mix(
+            in lab,
+            var(--background) 50%,
+            transparent
+          );
+        }
+        &:has(:checked) {
+          background-color: var(--background);
+          font-weight: var(--primary-medium);
+        }
+        &:has(:focus-visible) {
+          outline: var(--focus-width) solid var(--text);
+          outline-offset: var(--focus-offset);
+        }
+      }
+    }
+    .style-guide-ratio_stage {
+      container-type: size;
+      display: grid;
+      place-items: end center;
+      block-size: 16rem;
+      @media (width >= 48rem) {
+        block-size: 24rem;
+      }
+      > * {
+        grid-area: 1 / 1;
+      }
+    }
+    .style-guide-ratio_outline,
+    .style-guide-ratio_frame {
+      width: min(100cqw, 100cqh * var(--w) / var(--h));
+      height: min(100cqh, 100cqw * var(--h) / var(--w));
+      border-radius: var(--radius-small);
+    }
+    .style-guide-ratio_outline {
+      border: var(--border-width) dashed var(--border);
+    }
+    .style-guide-ratio_frame {
+      display: grid;
+      grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+      overflow: hidden;
+      container-type: size;
+      @media (prefers-reduced-motion: no-preference) {
+        transition:
+          width var(--reveal-duration) var(--reveal-ease),
+          height var(--reveal-duration) var(--reveal-ease);
+      }
+    }
+    .style-guide-ratio_scene {
+      position: relative;
+      place-self: center;
+      width: max(100cqw, 100cqh * 1.5);
+      aspect-ratio: 3 / 2;
+      background-image: linear-gradient(var(--brand-100), var(--brand-50));
+    }
+    .style-guide-ratio_sun {
+      position: absolute;
+      inset-block-start: 20%;
+      inset-inline-start: 64%;
+      width: 13%;
+      aspect-ratio: 1;
+      border-radius: var(--radius-round);
+      background-color: var(--brand-400);
+    }
+    .style-guide-ratio_hill {
+      position: absolute;
+      inset-inline: 30% -25%;
+      inset-block-end: -40%;
+      height: 75%;
+      border-radius: 50%;
+      background-color: var(--brand-700);
+      &.back {
+        inset-inline: -20% 35%;
+        inset-block-end: -30%;
+        height: 70%;
+        background-color: var(--brand-300);
+      }
+    }
+    .style-guide-ratio_info {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--space-1) var(--space-4);
+      font-size: var(--text-small);
+      line-height: var(--text-small-line-height);
+      &[hidden] {
+        display: none;
+      }
+      .style-guide-copy_wrap {
+        font-weight: var(--primary-medium);
+      }
+    }
+    .style-guide-ratio_size {
+      color: var(--text-2);
+      font-variant-numeric: tabular-nums;
+      @media (width >= 48rem) {
+        margin-inline-start: auto;
+      }
+    }
+    .style-guide-breakpoints_range {
+      font-variant-numeric: tabular-nums;
+    }
+    .style-guide-grid_card {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-5);
+      width: 100%;
+      padding: var(--space-5);
+      border-radius: var(--radius-main);
+      background-color: var(--background-2);
+    }
+    .style-guide-grid_facts {
+      font-size: var(--text-small);
+      line-height: var(--text-small-line-height);
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
+      gap: var(--space-3) var(--site-gutter);
+      margin: 0;
+      dt {
+        color: var(--text-2);
+      }
+      dd {
+        margin: 0;
+        font-weight: var(--primary-medium);
+      }
+    }
+    .style-guide-grid_table {
+      width: 100%;
+      font-size: var(--text-small);
+      overflow-x: auto;
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        padding: var(--space-2) var(--space-3);
+        border-bottom: var(--border-width) solid var(--border);
+        text-align: start;
+        white-space: nowrap;
+      }
+      thead th {
+        color: var(--text-2);
+        font-weight: var(--primary-regular);
+      }
+      tbody th {
+        font-weight: var(--primary-medium);
+      }
+    }
+    .style-guide-layout_number {
+      display: none;
+      @media (width >= 30rem) {
+        display: inline;
+      }
+    }
+  }
+</style>

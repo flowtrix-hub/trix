@@ -1,0 +1,95 @@
+---
+/**
+ * Every page sits in this shell and hands it its metadata (title, description,
+ * image, Open Graph kind, noindex, JSON-LD, language and the page in other
+ * languages), which reaches BaseHead unchanged; markup a page adds to its head
+ * goes in the `head` slot, and its content in the default slot, inside <main>.
+ * Sitewide chrome belongs here, never on a page.
+ *
+ * The skip link, nav, <main> and footer are direct children of <body>:
+ * base.css makes `body > main` a growing flex column, which holds the footer
+ * at the foot of a short page.
+ *
+ * View transitions are opt-in. Import ClientRouter from `astro:transitions`
+ * and place it straight after BaseHead; every component keeps working
+ * across its page swaps. It can't be combined with `CSP`, whose policy
+ * Astro's router doesn't support.
+ */
+// Before any component, so the tokens and the layer order open the CSS.
+import "@/styles/global.css";
+import BaseHead from "@/components/utility/BaseHead.astro";
+import SkipLink from "@/components/global/SkipLink.astro";
+import Nav from "@/components/global/Nav.astro";
+// tests/components.ts and tests/consent.ts find this line, the Reveal import,
+// and the BaseHead and Footer tags below by their exact text: keep them as
+// they are written.
+import Footer from "@/components/global/Footer.astro";
+import GridOverlay from "@/components/utility/GridOverlay.astro";
+import Reveal from "@/components/utility/Reveal.astro";
+import type { SeoProps } from "@/types.ts";
+import { COLOR_MODE, SITE_LOCALE } from "@/consts.ts";
+import type { Theme } from "@/styles/generated/tokens.ts";
+
+type Props = SeoProps & {
+  /**
+   * Leave it at `inherit` on a site that offers `ThemeToggle`: the page then
+   * follows the root's default colors and the visitor's choice. Naming a
+   * theme puts its `theme-<name>` class on <html>, which holds the page in
+   * that theme whatever the toggle says.
+   */
+  theme?: "inherit" | Theme;
+  /**
+   * For a page whose first section runs behind the nav, such as a full-bleed
+   * hero. The nav is then fixed over the page and takes no room in the flow,
+   * so that section needs `paddingTop="navoverlap"` to keep its content out
+   * from under it.
+   */
+  overlap?: boolean;
+  /**
+   * Adds the layout-grid overlay, shown and hidden with Shift+G. On while
+   * developing, left out of production builds unless a page asks for it.
+   */
+  gridOverlay?: boolean;
+};
+
+// `theme` stays among the props handed to BaseHead, which names the page's
+// color scheme from it.
+const {
+  overlap = false,
+  gridOverlay = import.meta.env.DEV,
+  ...seo
+} = Astro.props;
+const { theme = "inherit" } = seo;
+
+// class:list drops an empty list, so an unpinned page carries no class at all.
+// A site held in one mode has it written here; in `auto`, BaseHead's script
+// sets the visitor's choice before the first paint, and leaves it off when
+// there is none.
+const rootTheme = theme === "inherit" ? [] : [`theme-${theme}`];
+const fixedMode = COLOR_MODE === "auto" ? undefined : COLOR_MODE;
+---
+
+<!doctype html>
+<html
+  lang={seo.lang ?? SITE_LOCALE}
+  class:list={rootTheme}
+  data-mode={fixedMode}
+>
+  <head>
+    <BaseHead {...seo} />
+    <slot name="head" />
+  </head>
+  <body>
+    {/* First in the body, so the first Tab press lands on it. */}
+    <SkipLink />
+    <Nav overlap={overlap} />
+    {/* The skip link's target. The link makes it focusable when used. */}
+    <main id="main">
+      <slot />
+    </main>
+    <Footer />
+    {gridOverlay && <GridOverlay />}
+    {/* Always here: the animate prop's CSS hides content until it runs. */}
+    <Reveal />
+  </body>
+</html>

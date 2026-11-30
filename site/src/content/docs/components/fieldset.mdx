@@ -1,0 +1,30 @@
+---
+title: Fieldset
+description: Groups related fields under one legend, stacked, in two or three columns, or along a single row that wraps.
+order: 61
+component: form/Fieldset
+---
+
+```astro live stage="stack"
+<Fieldset legend="Mailing address" variant="thirds" legendStyle="label">
+  <Input label="City" autocomplete="address-level2" />
+  <Select variant="state" autocomplete="address-level1" />
+  <Input variant="zip-code" />
+</Fieldset>
+```
+
+| Variant   | Layout                                                                   |
+| --------- | ------------------------------------------------------------------------ |
+| `stack`   | the default: one field below the next                                    |
+| `columns` | a grid of two columns from 48rem wide                                    |
+| `thirds`  | a grid of three columns from 48rem wide                                  |
+| `inline`  | fields along one line, wrapping when it fills; for radios and checkboxes |
+
+`legendStyle` decides how the legend looks. `heading`, the default, sets it as
+a heading; `label` makes it match the label of a single field; `hidden` leaves
+it for screen readers only. A fieldset with no `legend` renders nothing, and
+one fieldset can sit inside another.
+
+## Props
+
+<Props of="form/Fieldset" />

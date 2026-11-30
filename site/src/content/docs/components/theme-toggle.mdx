@@ -1,0 +1,34 @@
+---
+title: ThemeToggle
+description: The light and dark switch — remembered, and applied before the page paints.
+order: 56
+component: interactive/ThemeToggle
+---
+
+```astro live
+<ThemeToggle />
+```
+
+The switch exists only on a site whose `src/consts.ts` sets `COLOR_MODE` to
+`auto`. Until the visitor picks a mode, the site matches the system's light or
+dark setting. CSS does that, so the switch is in the right position before any
+script has run, and it moves by itself when the system setting changes.
+
+There are just two positions: one matching the system, and its reverse. A
+click turns the page to the opposite of what it shows. When that lands back on
+the system's setting, the saved choice is dropped, and from then on the system
+decides again. Any other choice is kept in the browser. A script inlined in
+`BaseHead` puts it in place before anything is painted, so a dark page never
+flashes white, and every other tab the visitor has open on the site follows
+along.
+
+Screen readers hear what a press will do: "Switch to dark mode" on a light
+page and "Switch to light mode" on a dark one. `darkLabel` and `lightLabel`
+change those words. In forced-colors mode (Windows High Contrast, for one), the
+thumb is filled with `ButtonText`, the color the system gives button labels.
+
+The same switch is in this site's header.
+
+## Props
+
+<Props of="interactive/ThemeToggle" />

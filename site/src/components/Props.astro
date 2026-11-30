@@ -1,0 +1,73 @@
+---
+import { components, docHtml, propsOf, valuesOf } from "~/props.ts";
+
+interface Props {
+  /** The component's file under src/components, without `.astro`: `Button`, `wrapper/Section`. */
+  of: string;
+}
+
+const { of } = Astro.props;
+
+if (!(of in components))
+  throw new Error(`<Props of="${of}">: no src/components/${of}.astro`);
+const props = propsOf(of);
+
+// The universal two last, as every component declares them.
+const rows = [
+  ...props.filter((p) => p.name !== "render" && p.name !== "class"),
+  ...props.filter((p) => p.name === "render"),
+];
+---
+
+{
+  rows.length <= 1 && (
+    <p class="props_note">
+      It takes only <code>render</code>, and passes any other attribute to its
+      root element.
+    </p>
+  )
+}
+{
+  rows.length > 1 && (
+    <div
+      class="props_wrap"
+      tabindex="0"
+      role="region"
+      aria-label={`${of} props`}
+    >
+      <table class="props_table">
+        <thead>
+          <tr>
+            <th scope="col">Prop</th>
+            <th scope="col">Type</th>
+            <th scope="col">Default</th>
+            <th scope="col">Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((p) => (
+            <tr>
+              <th scope="row">
+                <code>{p.name}</code>
+                {!p.optional && <span class="props_required">required</span>}
+              </th>
+              <td>
+                <code class="props_type">{valuesOf(p).join(" | ")}</code>
+              </td>
+              <td>{p.default ? <code>{p.default}</code> : "—"}</td>
+              <td set:html={docHtml(p.doc)} />
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+{
+  rows.length > 1 && (
+    <p class="props_note">
+      Every other attribute is passed to the root element. <code>class</code>{" "}
+      takes utility classes only.
+    </p>
+  )
+}

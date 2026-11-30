@@ -1,0 +1,590 @@
+/* The docs site's look, past what the framework's own styles give: the page
+   grid, the sidebar, an article and the blocks inside one. Pages here carry
+   classes and nothing else; their CSS all lives in this file. */
+
+@layer components {
+  :root {
+    --mono-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    /* /style-guide sticks its chapter bar this far down, clear of the
+       docs header, which is 3.5rem tall. */
+    --style-guide-top: 3.5rem;
+    /* The code themes paint the same two greys (site/src/code-theme.ts). */
+    --code-background: var(--neutral-100);
+  }
+
+  /* Dark, whether picked with the switch or left to the system. */
+  :root[data-mode="dark"] {
+    --code-background: var(--neutral-900);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-mode="light"]) {
+      --code-background: var(--neutral-900);
+    }
+  }
+
+  /* ---- Shell ---------------------------------------------------------- */
+
+  .docs_wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    max-width: var(--max-width-main);
+    margin-inline: auto;
+    padding-inline: var(--site-margin);
+
+    @media (width >= 62rem) {
+      grid-template-columns: 15rem minmax(0, 46rem);
+      gap: var(--space-10);
+    }
+  }
+
+  /* Pinned under the header, whose height is 3.5rem. */
+  .docs_menu {
+    position: sticky;
+    top: 3.5rem;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-inline: calc(var(--site-margin) * -1);
+    padding: var(--space-2) var(--site-margin);
+    border: 0;
+    border-bottom: var(--border-width) solid var(--border);
+    background-color: var(--background);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--text-small);
+    cursor: pointer;
+
+    @media (width >= 62rem) {
+      display: none;
+    }
+  }
+
+  /* ---- Sidebar -------------------------------------------------------- */
+
+  /* A popover. Narrow, it opens as a drawer on the left edge; from 62rem it
+     shows unopened, as a sticky column beside the article. */
+  .docs-nav_wrap {
+    inset: 0 auto 0 0;
+    width: min(20rem, 85vw);
+    height: 100dvh;
+    margin: 0;
+    padding: var(--space-5) var(--space-4);
+    overflow-y: auto;
+    border: 0;
+    border-right: var(--border-width) solid var(--border);
+    background-color: var(--background);
+    color: var(--text);
+
+    @media (width >= 62rem) {
+      position: sticky;
+      top: 3.5rem;
+      display: block;
+      width: auto;
+      height: calc(100dvh - 3.5rem);
+      padding: var(--space-7) var(--space-1) var(--space-7) 0;
+      border: 0;
+      background: none;
+    }
+  }
+
+  .docs-nav_wrap::backdrop {
+    background-color: rgb(0 0 0 / 0.4);
+  }
+
+  .docs-nav_group + .docs-nav_group {
+    margin-top: var(--space-6);
+  }
+
+  .docs-nav_label {
+    margin-bottom: var(--space-1);
+    color: var(--text-2);
+    font-size: var(--text-xsmall);
+    font-weight: var(--primary-semibold);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .docs-nav_list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .docs-nav_list a {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 0.3125rem 0.625rem;
+    border-radius: var(--radius-small);
+    color: var(--text-2);
+    font-size: var(--text-small);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--text);
+    }
+
+    &[aria-current] {
+      color: var(--text);
+      background-color: var(--background-2);
+      font-weight: var(--primary-medium);
+    }
+  }
+
+  .docs-nav_badge,
+  .docs_badge {
+    padding: 0 0.375rem;
+    border-radius: var(--radius-xsmall);
+    background-color: var(--background-3);
+    color: var(--text);
+    font-size: 0.6875rem;
+    font-weight: var(--primary-semibold);
+    line-height: 1.6;
+  }
+
+  /* ---- Article -------------------------------------------------------- */
+
+  .docs_main {
+    min-width: 0;
+    padding-block: var(--space-8) var(--space-11);
+  }
+
+  .docs_header {
+    padding-bottom: var(--space-6);
+    margin-bottom: var(--space-7);
+    border-bottom: var(--border-width) solid var(--border);
+  }
+
+  .docs_eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-2);
+    font-size: var(--text-xsmall);
+    font-weight: var(--primary-semibold);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .docs_source {
+    margin-left: auto;
+    padding: 0.125rem 0.5rem;
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-small);
+    color: var(--text);
+    letter-spacing: 0;
+    text-decoration: none;
+    text-transform: none;
+  }
+
+  .docs_title {
+    margin-top: var(--space-3);
+    font-size: var(--h3);
+  }
+
+  .docs_lead {
+    margin-top: var(--space-3);
+    color: var(--text-2);
+    font-size: var(--text-large);
+  }
+
+  .docs_footer {
+    margin-top: var(--space-10);
+    padding-top: var(--space-6);
+    border-top: var(--border-width) solid var(--border);
+  }
+
+  .docs_edit {
+    color: var(--text-2);
+    font-size: var(--text-small);
+  }
+
+  .docs_pager {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    margin-top: var(--space-5);
+  }
+
+  .docs_pager_link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: var(--space-3) var(--space-4);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-main);
+    color: var(--text);
+    font-weight: var(--primary-medium);
+    text-decoration: none;
+
+    &:hover {
+      border-color: var(--text-2);
+    }
+
+    /* Right-hand column, even on the first page, where nothing comes before. */
+    &.next {
+      grid-column: 2;
+      align-items: end;
+      text-align: end;
+    }
+  }
+
+  .docs_pager_link span {
+    color: var(--text-2);
+    font-size: var(--text-xsmall);
+    font-weight: var(--primary-regular);
+  }
+
+  /* ---- Prose: the page's Markdown, one level deep ---------------------- */
+
+  .docs-prose > * + * {
+    margin-top: var(--space-4);
+  }
+
+  .docs-prose > h2 {
+    margin-top: var(--space-10);
+    font-size: var(--h4);
+  }
+
+  .docs-prose > h3 {
+    margin-top: var(--space-8);
+    font-size: var(--h6);
+  }
+
+  /* Same weight as the two above, so it has to come after them. */
+  .docs-prose > :is(h2, h3) + * {
+    margin-top: var(--space-3);
+  }
+
+  .docs-prose > :is(ul, ol) {
+    padding-left: 1.25em;
+  }
+
+  .docs-prose > :is(ul, ol) li + li {
+    margin-top: var(--space-1);
+  }
+
+  .docs-prose > :is(ul, ol) li::marker {
+    color: var(--text-2);
+  }
+
+  /* An item holding several blocks spaces them the way the page spaces its
+     own, and a list of such items moves its items further apart. */
+  .docs-prose > :is(ul, ol) li > * + * {
+    margin-top: var(--space-3);
+  }
+
+  .docs-prose > :is(ul, ol):has(> li > :is(p, .code_wrap, pre)) > li + li {
+    margin-top: var(--space-4);
+  }
+
+  /* Prose lists restore the markers that base.css removes from all lists. */
+  .docs-prose > ul {
+    list-style-type: disc;
+  }
+
+  .docs-prose > :is(ul, ol) ul {
+    list-style-type: circle;
+  }
+
+  .docs-prose > ol,
+  .docs-prose > :is(ul, ol) ol {
+    list-style-type: decimal;
+  }
+
+  .docs-prose > :is(p, ul, ol, table, .aside_wrap) a {
+    color: var(--link-text);
+    text-decoration-color: var(--link-border);
+    text-underline-offset: 0.2em;
+
+    &:hover {
+      text-decoration-color: currentcolor;
+    }
+  }
+
+  .docs-prose > :is(p, ul, ol, table, .aside_wrap, h2, h3) code:not(pre code) {
+    padding: 0.0625em 0.3em;
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-xsmall);
+    background-color: var(--background-2);
+    font-family: var(--mono-family);
+    font-size: 0.875em;
+  }
+
+  .docs-prose > table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: var(--text-small);
+  }
+
+  .docs-prose > table :is(th, td) {
+    padding: var(--space-2) var(--space-3) var(--space-2) 0;
+    border-bottom: var(--border-width) solid var(--border);
+    text-align: start;
+    vertical-align: top;
+  }
+
+  .docs-prose > table th {
+    font-weight: var(--primary-semibold);
+  }
+
+  .docs-prose > blockquote {
+    padding-left: var(--space-4);
+    border-left: 0.1875rem solid var(--border);
+    color: var(--text-2);
+  }
+
+  /* ---- Code ----------------------------------------------------------- */
+
+  pre.astro-code {
+    overflow-x: auto;
+    font-family: var(--mono-family);
+    font-size: var(--text-small);
+    line-height: 1.6;
+  }
+
+  /* Both themes ride on every token; the mode picks one. */
+  .astro-code,
+  .astro-code span {
+    color: var(--shiki-light);
+  }
+
+  :root[data-mode="dark"] :is(.astro-code, .astro-code span) {
+    color: var(--shiki-dark);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-mode="light"]) :is(.astro-code, .astro-code span) {
+      color: var(--shiki-dark);
+    }
+  }
+
+  /* The bare block is already a finished box. Once the layout's script has
+     wrapped it, the box moves to the wrapper and the block sheds its own. */
+  pre.astro-code,
+  .code_wrap {
+    padding: var(--space-4);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-main);
+    background-color: var(--code-background);
+    text-align: start;
+  }
+
+  .code_wrap {
+    padding-top: var(--space-3);
+  }
+
+  .code_wrap pre.astro-code {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .code_lang {
+    margin-bottom: var(--space-2);
+    color: var(--text-2);
+    font-family: var(--mono-family);
+    font-size: var(--text-xsmall);
+  }
+
+  .code_body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    column-gap: var(--space-3);
+  }
+
+  .copy_button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    /* The height of one code line, which lines it up with the code's top row. */
+    height: calc(var(--text-small) * 1.6);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-2);
+    font: inherit;
+    font-size: var(--text-xsmall);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--text);
+    }
+  }
+
+  /* ---- Example: a component live, its code below ---------------------- */
+
+  .example_wrap {
+    margin-inline: 0;
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-main);
+    overflow: hidden;
+
+    /* On a phone, whole style-guide sections need every pixel: the frame
+       runs out to the screen's edges. */
+    &:has(> [data-stage="sections"]) {
+      @media (width < 48rem) {
+        margin-inline: calc(var(--site-margin) * -1);
+        border-inline: 0;
+        border-radius: 0;
+      }
+    }
+  }
+
+  .example_wrap > :is(pre.astro-code, .code_wrap) {
+    border: 0;
+    border-top: var(--border-width) solid var(--border);
+    border-radius: 0;
+  }
+
+  .example_stage {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-7) var(--space-6);
+
+    & > [class] {
+      margin-block: 0;
+    }
+
+    &[data-stage="stack"] {
+      flex-direction: column;
+      align-items: stretch;
+      gap: var(--space-4);
+    }
+
+    &[data-stage="block"] {
+      display: block;
+    }
+
+    &[data-stage="full"] {
+      display: block;
+      padding: 0;
+    }
+
+    /* Style-guide sections, one under another, inset from the frame's
+       sides: the page margin on a phone, a fixed step from 48rem. */
+    &[data-stage="sections"] {
+      flex-direction: column;
+      align-items: stretch;
+      gap: var(--space-8);
+      padding-inline: var(--site-margin);
+
+      @media (width >= 48rem) {
+        padding-inline: var(--space-6);
+      }
+    }
+  }
+
+  /* ---- Tables of props, classes, variants and skills ------------------ */
+
+  .props_wrap {
+    overflow-x: auto;
+  }
+
+  .props_table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-small);
+  }
+
+  .props_table :is(th, td) {
+    padding: var(--space-2) var(--space-3) var(--space-2) 0;
+    border-bottom: var(--border-width) solid var(--border);
+    text-align: start;
+    vertical-align: top;
+  }
+
+  .props_table thead th {
+    color: var(--text-2);
+    font-weight: var(--primary-medium);
+  }
+
+  .props_table tbody th {
+    white-space: nowrap;
+  }
+
+  .props_table code {
+    font-family: var(--mono-family);
+    font-size: 0.875em;
+  }
+
+  .props_required {
+    display: block;
+    color: var(--text-2);
+    font-size: var(--text-xsmall);
+    font-weight: var(--primary-regular);
+  }
+
+  .props_type {
+    color: var(--text-2);
+  }
+
+  .props_note {
+    color: var(--text-2);
+    font-size: var(--text-small);
+  }
+
+  /* ---- Aside ---------------------------------------------------------- */
+
+  /* A note keeps the plain border colour; a tip and a caution recolour it. */
+  .aside_wrap {
+    padding: var(--space-3) var(--space-4);
+    border: var(--border-width) solid var(--border);
+    border-left-width: 0.1875rem;
+    border-radius: var(--radius-small);
+    background-color: var(--background-2);
+
+    & > * + * {
+      margin-top: var(--space-2);
+    }
+
+    &.tip {
+      border-left-color: var(--heading-accent);
+    }
+
+    &.caution {
+      border-left-color: var(--text);
+    }
+  }
+
+  .aside_title {
+    font-size: var(--text-small);
+    font-weight: var(--primary-semibold);
+  }
+
+  /* ---- Home page ------------------------------------------------------ */
+
+  /* The hero and its glow fill the screen under the 3.5rem header. */
+  .home-hero_wrap {
+    min-height: calc(100svh - 3.5rem);
+  }
+
+  .home-install_wrap {
+    width: min(100%, 36rem);
+  }
+
+  .home-feature_wrap {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    width: 100%;
+    height: 100%;
+    padding: var(--space-5);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-main);
+
+    /* The column's gap spaces the card's parts; their margins would add to it. */
+    & > [class] {
+      margin-block: 0;
+    }
+  }
+}

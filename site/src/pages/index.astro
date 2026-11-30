@@ -1,0 +1,129 @@
+---
+import Layout from "~/layouts/Layout.astro";
+import Section from "@/components/wrapper/Section.astro";
+import Heading from "@/components/typography/Heading.astro";
+import Paragraph from "@/components/typography/Paragraph.astro";
+import Eyebrow from "@/components/typography/Eyebrow.astro";
+import ButtonWrapper from "@/components/wrapper/ButtonWrapper.astro";
+import Button from "@/components/Button.astro";
+import Row from "@/components/wrapper/Row.astro";
+import Col from "@/components/wrapper/Col.astro";
+import Icon from "@/components/media/Icon.astro";
+import Aurora from "~/components/Aurora.astro";
+import WhyTrix from "~/components/WhyTrix.astro";
+import { Code } from "astro:components";
+import { codeThemes } from "~/code-theme.ts";
+import { organization, website } from "@/utils/schema.ts";
+// The site's tsconfig and Vite config both send this to site/src/consts.ts.
+import { CREATE_COMMAND, REPO } from "@/consts.ts";
+import pkg from "../../../package.json";
+
+// `span` gives a card more than the default third of the row.
+type Feature = {
+  icon: string;
+  title: string;
+  text: string;
+  span?: number;
+};
+
+const features: Feature[] = [
+  {
+    icon: "palette",
+    title: "A style guide that builds itself",
+    text: "Your type, colours, spacing, layout, motion and icons on one page, drawn from your own tokens whenever the site builds, so it shows what the code holds today. Hand it to a client as it stands.",
+    span: 6,
+  },
+  {
+    icon: "arrows-left-right",
+    title: "Moves sites in",
+    text: "Agent skills carry a site across from Webflow, Framer or WordPress, and from Wix or Squarespace too, with its pages and assets, its SEO and redirects, its CMS collections and its other languages. The content lands in Astro content collections or in a CMS such as Sanity, run headless, and the skills hold the rebuild up against the original.",
+    span: 6,
+  },
+  {
+    icon: "squares-four",
+    title: "A 12-column grid",
+    text: "Row and Col take spans, offsets and order, then stack on tablets and phones without a line of CSS.",
+  },
+  {
+    icon: "arrows-out-line-horizontal",
+    title: "Fluid type and spacing",
+    text: "Give each size for a phone and for a desktop. Everything between is worked out, and the visitor's font size is respected.",
+  },
+  {
+    icon: "figma-logo",
+    title: "Shared with Figma",
+    text: "Tokens export to Figma variables and come back again, so design and code use the same names and values.",
+  },
+  {
+    icon: "stack",
+    title: "Components built without libraries",
+    text: "Sections, forms, tabs, sliders, filters and modals, each accessible as it comes. They are plain HTML and CSS, and any script is one Trix writes itself: no jQuery, GSAP, Swiper or Finsweet.",
+  },
+  {
+    icon: "rocket-launch",
+    title: "Ready for launch day",
+    text: "One setting switches on a Content Security Policy. Trackers wait behind a cookie banner for the visitor's consent, both colour modes come built in, and each page carries its own metadata and structured data.",
+  },
+  {
+    icon: "check-circle",
+    title: "Tested in every engine",
+    text: "Once a week, every page goes through Chromium, Firefox and WebKit and is held to WCAG 2.2 AA.",
+  },
+];
+---
+
+<Layout schema={[organization(), website()]}>
+  <Section
+    paddingTop="large"
+    paddingBottom="large"
+    align="center"
+    gap="6"
+    class="home-hero_wrap"
+  >
+    <Aurora slot="background" />
+    <Eyebrow variant="tag">
+      <span class="text-transform-none">v{pkg.trix.version}</span>
+    </Eyebrow>
+    <Heading tag="h1" variant="display" maxWidth={14} class="alignment-center">
+      The design-ready framework for Astro
+    </Heading>
+    <Paragraph variant="large" maxWidth={34} class="alignment-center">
+      Accessible components, fluid tokens and a 12-column grid, with one design
+      system that Figma and the code both read.
+    </Paragraph>
+    <div class="home-install_wrap">
+      <Code
+        code={CREATE_COMMAND}
+        lang="bash"
+        themes={codeThemes}
+        defaultColor={false}
+      />
+    </div>
+    <ButtonWrapper marginTop="0">
+      <Button element="link" href="/docs">Read the docs</Button>
+      <Button element="link" href={REPO} emphasis="secondary">GitHub</Button>
+    </ButtonWrapper>
+  </Section>
+
+  <Section paddingTop="small" paddingBottom="large">
+    <Row rowGap="8" animate>
+      {
+        features.map(({ icon, title, text, span }) => (
+          <Col span={span ?? 4}>
+            <div class="home-feature_wrap">
+              <Icon name={icon} variant="medium" />
+              <Heading tag="h2" variant="h6">
+                {title}
+              </Heading>
+              <Paragraph variant="small" maxWidth={60} class="color-faded">
+                {text}
+              </Paragraph>
+            </div>
+          </Col>
+        ))
+      }
+    </Row>
+  </Section>
+
+  <WhyTrix />
+</Layout>

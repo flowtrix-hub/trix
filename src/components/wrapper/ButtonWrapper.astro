@@ -1,0 +1,28 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import type { SpaceStep } from "@/styles/generated/tokens.ts";
+import { slotContent } from "@/utils/slots.ts";
+
+type WrapperMargin = "default" | "0" | SpaceStep | "auto";
+
+interface Props extends HTMLAttributes<"div"> {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** Top margin ahead of the button group. */
+  marginTop?: WrapperMargin;
+}
+
+const {
+  render = true,
+  marginTop = "default",
+  class: extra,
+  ...passed
+} = Astro.props;
+
+const html = render ? await slotContent(Astro.slots) : "";
+const classes = ["button-wrapper"];
+if (marginTop !== "default") classes.push(`margin-top-${marginTop}`);
+if (extra) classes.push(extra);
+---
+
+{html && <div class={classes.join(" ")} {...passed} set:html={html} />}

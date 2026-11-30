@@ -1,0 +1,29 @@
+// Deploys trix.flowtrix.workers.dev, the docs in site/. A project made with
+// `npm create trix-astro` gets a config of its own; .gitattributes keeps this
+// one out of the archive it is made from.
+//
+// Workers Builds runs `npm run docs:build` first (Settings → Builds, set under
+// both Production and Previews Base), then `wrangler deploy` on the
+// production branch and `wrangler preview` on every other. A branch keeps the
+// build settings of its first build, so a change to Previews Base only reaches
+// branches made after it.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "trix",
+  "compatibility_date": "2026-08-13",
+  // No script: Cloudflare serves the build's files, and any path it lacks gets
+  // 404.html with a 404 status.
+  "assets": {
+    "directory": "./site/dist",
+    "not_found_handling": "404-page",
+  },
+  // `wrangler preview` needs the key. It stays empty: the site has no bindings
+  // or variables that previews would need apart.
+  "previews": {},
+  "observability": {
+    "enabled": true,
+  },
+  // For a custom domain, add the host here and change SITE_URL in
+  // site/src/consts.ts to match:
+  // "routes": [{ "pattern": "docs.example.com", "custom_domain": true }],
+}

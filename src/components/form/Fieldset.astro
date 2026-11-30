@@ -1,0 +1,90 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { slotContent } from "@/utils/slots.ts";
+
+interface Props extends HTMLAttributes<"fieldset"> {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** Caption for the group. Nothing renders without it. */
+  legend?: string;
+  /** Arrangement of the grouped fields: one per row, two or three columns, or wrapped along a line. */
+  variant?: "stack" | "columns" | "thirds" | "inline";
+  /** How the legend looks. */
+  legendStyle?: "heading" | "label" | "hidden";
+}
+
+const {
+  render = true,
+  legend,
+  variant = "stack",
+  legendStyle = "heading",
+  class: className,
+  ...rest
+} = Astro.props;
+
+const fields = render && legend ? await slotContent(Astro.slots) : "";
+const layout = variant === "stack" ? undefined : variant;
+const legendClass = [
+  `form-fieldset_legend form-fieldset_legend-${legendStyle}`,
+  legendStyle === "heading" && "text-style-h5",
+  legendStyle === "label" && "field-label text-style-main",
+  legendStyle === "hidden" && "sr-only",
+];
+---
+
+{
+  fields && (
+    <fieldset class:list={["form-fieldset", layout, className]} {...rest}>
+      <legend class:list={legendClass}>{legend}</legend>
+      <div class="form-fieldset_fields">
+        <Fragment set:html={fields} />
+      </div>
+    </fieldset>
+  )
+}
+
+<style is:global>
+  @layer components {
+    .form-fieldset {
+      width: 100%;
+      min-width: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    .form-fieldset_legend {
+      padding: 0;
+      margin-bottom: var(--space-2);
+    }
+
+    .form-fieldset_legend-heading {
+      margin-bottom: var(--space-3);
+    }
+
+    .form-fieldset_fields {
+      display: grid;
+      gap: var(--space-5);
+    }
+
+    /* Variant selectors reach nested fieldsets' fields too, on purpose. */
+    .form-fieldset.inline .form-fieldset_fields {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-3) var(--space-5);
+
+      & > * {
+        width: auto;
+      }
+    }
+
+    @media (width >= 48rem) {
+      .form-fieldset.columns .form-fieldset_fields {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .form-fieldset.thirds .form-fieldset_fields {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+  }
+</style>

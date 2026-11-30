@@ -1,0 +1,91 @@
+---
+title: Video
+description: Background and inline video at a fixed ratio, with a pause button wherever the design wants it.
+order: 41
+component: media/Video
+---
+
+```astro
+<Video src="/video/demo.webm" poster="/video/demo.jpg" />
+```
+
+By default a video autoplays, muted and looping, at 16:9 — the background
+clip most designs ask for. `variant` sets the frame's shape: `2-1`, `16-9`,
+`3-2` and `5-4` run wide, `1-1` is square, and `4-5` and `2-3` stand tall.
+`custom` takes its shape from `ratio`. `auto` keeps the shape of the video
+itself, and so it requires `width` and `height`, the file's size in pixels,
+which let the page hold the space before the video arrives; the dev server
+warns when either is missing.
+
+## Loading and playback
+
+An autoplaying video fetches none of its footage until it scrolls into view,
+plays while it is on screen and pauses when it leaves — a page of videos costs
+only the ones being watched. Give it a `poster`: that is what shows until then,
+and what shows without JavaScript.
+
+`loading` starts out as `lazy`. In browsers that can put off loading a video,
+even the poster and the file's details then wait until the video comes close
+to the screen; the rest fetch the poster along with the page. A video that is
+in view as soon as the page opens, such as a hero, should take
+`loading="eager"`.
+
+`desktopOnly` keeps a heavy background video off phones and tablets: below
+the `large` breakpoint the poster stands alone and nothing downloads.
+
+## The pause button
+
+Moving content that plays for more than five seconds must be pausable (WCAG
+2.2.2), so an autoplaying video shows a pause button. `pausePosition` puts it
+in any of nine places:
+
+```astro
+<Video src="/video/demo.webm" pausePosition="top-left" />
+```
+
+`top-left`, `top`, `top-right`, `left`, `center`, `right`, `bottom-left`,
+`bottom` and `bottom-right` (default). With reduced motion the video starts
+paused, but that doesn't stand in for the button, which stays: visitors who
+never set the preference must be able to halt it as well. `pauseButton={false}`
+takes the button away, and only suits a video that plays once and is over in
+five seconds or less. On a looping one, the dev server warns.
+
+## Background video
+
+A video behind a section's content goes in `Section`'s `background` slot,
+where it fills the section. Like every autoplaying video, it still gets a pause
+button, and the button stays clickable on top of the background:
+
+```astro
+<Section theme="dark">
+  <Video slot="background" src="/video/demo.webm" poster="/video/demo.jpg" />
+  <Heading>Built to last</Heading>
+</Section>
+```
+
+## Captions
+
+Whatever goes between `Video`'s tags ends up inside the `<video>` element, so
+captions for anything spoken go in as a `<track>`:
+
+```astro
+<Video
+  src="/video/interview.webm"
+  poster="/video/interview.jpg"
+  autoplay={false}
+  muted={false}
+  loop={false}
+  controls
+>
+  <track
+    kind="captions"
+    src="/video/interview.vtt"
+    srclang="en"
+    label="English"
+  />
+</Video>
+```
+
+## Props
+
+<Props of="media/Video" />

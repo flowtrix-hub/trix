@@ -1,0 +1,38 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import type { TextStyle } from "@/styles/generated/tokens.ts";
+import { slotContent } from "@/utils/slots.ts";
+
+type ParagraphStyle = "inherit" | TextStyle;
+
+interface Props extends HTMLAttributes<"p"> {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** HTML tag to output. */
+  tag?: "p" | "span" | "div";
+  /** The text style it is set in. */
+  variant?: ParagraphStyle;
+  /** Caps the measure at this many characters. Defaults to `60`. @min 1 @int */
+  maxWidth?: number;
+}
+
+const {
+  render = true,
+  tag: Tag = "p",
+  variant = "inherit",
+  maxWidth,
+  class: extra,
+  ...passed
+} = Astro.props;
+
+const html = render ? await slotContent(Astro.slots) : "";
+const classes = ["text"];
+if (variant !== "inherit") classes.push(`text-style-${variant}`);
+if (extra) classes.push(extra);
+const attributes = {
+  style: maxWidth ? `--_mw: ${maxWidth}ch;` : undefined,
+  ...passed,
+};
+---
+
+{html && <Tag class={classes.join(" ")} {...attributes} set:html={html} />}
