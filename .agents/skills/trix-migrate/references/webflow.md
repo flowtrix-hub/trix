@@ -269,16 +269,15 @@ The tokens, held by `src/styles/tokens.css`:
 From Groundwork on, they sit in `public/`, in the folders the export gave
 them, so a relative path such as `url(../images/x.jpg)` still resolves.
 `TRIX.md` → Assets keeps page imagery out of `public/`; the exception ends with
-pass 2, which deletes `images/`. Once the finishing checks are done, only
-`site.webflow.css`, and `normalize.css` if step 2 kept it, remain in
-`public/css/` with their `<link>`s; so do the `documents/` folder and the
-videos moved to `public/video/`.
+pass 2, which deletes `images/`. The finishing checks delete `public/css/` and
+its `<link>`s, once every rule the stylesheets held is in Trix's layers. Only
+the `documents/` folder and the videos moved to `public/video/` stay.
 
 | Piece                           | Sits in                         | Loaded by                                                                                                                                                                                                                                                        | Goes                                                                                                                                                                                                               |
 | ------------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `normalize.css`                 | `public/css/`                   | a `<link rel="stylesheet">` in `BaseLayout`'s head: no layer                                                                                                                                                                                                     | finishing step 2, unless a view moves                                                                                                                                                                              |
+| `normalize.css`                 | `public/css/`                   | a `<link rel="stylesheet">` in `BaseLayout`'s head: no layer                                                                                                                                                                                                     | finishing step 2                                                                                                                                                                                                   |
 | `webflow.css`                   | `public/css/`                   | the next `<link>`, the same way                                                                                                                                                                                                                                  | finishing step 1                                                                                                                                                                                                   |
-| `site.webflow.css`              | `public/css/`                   | the last `<link>`, the same way                                                                                                                                                                                                                                  | rule by rule in pass 2; the rest stays global                                                                                                                                                                      |
+| `site.webflow.css`              | `public/css/`                   | the last `<link>`, the same way                                                                                                                                                                                                                                  | rule by rule in pass 2; the rest in finishing step 3                                                                                                                                                               |
 | jQuery                          | Webflow's CDN, as in the export | its `<script is:inline>` in `BaseLayout`, copied from the export's own tag, before `webflow.js`. Groundwork also adds the host of that `src` to `package.json` → `trix.allow`, its value naming jQuery: `"jQuery for webflow.js, until the last page's pass 2"`. | with `webflow.js`                                                                                                                                                                                                  |
 | `webflow.js`                    | `public/js/`                    | `<script is:inline src="/js/webflow.js">` in `BaseLayout`                                                                                                                                                                                                        | once the last page's pass 2 has rebuilt every widget ([Embeds and scripts](#embeds-and-scripts))                                                                                                                   |
 | `data-wf-site`, `data-wf-page`  | `BaseLayout`'s `<html>`         | read by `webflow.js`; a page passes in its `data-wf-page` while it is in pass 1, and stops once its own pass 2 is done                                                                                                                                           | with `webflow.js`                                                                                                                                                                                                  |
@@ -315,7 +314,8 @@ node .agents/skills/trix-migrate/scripts/split-css.mjs <css-file>
   `.trix/class-map.md` already maps its classes to a Trix component.
   `LIBRARY CSS` groups are rebuilt as [Libraries](#libraries) says.
 - Shared and global rules wait for a person to place them; the script assigns
-  none.
+  none. By the end of [Finishing checks](#finishing-checks), each is in a
+  component, `src/styles/base.css` or a token.
 
 ## Pass 1: page files that match live
 
@@ -859,16 +859,32 @@ across.
 
 Run these once the last page is signed off and pass 3 is done.
 
+The three stylesheets in `public/css/` sit outside every cascade layer, so
+whatever they still hold outranks all of Trix, utilities included, and
+`npm run check` never reads them. None of them stays. Each step below removes
+one the same way: capture `before` with `visual-check.mjs` while the file
+still loads, delete it and its `<link>`, capture `after`, and run `compare`.
+For each view that moves, write the value the page relied on into its token in
+`tokens.css`, or into `src/styles/base.css` with its lengths as tokens, and
+capture `after` again until `compare` exits 0. Never raise a selector's
+specificity to win: inside the layers, the rule that wins is the one in the
+right layer.
+
 1. Remove `webflow.css`. Every rule it held is either for a `w-` class, now
-   gone, or now set in Trix's base styles. Prove it: capture `before` with
-   `visual-check.mjs` while the file still loads, delete it and its `<link>`,
-   capture `after`, and run `compare`. For each view that moves, write the
-   value the page relied on into `src/styles/base.css`, or into its token in
-   `tokens.css`, and capture `after` again until `compare` exits 0. The file
-   never comes back: the prefix grep below forbids it.
-2. Capture `before`, remove `normalize.css`, capture `after`, and run
-   `compare`. If it exits 0, the file stays out. If it marks a view, put the
-   file back and list it in the report with that reason.
+   gone, or now set in Trix's base styles. The file never comes back: the
+   prefix grep below forbids it.
+2. Remove `normalize.css`. Trix's base styles do its job; a view that moves
+   needs one value from it, not the file.
+3. Remove `site.webflow.css`. First, its `split-css` overview shows no groups:
+   the first line counts `0 component groups`, and no row follows the `GROUP`
+   header, so every component's rules have moved. What is left is site-wide:
+   element rules, `:root` variables and the like. After the `before` capture,
+   cut each one into Trix: a value into its token, a rule on an element into
+   `src/styles/base.css` with its selector aimed at the Trix markup, a rule
+   only one component uses into that component. Then delete the file, its
+   `<link>` and the empty `public/css/`, and capture `after`. A rule that won
+   outside the layers can lose inside them, to Trix's text styles or base
+   rules; `compare` shows where, and the fix is the token those rules read.
 
 Each grep below must print what its comment says:
 
@@ -889,19 +905,20 @@ test -d public/images || echo gone
 grep -rnIi "jquery" src/ public/ package.json
 # assets still on Webflow's CDN: prints nothing
 grep -rnI "cdn.prod.website-files.com" src/ public/
+# the export's stylesheets and their folder: prints gone
+test -d public/css || echo gone
+# a stylesheet linked outside the layers: prints nothing
+grep -rnI 'rel="stylesheet"' src/layouts src/pages src/components
 ```
 
 Then:
 
-1. Rules a token or component superseded: the `split-css` overview of
-   `site.webflow.css` shows no groups. Its first line counts
-   `0 component groups`, and no row follows the `GROUP` header.
-2. `compare-pages.mjs` exits 0 on every route.
-3. `npm run check` passes: no `fs-` attribute, no `<script src>` from another
+1. `compare-pages.mjs` exits 0 on every route.
+2. `npm run check` passes: no `fs-` attribute, no `<script src>` from another
    host, no import outside `trix.allow`, no media query off the tokens.
 
-What stays global is `site.webflow.css` with its site-wide rules, any site-wide
-script in the layout, and `normalize.css`, if step 2 kept it.
+All of the site's CSS is now in Trix's layers. What stays global is only a
+site-wide script in the layout, if the site has one.
 
 ## The report
 
@@ -922,7 +939,7 @@ Any format, so long as it answers each record.
 | Parity                | per page, the `compare-pages.mjs` exit code and any `MISS` rows                                                |
 | Props without a match | component, prop, and the option added                                                                          |
 | Redirects             | the redirect map, every row                                                                                    |
-| `site.webflow.css`    | the components built from its groups, the rules left global, and where each shared rule went                   |
+| `site.webflow.css`    | the components built from its groups, and where each shared and site-wide rule went                            |
 | Styles                | the number of classes kept as classes, the number turned into utilities, the lines cut from `site.webflow.css` |
 | Variables             | three counts from `.trix/variable-map.md`: new tokens, variables carried over, variables with no match         |
 | Webflow pieces        | path and line of each, and why it stays                                                                        |
