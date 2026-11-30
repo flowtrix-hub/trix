@@ -169,7 +169,7 @@ function groupReport() {
     out.push(
       "",
       `/* ${crossing.length} rule(s) also touch: ${[...touched].join(", ")}`,
-      "   each one moves to one side, is copied to both, or stays global */",
+      "   each one moves to one side, is copied to both, or goes to src/styles/base.css */",
       asCss(crossing),
     );
   }
