@@ -228,6 +228,10 @@ const asSwitch =
       background-color: var(--_ink);
     }
 
+    .form-choice.toggle:dir(rtl):has(:checked) .form-choice_mark::after {
+      translate: -1.2em 0;
+    }
+
     /* Chip: the whole pill inverts when checked and takes the focus ring. */
     .form-choice.chip {
       padding: 0.75em 1.5em;

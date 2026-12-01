@@ -151,10 +151,15 @@ const side = variant === "side";
     '[tabindex]:not([tabindex="-1"])',
   ].join();
 
-  const KEY_MOVES: Record<string, (at: number, last: number) => number> = {
-    ArrowRight: (at) => at + 1,
+  // `ahead` is 1, or -1 on a right-to-left page, where the next tab sits to
+  // the left.
+  const KEY_MOVES: Record<
+    string,
+    (at: number, last: number, ahead: number) => number
+  > = {
+    ArrowRight: (at, _, ahead) => at + ahead,
     ArrowDown: (at) => at + 1,
-    ArrowLeft: (at) => at - 1,
+    ArrowLeft: (at, _, ahead) => at - ahead,
     ArrowUp: (at) => at - 1,
     Home: () => 0,
     End: (_, last) => last,
@@ -182,6 +187,7 @@ const side = variant === "side";
       (tab, n) => slug(tab.textContent ?? "") || `${n + 1}`,
     );
 
+    const ahead = () => (getComputedStyle(wrap).direction === "rtl" ? -1 : 1);
     let active = 0;
     let halted = false;
     let pending: number | undefined;
@@ -203,7 +209,8 @@ const side = variant === "side";
 
       // The first show only sets the page up; later ones move.
       if (index !== active && wrap.classList.contains("is-ready")) {
-        wrap.style.setProperty("--_dir", next < active ? "-1" : "1");
+        const way = next < active ? -1 : 1;
+        wrap.style.setProperty("--_dir", `${way * ahead()}`);
         wrap.setAttribute("data-moved", "");
       }
 
@@ -252,7 +259,7 @@ const side = variant === "side";
         if (!move) return;
         event.preventDefault();
         // From this tab, not the active one: rotation may have moved on.
-        select(move(n, tabs.length - 1), true);
+        select(move(n, tabs.length - 1, ahead()), true);
       });
     }
 

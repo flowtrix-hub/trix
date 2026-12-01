@@ -58,8 +58,8 @@ export function scratchProject(root: string, site: string) {
   // with styles from outside the project (ClientRouter) for one inside it.
   edit(
     "astro.config.mjs",
-    'vite: { build: { cssTarget: "safari15.4" } }',
-    'vite: { build: { cssTarget: "safari15.4" }, resolve: { preserveSymlinks: true } }',
+    'build: { cssTarget: "safari15.4" },',
+    'build: { cssTarget: "safari15.4" },\n    resolve: { preserveSymlinks: true },',
   );
   return edit;
 }

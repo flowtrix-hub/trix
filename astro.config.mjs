@@ -161,7 +161,12 @@ export default defineConfig({
       },
     },
   },
-  // Lowers newer CSS, nesting included, for this browser. Keep it on one line:
-  // tests/scratch.ts finds and replaces it by its exact text.
-  vite: { build: { cssTarget: "safari15.4" } },
+  // cssTarget lowers newer CSS, nesting included, for this browser. Keep its
+  // line as it is: tests/scratch.ts finds it by its exact text. `exclude: 4`
+  // is Lightning CSS's Features.DirSelector: lowered, `:dir(rtl)` becomes a
+  // `:lang()` list that Chrome and Firefox reject, rule and all.
+  vite: {
+    build: { cssTarget: "safari15.4" },
+    css: { lightningcss: { exclude: 4 } },
+  },
 });

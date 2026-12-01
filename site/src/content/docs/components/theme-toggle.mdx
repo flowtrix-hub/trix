@@ -14,7 +14,9 @@ The switch exists only on a site whose `src/consts.ts` sets `COLOR_MODE` to
 dark setting. CSS does that, so the switch is in the right position before any
 script has run, and it moves by itself when the system setting changes.
 
-There are just two positions: one matching the system, and its reverse. A
+There are just two positions: one matching the system, and its reverse. The
+thumb sits at the start of the line for light and at the end for dark, so on a
+right-to-left page dark is on the left. A
 click turns the page to the opposite of what it shows. When that lands back on
 the system's setting, the saved choice is dropped, and from then on the system
 decides again. Any other choice is kept in the browser. A script inlined in

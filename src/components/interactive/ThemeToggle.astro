@@ -75,6 +75,8 @@ const {
   @layer components {
     /* In em, so the switch grows with the text around it. */
     .theme-toggle_wrap {
+      /* How far the thumb moves for dark: toward the end of the line. */
+      --_travel: 1.25em;
       position: relative;
       flex: none;
       display: inline-flex;
@@ -86,6 +88,10 @@ const {
       border-radius: var(--radius-round);
       background-color: var(--background-2);
       transition: background-color var(--hover-duration) var(--hover-ease);
+    }
+
+    .theme-toggle_wrap:dir(rtl) {
+      --_travel: -1.25em;
     }
 
     .theme-toggle_wrap .theme-toggle_thumb {
@@ -115,7 +121,7 @@ const {
 
     /* Dark: the mode the visitor picked, or the system's when none is. */
     :root[data-mode="dark"] .theme-toggle_wrap .theme-toggle_thumb {
-      translate: 1.25em 0;
+      translate: var(--_travel) 0;
     }
     :root[data-mode="dark"] .theme-toggle_wrap .theme-toggle_to-dark {
       display: none;
@@ -126,7 +132,7 @@ const {
 
     @media (prefers-color-scheme: dark) {
       :root:not([data-mode="light"]) .theme-toggle_wrap .theme-toggle_thumb {
-        translate: 1.25em 0;
+        translate: var(--_travel) 0;
       }
       :root:not([data-mode="light"]) .theme-toggle_wrap .theme-toggle_to-dark {
         display: none;

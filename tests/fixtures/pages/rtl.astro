@@ -1,0 +1,34 @@
+---
+import Layout from "@/layouts/BaseLayout.astro";
+import Section from "@/components/wrapper/Section.astro";
+import Choice from "@/components/form/Choice.astro";
+import Range from "@/components/form/Range.astro";
+import ThemeToggle from "@/components/interactive/ThemeToggle.astro";
+import Marquee from "@/components/interactive/Marquee.astro";
+import Tabs from "@/components/interactive/Tabs.astro";
+import TabLink from "@/components/interactive/TabLink.astro";
+import Paragraph from "@/components/typography/Paragraph.astro";
+
+// Right to left: each part starts at the right and moves toward the left.
+---
+
+<Layout title="Right to left">
+  <Section dir="rtl" lang="ar">
+    <Choice variant="toggle" label="أرسل لي التحديثات" checked />
+    <ThemeToggle />
+    <Range label="الميزانية" value={20} />
+    <Marquee label="عروض">
+      توصيل مجاني · بضاعة جديدة كل أسبوع · إرجاع خلال ثلاثين يومًا
+    </Marquee>
+    <Tabs>
+      <Fragment slot="links">
+        <TabLink>أحمر</TabLink>
+        <TabLink>أخضر</TabLink>
+        <TabLink>أزرق</TabLink>
+      </Fragment>
+      <Paragraph>كرز</Paragraph>
+      <Paragraph>ليمون</Paragraph>
+      <Paragraph>سماء</Paragraph>
+    </Tabs>
+  </Section>
+</Layout>

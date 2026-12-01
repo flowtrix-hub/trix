@@ -217,5 +217,10 @@ const inputId = id ?? `range-${key}`;
       border-radius: var(--radius-small);
       white-space: nowrap;
     }
+
+    /* Right to left, the start is the right edge: centring pulls the other way. */
+    .form-range:dir(rtl) :is(.form-range_handle, .form-range_output) {
+      translate: 50% 0;
+    }
   }
 </style>
