@@ -1,0 +1,49 @@
+# Publishes create-trix-astro, the installer in packages/create-trix-astro, to
+# npm. Run it by hand (Actions → Publish installer → Run workflow) once the
+# version bump in packages/create-trix-astro/package.json is on main.
+#
+# No npm token is stored anywhere. npm trusts this workflow by its filename
+# (the package's npm Settings → Trusted Publisher → GitHub Actions:
+# flowtrix-hub / trix / publish-installer.yml), and GitHub hands each run a
+# short-lived token. The version is staged, not published: it goes live only
+# when a maintainer approves it with 2FA, under Staged Packages on npmjs.com or
+# with `npm stage approve`.
+#
+# Only the Trix repository has this file: .gitattributes keeps it out of sites
+# made with `npm create trix-astro`.
+name: Publish installer
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # What npm exchanges for the right to publish.
+  id-token: write
+
+jobs:
+  publish:
+    # npm trusts GitHub-hosted runners only.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Only main's installer is released.
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+          registry-url: https://registry.npmjs.org
+
+      # Staging needs npm 11.15.0 or later.
+      - run: npm install --global npm@11
+
+      - run: npm ci
+
+      - run: npm run test:create
+
+      - name: Stage the installer
+        working-directory: packages/create-trix-astro
+        run: npm stage publish
