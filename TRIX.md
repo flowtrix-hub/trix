@@ -397,6 +397,9 @@ CSP on.
    `/* contrast: accepted — why */`; it is then reported, not failed.
 5. **Our own code:** packages, script sources and `fs-` attributes, as in
    [Behaviour: our own code](#behaviour-our-own-code).
+6. **Real tables:** no `role="table"`, `"row"`, `"cell"`, `"rowgroup"`,
+   `"columnheader"` or `"rowheader"` on anything but a table element, as in
+   [Building a page](#building-a-page).
 
 ## The style guide and components pages
 
@@ -425,13 +428,14 @@ changes that most often break them:
 
 Every page is assembled from the library's layout parts:
 
-| On the page             | Part                            | What it settles                                                                                              |
-| ----------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| a band of the page      | `Section`                       | the colour theme, the padding at each end, and the `gap` that spaces what it holds                           |
-| a short block of text   | `ContentWrapper`, never a `div` | one private value, `--_alignment`, lines up all it holds; `centered` (on `stack`) moves it all to the middle |
-| columns                 | `Row` / `Col`                   | each column's width in tracks, per breakpoint                                                                |
-| a set of repeated items | `Grid`                          | the column count, per breakpoint                                                                             |
-| a carousel              | `Slider`                        | how many slides fit across, per breakpoint                                                                   |
+| On the page              | Part                            | What it settles                                                                                              |
+| ------------------------ | ------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| a band of the page       | `Section`                       | the colour theme, the padding at each end, and the `gap` that spaces what it holds                           |
+| a short block of text    | `ContentWrapper`, never a `div` | one private value, `--_alignment`, lines up all it holds; `centered` (on `stack`) moves it all to the middle |
+| columns                  | `Row` / `Col`                   | each column's width in tracks, per breakpoint                                                                |
+| a set of repeated items  | `Grid`                          | the column count, per breakpoint                                                                             |
+| a carousel               | `Slider`                        | how many slides fit across, per breakpoint                                                                   |
+| data in rows and columns | `<table>`, never `div`s         | header cells that name each cell's row and column for a screen reader                                        |
 
 A heading over three tips, for instance, needs no new component:
 
@@ -465,6 +469,22 @@ container about with margins.
 
 **Imagery.** A page's pictures go in `src/assets/pages/<page>/`, each with alt
 text (see [Assets](#assets)).
+
+**Tables.** Content read across a row and down a column (a comparison, a plan's
+features, a timetable, a spec sheet) is a `<table>`, whatever it looks like:
+
+- column headings are `<th scope="col">` in a `<thead>`;
+- a row's label is `<th scope="row">`;
+- every other cell is a `<td>`, in a `<tbody>`.
+
+A `<caption>`, or `aria-labelledby` pointing at the heading above, gives the
+table a name a screen reader announces. The look is CSS on those elements. On a
+phone a row can stack into a card, with each `<td>` carrying a `data-label` that
+CSS shows as its column's name. A Markdown table in a collection renders as a
+`<table>` already. Cards, logos and columns of text are not tables; they stay
+`Grid` or `Row` / `Col`. Never build a table from `div`s or a CSS grid, and never
+patch one with `role="row"` or `role="cell"`: `npm run check` fails on those
+roles anywhere but a table.
 
 **Background video.** A video behind a section goes in `Section`'s `background`
 slot, and it keeps its pause button like any other:

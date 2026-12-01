@@ -20,6 +20,9 @@ order: 12
   content can be paused ([Motion](/docs/system/motion)).
 - **Targets** — interactive controls are at least 24 by 24 px.
 - **Headings** — `Heading`'s `tag` keeps the outline right whatever the size.
+- **Tables** — rows and columns of data are a `<table>`, with `<th scope>`
+  headers, so a screen reader names each cell's row and column. Never `div`s:
+  `npm run check` fails on ARIA table roles anywhere but a table.
 - **Images** — `Img` without `alt` is decorative (`alt=""`); with it, described.
 - **Forms** — every field has a label (visible or not), `required` is marked,
   and inputs carry the right `type` and `autocomplete`.

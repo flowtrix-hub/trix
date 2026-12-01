@@ -13,6 +13,8 @@
  *   5. Behaviour is our own code: no package imported in src/ but the ones
  *      Trix uses or `package.json` → `trix.allow` names, no `<script src>`
  *      from another site, no Finsweet `fs-` attribute.
+ *   6. Tables are tables: no ARIA table role (`role="row"`, `role="cell"`…)
+ *      on anything but a table element.
  */
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -213,6 +215,18 @@ for (const { path, text } of sources) {
   for (const m of text.matchAll(/\s(fs-[a-z][\w-]*)(?=[\s=>/])/g))
     problems.push(
       `${path}:${lineOf(text, m.index)}  ${m[1]} is a Finsweet attribute — rebuild it in the component (TRIX.md → Behaviour: our own code)`,
+    );
+}
+
+// 6. Real tables (TRIX.md → Building a page). A `div` dressed as a table with
+// roles is the giveaway; `grid` and `gridcell` belong to interactive widgets.
+for (const { path, text } of sources) {
+  if (!path.endsWith(".astro")) continue;
+  for (const m of text.matchAll(
+    /<(?!(?:table|thead|tbody|tfoot|tr|th|td)\b)[\w.-]+\b[^>]*?\srole\s*=\s*["'`{]*(table|rowgroup|row|columnheader|rowheader|cell)["'`}]/g,
+  ))
+    problems.push(
+      `${path}:${lineOf(text, m.index)}  role="${m[1]}" fakes a table — use <table>, <tr>, <th scope> and <td> (TRIX.md → Building a page)`,
     );
 }
 
