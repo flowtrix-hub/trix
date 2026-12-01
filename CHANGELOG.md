@@ -1,5 +1,44 @@
 # Changelog
 
+## Unreleased
+
+- **Tables**: rows and columns of data (a comparison, a plan's features, a
+  timetable, a spec sheet) are a `<table>`, with `<th scope="col">` and
+  `<th scope="row">` headers and `<td>` cells, so a screen reader names each
+  cell's row and column. `npm run check` now fails on `role="table"`,
+  `"rowgroup"`, `"row"`, `"columnheader"`, `"rowheader"` or `"cell"` anywhere
+  but a table element, the sign of a table built from `div`s; `grid` and
+  `gridcell` stay allowed for interactive widgets. A site with such a table
+  fails the check after upgrading until it is rebuilt as a `<table>`.
+  `TRIX.md` → Building a page, `trix-build`, `trix-migrate` and the docs'
+  Accessibility page say how.
+- **Filter**: the page numbers and active-filter tags sit inside their list
+  items. `base.css` lifts a list item's opening text style up to its marker,
+  which left each page number 6.7px above its item and its number 4px off
+  centre, and each tag 4.1px above its item.
+- **BaseHead** takes `render`, the prop every other component declares first;
+  `render={false}` outputs nothing. The layouts don't pass it, and every page
+  builds as before.
+- Style guide: a colour ramp's values and notes draw at full strength instead
+  of 75% opacity, which took mid-tone swatches below 4.5:1. A copy button's
+  name now starts with what it shows (`Copy 500, var(--brand-500)`, not
+  `Copy var(--brand-500)`), as WCAG 2.5.3 asks.
+- `trix-migrate`: a finished Webflow migration keeps none of `site.webflow.css`,
+  `normalize.css` or `webflow.css`. CSS outside a cascade layer outranks every
+  layer, so their leftover rules beat Trix's own. Each rule still in use moves
+  into a token, `src/styles/base.css` or its component, then the file and its
+  `<link>` are deleted. The note `split-css.mjs` writes over shared rules now
+  sends them to `src/styles/base.css` instead of leaving them global.
+- The docs moved to trix.b2bfolio.workers.dev, and every link follows,
+  including the one the installer prints.
+- `create-trix-astro` 0.4.1: the help's `--ref` example is `v1.0.0`, a tag that
+  exists at flowtrix-hub/trix. 0.4.2 changes nothing in the installer: it is
+  the first version published by the new Publish installer workflow, which
+  stages each version on npm through trusted publishing, with no npm token
+  stored, and puts it live only once a maintainer approves it with 2FA. The
+  workflow stays out of sites made with `npm create trix-astro`. Every version
+  below 0.4.0 is deprecated on npm.
+
 ## 1.0.0 — 2026-11-30
 
 Trix's own code throughout: every component, style, skill and guide
