@@ -25,11 +25,15 @@ const shown = render && items.length > 0;
 const lastIndex = items.length - 1;
 
 // The last step is this page: without an href, it links to where it is.
+// An earlier step without one is plain text, and has no URL to give.
 const here = pagePath(Astro.url);
 const trail =
   shown && schema
     ? breadcrumbList(
-        items.map(({ label, href }) => ({ name: label, url: href ?? here })),
+        items.map(({ label, href }, index) => ({
+          name: label,
+          url: href ?? (index === lastIndex ? here : undefined),
+        })),
       )
     : undefined;
 ---

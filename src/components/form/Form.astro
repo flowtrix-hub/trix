@@ -202,6 +202,9 @@ if (import.meta.env.DEV && fields && !action) {
       // A GET form goes to its endpoint as a page, the way a search does.
       if (url && form.method === "get") return;
       e.preventDefault();
+      // Disabling the focused button, or hiding the fields once sent, drops
+      // focus to the page: put it back where the visitor can carry on.
+      const focused = form.contains(document.activeElement);
       tell();
       show("sending");
       if (submitter) submitter.disabled = true;
@@ -222,11 +225,16 @@ if (import.meta.env.DEV && fields && !action) {
         show("failed");
         tell(root.dataset.failedText);
         if (submitter) submitter.disabled = false;
+        if (focused) submitter?.focus();
         return;
       }
       show("sent");
       tell(root.dataset.sentText);
       form.reset();
+      if (focused && note instanceof HTMLElement) {
+        note.tabIndex = -1;
+        note.focus();
+      }
     });
   });
 </script>

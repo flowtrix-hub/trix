@@ -1,5 +1,7 @@
 ---
 import Layout from "@/layouts/BaseLayout.astro";
+import Section from "@/components/wrapper/Section.astro";
+import Heading from "@/components/typography/Heading.astro";
 import ComponentGallery from "@/components/content/ComponentGallery.astro";
 ---
 
@@ -7,5 +9,8 @@ import ComponentGallery from "@/components/content/ComponentGallery.astro";
   title="Components"
   description="Every Trix component and its variants, shown in working examples on one page."
 >
+  <Section paddingBottom="none">
+    <Heading tag="h1">Components</Heading>
+  </Section>
   <ComponentGallery />
 </Layout>

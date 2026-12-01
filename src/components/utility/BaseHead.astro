@@ -72,7 +72,7 @@ if (!languages["x-default"] && languages[SITE_LOCALE])
   languages["x-default"] = languages[SITE_LOCALE];
 
 // Open Graph wants `en_US` where BCP 47 says `en-US`.
-const toOg = (tag: string) => tag.replace("-", "_");
+const toOg = (tag: string) => tag.replaceAll("-", "_");
 const ogLocale = toOg(lang);
 const ogAlternates = Object.keys(languages)
   .filter((tag) => tag !== lang && tag !== "x-default")

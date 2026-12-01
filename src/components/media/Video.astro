@@ -1,6 +1,7 @@
 ---
 import type { HTMLAttributes } from "astro/types";
 import Button from "@/components/Button.astro";
+import { uid } from "@/utils/unique-id.ts";
 
 type VideoRatio = "2-1" | "16-9" | "3-2" | "5-4" | "1-1" | "4-5" | "2-3";
 
@@ -121,19 +122,38 @@ const margin = margins[pausePosition];
 const customRatio = variant === "custom" ? ratio : undefined;
 const frameClass = variant === "custom" ? "" : ` ratio-${variant}`;
 const tint = transparent ? " transparent" : "";
+// The pause button hangs from its own video by this name, not from whichever
+// ancestor happens to be positioned.
+const anchor = autoplay && pauseButton ? `--${uid("video")}` : undefined;
+const videoStyle =
+  [
+    customRatio && `aspect-ratio: ${customRatio}`,
+    anchor && `anchor-name: ${anchor}`,
+    typeof passed.style === "string" && passed.style,
+  ]
+    .filter(Boolean)
+    .join("; ") || undefined;
+const toggleStyle =
+  [margin && `--_margin: ${margin}`, anchor && `position-anchor: ${anchor}`]
+    .filter(Boolean)
+    .join("; ") || undefined;
 const videoAttributes = {
   src,
   poster,
   class: `video${frameClass}${tint}${utilities ? ` ${utilities}` : ""}`,
-  style: customRatio ? `aspect-ratio: ${customRatio};` : undefined,
   loop,
-  preload: autoplay ? "none" : "metadata",
+  // Nothing at all for a video phones never show.
+  preload: autoplay || desktopOnly ? "none" : "metadata",
   loading: loading === "lazy" ? "lazy" : undefined,
   muted,
   playsinline: true,
   "data-video-autoplay": autoplay ? "" : undefined,
   "data-video-desktop-only": desktopOnly ? "" : undefined,
   ...passed,
+  style:
+    typeof passed.style === "string" || !passed.style
+      ? videoStyle
+      : passed.style,
 };
 ---
 
@@ -150,7 +170,7 @@ const videoAttributes = {
           pressed
           class="video_toggle"
           data-video-toggle
-          {...(margin ? { style: `--_margin: ${margin}` } : {})}
+          style={toggleStyle}
         />
       )}
     </>
@@ -218,6 +238,17 @@ const videoAttributes = {
       /* Above the section background's own layer, and clickable inside it. */
       z-index: 1;
       pointer-events: auto;
+    }
+
+    /* Over its own video wherever it sits; without anchor positioning,
+       over the nearest positioned ancestor, which it sits in as a rule. */
+    @supports (anchor-name: --a) {
+      .video_toggle {
+        inset: calc(anchor(top, 0px) + var(--space-3))
+          calc(anchor(right, 0px) + var(--space-3))
+          calc(anchor(bottom, 0px) + var(--space-3))
+          calc(anchor(left, 0px) + var(--space-3));
+      }
     }
 
     [data-video-desktop-only] + .video_toggle {
