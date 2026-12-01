@@ -20,5 +20,7 @@
 /tests/consent.ts export-ignore
 /tests/components.ts export-ignore
 /tests/scratch.ts export-ignore
-/tests/fixtures export-ignore
+# Only the pages tests/components.ts builds; every site runs test:cms in CI,
+# so tests/fixtures/cms goes with it.
+/tests/fixtures/pages export-ignore
 /wrangler.jsonc export-ignore

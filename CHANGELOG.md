@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- A site made with `npm create trix-astro` gets `tests/fixtures/cms/`, so
+  `npm run test:cms` passes there, and with it the site's CI. Only
+  `tests/fixtures/pages/`, which the framework's own component test builds,
+  stays out. The installer test now fails when a test a site keeps is missing
+  its fixture, and `trix-new-project`'s list for a hand-made copy also removes
+  the publish workflow.
 - **Tables**: rows and columns of data (a comparison, a plan's features, a
   timetable, a spec sheet) are a `<table>`, with `<th scope="col">` and
   `<th scope="row">` headers and `<td>` cells, so a screen reader names each

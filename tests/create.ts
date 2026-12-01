@@ -11,7 +11,13 @@
 
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -110,7 +116,7 @@ try {
       "tests/consent.ts",
       "tests/components.ts",
       "tests/scratch.ts",
-      "tests/fixtures",
+      "tests/fixtures/pages",
       ".github/scripts",
       ".github/workflows/publish-installer.yml",
       ".github/workflows/update-astro.yml",
@@ -118,6 +124,14 @@ try {
       ".claude/launch.json",
     ])
       assert.ok(!existsSync(join(site, path)), path);
+  });
+  await it("every test a site keeps has its fixtures", () => {
+    const tests = join(site, "tests");
+    for (const file of readdirSync(tests).filter((f) => f.endsWith(".ts")))
+      for (const [, path] of readFileSync(join(tests, file), "utf8").matchAll(
+        /["'`](tests\/fixtures\/[^"'`]+)["'`]/g,
+      ))
+        assert.ok(existsSync(join(site, path)), `${file} needs ${path}`);
   });
   await it("the project is named after its folder and stamped with the commit it came from", () => {
     assert.equal(pkg.name, "my-site");
