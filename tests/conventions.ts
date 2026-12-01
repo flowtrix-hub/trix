@@ -3,7 +3,8 @@
  * `npm run check`'s "our own code" rule (scripts/conventions.ts, rule 5):
  * a component that imports a library, loads a script from another site or
  * keeps a Finsweet attribute fails it; the framework's own imports and a
- * package the owner allowed in `trix.allow` pass. Runs on a copy of src/.
+ * package the owner allowed in `trix.allow` pass. Rule 6: a table built from
+ * `div`s with ARIA roles fails, a real `<table>` passes. Runs on a copy of src/.
  *
  * Usage
  *   npm run test:conventions
@@ -97,4 +98,28 @@ assert.doesNotMatch(out, /loads \/\/unpkg\.com/, "an allowed host passes");
 assert.match(out, /imports gsap/, "and only those");
 assert.match(out, /loads https:\/\/cdn\.jsdelivr\.net/, "and only those");
 
-console.log("The our-own-code rule holds: 5 cases pass.");
+// Rule 6: a table built from divs and ARIA roles fails; a real table, even
+// with roles of its own, and an interactive grid pass.
+writeFileSync(
+  join(root, "src/components/probe/Fake.astro"),
+  `<div class="plans" role="table">
+  <div role="row"><span role="columnheader">Plan</span></div>
+  <div role="row"><span role="cell">Free</span></div>
+</div>
+<table aria-label="Plans"><tr role="row"><th scope="col" role="columnheader">Plan</th><td role="cell">Free</td></tr></table>
+<div role="grid"><div role="gridcell">1</div></div>
+`,
+);
+({ out } = check());
+for (const role of ["table", "row", "columnheader", "cell"])
+  assert.match(
+    out,
+    new RegExp(`Fake\\.astro:\\d+  role="${role}" fakes a table`),
+  );
+assert.equal(
+  out.match(/Fake\.astro/g)?.length,
+  5,
+  "the divs and spans only, not the table or the grid",
+);
+
+console.log("The our-own-code and real-table rules hold: 7 cases pass.");

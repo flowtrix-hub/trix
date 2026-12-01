@@ -31,7 +31,10 @@ section: `Section`; layout (`Grid`, `ContentWrapper` or `Row`/`Col`);
 content: `Heading`, `Eyebrow`, `Paragraph`, `RichText`; `Img`, `Button`,
 `ButtonWrapper`. A plain `<div>` with classes is the exception. `Heading`'s
 `tag` is the outline (`h2`), `variant` is the look (`"h1"`) — never pick a
-level for its size.
+level for its size. Data read across rows and down columns (a comparison,
+pricing features, a timetable) is a `<table>`, with `<th scope="col">` and
+`<th scope="row">` headers and `<td>` cells, never `div`s or a CSS grid,
+however it is styled (`TRIX.md` → Building a page).
 
 **2. Values come from tokens, never from the page.** No px, no hex, no
 `clamp()`. A size that is not in the scale is a design question and, if

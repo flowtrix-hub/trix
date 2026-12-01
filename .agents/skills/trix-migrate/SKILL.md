@@ -325,7 +325,10 @@ markup while translating each page:
   look comes from `variant` and the level from `tag`.
 - A CMS detail page sits in an `<article>`, with its dates in
   `<time datetime>`.
-- A table's header cells are `<th scope="col">`.
+- Rows and columns of data are a `<table>`, even where the export built them
+  from divs or a grid (a pricing comparison, a spec sheet). Column headings are
+  `<th scope="col">`, a row's label is `<th scope="row">` and the rest are
+  `<td>` (`TRIX.md` → Building a page).
 - Every link with `target="_blank"` carries `rel="noopener"`.
 - No `noindex` is left behind by the export or by staging.
 
