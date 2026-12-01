@@ -9,21 +9,19 @@
   a nested theme answers with its own values. Keep those references as they
   are rather than writing the colour out.
 
-  theme-invert swaps to the opposite of whichever theme class an ancestor
-  carries: light inside dark or brand, dark inside light. An invert with no
-  themed ancestor takes the opposite of the page's mode, so it is dark unless
-  the page is. The where() wrappers keep the mode selectors as weak as a single
-  class, so a theme class nearer the element always outranks them.
+  --invert names a theme's opposite: the theme a theme-invert inside it takes.
+  The nearest themed ancestor decides, the page counting as one, so an invert
+  in a dark section is light even when a light theme wraps the section. The
+  generator turns --invert into the switches theme-invert reads
+  (generated/color-mode.css); a new theme copies the line along with the rest.
 
   The order of the blocks is the order of the themes everywhere they are
   listed, and dark has to follow light so it wins a tie.
 */
 :where(:root),
-.theme-light,
-.theme-dark .theme-invert,
-.theme-brand .theme-invert,
-:where(:root[data-mode="dark"]) .theme-invert {
+.theme-light {
   color-scheme: light;
+  --invert: dark;
   --background: var(--white);
   --background-2: var(--neutral-100);
   --background-3: var(--neutral-200);
@@ -55,10 +53,9 @@
 }
 
 .theme-dark,
-.theme-light .theme-invert,
-:where(:root[data-mode="dark"]),
-:where(:root:not([data-mode="dark"])) .theme-invert {
+:where(:root[data-mode="dark"]) {
   color-scheme: dark;
+  --invert: light;
   --background: var(--neutral-950);
   --background-2: var(--neutral-900);
   --background-3: var(--neutral-800);
@@ -91,6 +88,7 @@
 
 .theme-brand {
   color-scheme: light;
+  --invert: light;
   --background: var(--brand-300);
   --background-2: color-mix(in lab, var(--background) 90%, var(--text));
   --background-3: color-mix(in lab, var(--background) 80%, var(--text));

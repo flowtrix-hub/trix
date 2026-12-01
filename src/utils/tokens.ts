@@ -16,6 +16,10 @@ export interface Theme {
   name: string;
   selectors: string[];
   tokens: Map<string, string>;
+  /** Its `color-scheme`. */
+  scheme?: string;
+  /** `--invert`: the theme a `.theme-invert` inside this one takes. */
+  invert?: string;
 }
 
 export interface Fluid {
@@ -100,7 +104,17 @@ export function parseThemes(css: string): Theme[] {
     for (const d of m[2].matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
       tokens.set(d[1].slice(2), d[2].trim());
     }
-    if (tokens.size) themes.push({ name: named, selectors, tokens });
+    const invert = tokens.get("invert");
+    tokens.delete("invert");
+    const scheme = m[2].match(/(?<![\w-])color-scheme\s*:\s*([^;]+);/)?.[1];
+    if (tokens.size)
+      themes.push({
+        name: named,
+        selectors,
+        tokens,
+        scheme: scheme?.trim(),
+        invert,
+      });
   }
   return themes;
 }

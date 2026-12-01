@@ -30,14 +30,18 @@ buttons, borders, fields — with no component knowing.
 
 `Section` and `Card` take a `theme` prop; anything else takes the class
 (`theme-dark`). A theme nests: a light card in a dark section is
-`<Card theme="invert">`.
+`<Card theme="invert">`. The nearest theme decides, so that card stays light
+when the dark section sits inside a light one, and in dark mode an invert with
+no theme around it is light.
 
 ## The tokens a theme defines
 
 `--background`, `--background-2`, `--background-3`, `--background-skeleton`,
 `--text`, `--text-2`, `--border`, `--heading-accent`, the selection colors, and
 the `--button-*`, `--button-2-*` and `--link-*` sets. Adding a theme is copying
-a block in `themes.css`, renaming the class and keeping every token.
+a block in `themes.css`, renaming the class and keeping every token. `--invert`
+in each block names the theme a `theme-invert` inside it takes: `light` for a
+dark theme, `dark` for a light one.
 
 ## Contrast is checked
 

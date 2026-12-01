@@ -145,7 +145,7 @@ const pairs: [text: string, surface: string, min: number][] = [
 const themesCss = read("src/styles/themes.css");
 const accepted = (selector: string, token: string) => {
   // The block this theme's selector list starts — not a later mention of
-  // it, like `.theme-brand .theme-invert` inside another theme's list.
+  // it inside another rule's selector.
   const head = new RegExp(
     `(?:^|\\})\\s*${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*[,{]`,
     "m",

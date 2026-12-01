@@ -2,7 +2,7 @@
 /**
  * Components where /components never shows them, each one a bug once: tab
  * labels and field labels in any script, two Tabs on one page, a component
- * inside a Marquee, and Astro's ClientRouter swapping pages without
+ * inside a Marquee, theme-invert inside nested themes, and Astro's ClientRouter swapping pages without
  * reloading them — then the whole site under the CSP that `CSP` in
  * src/consts.ts turns on.
  *
@@ -257,6 +257,20 @@ try {
       assert.equal(await selected(0), 0, "right: previous");
     });
 
+    await it("theme-invert takes the opposite of its nearest theme, not the outermost", async () => {
+      await page.goto(`${origin}/test/theme-invert`);
+      const colors = (id: string) =>
+        page.locator(`#${id}`).evaluate((el) => {
+          const style = getComputedStyle(el);
+          return ["--background", "--text"].map((p) =>
+            style.getPropertyValue(p).trim(),
+          );
+        });
+      const [light, dark] = [await colors("light"), await colors("dark")];
+      assert.notDeepEqual(light, dark);
+      assert.deepEqual(await colors("dark-in-light"), light, "dark in light");
+      assert.deepEqual(await colors("light-in-dark"), dark, "light in dark");
+    });
     await it("form fields in any script keep their names, and ids of their own", async () => {
       await page.goto(`${origin}/test/form-scripts`);
       const form = await page.evaluate(() => ({
