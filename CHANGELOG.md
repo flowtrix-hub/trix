@@ -67,6 +67,9 @@
   fade included, reached them in a built site. Safari before 16.4, which lacks
   `:dir()`, keeps the left-to-right look. The component test covers each
   component on a right-to-left page.
+- **Button**: under `dir="rtl"`, `variant="arrow"` points left for Next and
+  right with `direction="back"`, so `Slider`'s and `Tabs`' step buttons point
+  the way they move. Before, they pointed as on a left-to-right page.
 - A site made with `npm create trix-astro` gets `tests/fixtures/cms/`, so
   `npm run test:cms` passes there, and with it the site's CI. Only
   `tests/fixtures/pages/`, which the framework's own component test builds,

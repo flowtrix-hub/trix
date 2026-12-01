@@ -261,6 +261,11 @@ const attributes = {
         rotate: 180deg;
       }
 
+      /* Right to left, Next points left and a back arrow right. */
+      &.arrow:dir(rtl) .button_mark {
+        scale: -1 1;
+      }
+
       &.play .button_pause {
         display: none;
       }
