@@ -165,7 +165,7 @@ function usage() {
       `  -v, --version  ${dim("print the version")}`,
       "",
       dim("With npm, options go after --:"),
-      dim("  npm create trix-astro@latest my-site -- --ref v0.4.0"),
+      dim("  npm create trix-astro@latest my-site -- --ref v1.0.0"),
       "",
     ].join("\n"),
   );
