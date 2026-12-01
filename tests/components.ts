@@ -256,6 +256,21 @@ try {
       await page.keyboard.press("ArrowRight");
       assert.equal(await selected(0), 0, "right: previous");
     });
+    await it("right to left: Button's Next arrow points left, its back arrow right", async () => {
+      // How far the arrowhead sits from its icon's middle, once rotated or
+      // mirrored: right of it when the arrow points right.
+      const [back, next] = await rtl
+        .locator(".button_wrap.arrow .button_mark")
+        .evaluateAll((marks) =>
+          marks.map((mark) => {
+            const head = mark.querySelector("path")!.getBoundingClientRect();
+            const box = mark.getBoundingClientRect();
+            return head.left + head.right - (box.left + box.right);
+          }),
+        );
+      assert.ok(back > 0, `back: right (${back})`);
+      assert.ok(next < 0, `next: left (${next})`);
+    });
 
     await it("theme-invert takes the opposite of its nearest theme, not the outermost", async () => {
       await page.goto(`${origin}/test/theme-invert`);
