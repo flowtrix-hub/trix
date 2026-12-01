@@ -112,6 +112,7 @@ try {
       "tests/scratch.ts",
       "tests/fixtures",
       ".github/scripts",
+      ".github/workflows/publish-installer.yml",
       ".github/workflows/update-astro.yml",
       ".gitattributes",
       ".claude/launch.json",
