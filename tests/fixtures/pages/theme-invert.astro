@@ -1,0 +1,18 @@
+---
+import Layout from "@/layouts/BaseLayout.astro";
+import Section from "@/components/wrapper/Section.astro";
+import Card from "@/components/item/Card.astro";
+---
+
+<Layout title="Invert inside nested themes">
+  <div class="theme-light" id="light">
+    <Section theme="dark">
+      <Card id="dark-in-light" theme="invert" heading="Light on dark" />
+    </Section>
+  </div>
+  <div class="theme-dark" id="dark">
+    <Section theme="light">
+      <Card id="light-in-dark" theme="invert" heading="Dark on light" />
+    </Section>
+  </div>
+</Layout>

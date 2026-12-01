@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Themes**: `theme-invert` takes the opposite of the nearest theme around it.
+  A `Card theme="invert"` in a dark or brand section inside a light one came
+  out dark on dark, because the light theme further out decided. Each block in
+  `themes.css` now names its opposite in `--invert` (`dark` in light, `light`
+  in dark and brand), and `npm run tokens` turns it into switches the invert
+  reads, in custom properties alone, so every browser gets it. A site that
+  added its own theme to the old `.theme-x .theme-invert` selectors gives that
+  theme an `--invert` line instead.
 - A review of every component and page at 320–1440px, light and dark,
   fixed these:
   - **Nav**: the phone menu fits the screen under the bar and scrolls inside
