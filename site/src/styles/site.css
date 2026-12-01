@@ -5,11 +5,20 @@
 @layer components {
   :root {
     --mono-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    /* The docs header: one bar, and under 48rem a second row of section
+       links beneath it. Everything that sticks under it measures from this. */
+    --site-header-height: 3.5rem;
     /* /style-guide sticks its chapter bar this far down, clear of the
-       docs header, which is 3.5rem tall. */
-    --style-guide-top: 3.5rem;
+       docs header. */
+    --style-guide-top: var(--site-header-height);
     /* The code themes paint the same two greys (site/src/code-theme.ts). */
     --code-background: var(--neutral-100);
+  }
+
+  @media (width < 48rem) {
+    :root {
+      --site-header-height: 6.25rem;
+    }
   }
 
   /* Dark, whether picked with the switch or left to the system. */
@@ -38,10 +47,10 @@
     }
   }
 
-  /* Pinned under the header, whose height is 3.5rem. */
+  /* Pinned under the header. */
   .docs_menu {
     position: sticky;
-    top: 3.5rem;
+    top: var(--site-header-height);
     z-index: 5;
     display: flex;
     align-items: center;
@@ -79,10 +88,10 @@
 
     @media (width >= 62rem) {
       position: sticky;
-      top: 3.5rem;
+      top: var(--site-header-height);
       display: block;
       width: auto;
-      height: calc(100dvh - 3.5rem);
+      height: calc(100dvh - var(--site-header-height));
       padding: var(--space-7) var(--space-1) var(--space-7) 0;
       border: 0;
       background: none;
@@ -563,9 +572,9 @@
 
   /* ---- Home page ------------------------------------------------------ */
 
-  /* The hero and its glow fill the screen under the 3.5rem header. */
+  /* The hero and its glow fill the screen under the header. */
   .home-hero_wrap {
-    min-height: calc(100svh - 3.5rem);
+    min-height: calc(100svh - var(--site-header-height));
   }
 
   .home-install_wrap {

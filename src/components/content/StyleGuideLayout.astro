@@ -664,17 +664,20 @@ const [first] = ratios;
       border-radius: var(--radius-round);
       background-color: var(--brand-400);
     }
+    /* The top half of an ellipse, standing on the scene's floor. A whole
+       ellipse sunk below it would hang past the picture, and contrast
+       checkers such as axe and Lighthouse read that hidden part as the
+       background of the caption underneath. */
     .style-guide-ratio_hill {
       position: absolute;
       inset-inline: 30% -25%;
-      inset-block-end: -40%;
-      height: 75%;
-      border-radius: 50%;
+      inset-block-end: 0;
+      height: 35%;
+      border-radius: 50% 50% 0 0 / 100% 100% 0 0;
       background-color: var(--brand-700);
       &.back {
         inset-inline: -20% 35%;
-        inset-block-end: -30%;
-        height: 70%;
+        height: 40%;
         background-color: var(--brand-300);
       }
     }

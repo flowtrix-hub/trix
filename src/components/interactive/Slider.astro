@@ -349,6 +349,9 @@ const modifiers = {
       if (!grab.held) return;
       grab.held = false;
       if (grab.moved) {
+        // The drag's own click comes in this same task; after it, links and
+        // buttons in the slides take clicks, keys and taps again.
+        setTimeout(() => (grab.moved = false));
         const to = restOf(cells[nearest()]);
         if (Math.abs(to - scrolled()) > 1) scrollTo(to, glideMode());
         else settle();
@@ -651,8 +654,11 @@ const modifiers = {
       grid-column: 1 / -1;
     }
 
+    /* Many slides on a phone: the dots take a second row rather than push
+       the arrows off the screen. */
     .slider_markers {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
     }
 

@@ -189,11 +189,16 @@ const { render = true, overlap = false } = Astro.props;
     .nav_menu {
       /* The bar's set height and its rule first, for a browser that can't
          anchor to it. */
-      inset-block: calc(var(--nav-height) + var(--border-width)) auto;
+      inset-block: calc(var(--nav-height) + var(--border-width)) 0;
       inset-block-start: anchor(--nav bottom);
       inset-inline: 0;
       width: auto;
+      /* As tall as its links, and no taller than the screen below the bar,
+         however tall a NavBanner above the bar makes it. A browser without
+         `stretch` falls back to the bar's set height. */
+      height: fit-content;
       max-height: calc(100dvh - var(--nav-height));
+      max-height: stretch;
       margin: 0;
       padding: 0;
       overflow-x: clip;
@@ -323,6 +328,7 @@ const { render = true, overlap = false } = Astro.props;
         display: flex;
         align-items: center;
         gap: var(--space-4);
+        height: auto;
         max-height: none;
         overflow: visible;
         background-color: transparent;

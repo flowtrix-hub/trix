@@ -52,9 +52,15 @@ const base = fits12(span) ? span : undefined;
 const derived = (widest: number) =>
   base === undefined ? undefined : base === 1 ? 1 : base <= widest ? 6 : 12;
 
+// Once a narrower size is set, an unset one carries it upward, as each
+// prop's tooltip says; `span` only fills in below every size that is set.
 const xs = fits12(xsmall) ? xsmall : derived(2);
-const sm = fits12(small) ? small : derived(3);
-const md = fits12(medium) ? medium : derived(8);
+const sm = fits12(small) ? small : fits12(xsmall) ? xs : derived(3);
+const md = fits12(medium)
+  ? medium
+  : fits12(small) || fits12(xsmall)
+    ? sm
+    : derived(8);
 let lg = fits12(large) ? large : base;
 const desktop = lg ?? md ?? sm ?? xs ?? 12;
 const skip =

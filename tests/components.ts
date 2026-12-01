@@ -540,6 +540,16 @@ try {
         "No notes.",
       );
     });
+    await it("Filter: a cleared select reads All again, not its hidden prompt", async () => {
+      await page.goto(`${origin}/test/filter?notes-category=a`);
+      const notes = page.locator("#notes");
+      const category = notes.getByLabel("Category", { exact: true });
+      const chosen = () =>
+        category.evaluate((s: HTMLSelectElement) => s.selectedOptions[0].text);
+      assert.equal(await chosen(), "a");
+      await notes.locator(".filter_clear").click();
+      assert.equal(await chosen(), "All");
+    });
     await it("Filter: infinite loads the next page as its end comes near", async () => {
       await page.goto(`${origin}/test/filter`);
       const feed = page.locator("#feed");

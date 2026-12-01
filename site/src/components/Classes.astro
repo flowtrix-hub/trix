@@ -19,10 +19,16 @@ const sheets = import.meta.glob<string>("@/styles/**/*.css", {
   import: "default",
   eager: true,
 });
-const css = Object.entries(sheets).find(([path]) =>
+const sheet = Object.entries(sheets).find(([path]) =>
   path.endsWith(`/styles/${of}.css`),
 )?.[1];
-if (!css) throw new Error(`<Classes of="${of}">: no src/styles/${of}.css`);
+if (!sheet) throw new Error(`<Classes of="${of}">: no src/styles/${of}.css`);
+// The rules inside a top-level @media block, such as the per-breakpoint
+// spans, are classes too: lift them out to be read like the rest.
+const css = sheet.replace(
+  /^@media[^{\n]*\{\n((?: {2}.*\n|\n)*)\}/gm,
+  (_, body) => body.replace(/^ {2}/gm, ""),
+);
 
 type Row = { names: string[]; decls: string };
 const sections: { title: string; rows: Row[] }[] = [];

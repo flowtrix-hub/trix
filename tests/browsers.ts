@@ -214,6 +214,17 @@ async function safari(): Promise<Driver | string> {
     return String(e instanceof Error ? e.message : e);
   }
   const s = (path: string) => `/session/${session}${path}`;
+  // A window in full screen keeps the screen's width whatever it is asked,
+  // so every phone and tablet check would quietly run at desktop width.
+  const { width } = await call("POST", s("/window/rect"), {
+    width: 375,
+    height: 900,
+  });
+  if (Math.abs(Number(width) - 375) > 20) {
+    await call("DELETE", s("")).catch(() => {});
+    proc.kill();
+    return `its window stayed ${width}px wide when asked for 375px — Safari is in full screen; leave full screen and run again`;
+  }
   const KEYS: Record<string, string[]> = {
     Tab: ["\uE004"],
     "Alt+Tab": ["\uE00A", "\uE004"],

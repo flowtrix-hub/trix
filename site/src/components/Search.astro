@@ -35,7 +35,7 @@ import Icon from "@/components/media/Icon.astro";
     aria-label="Results"
   >
   </ul>
-  <p class="search_empty" hidden>No results. Try a component name or a prop.</p>
+  <p class="search_empty" role="status"></p>
   <p class="search_hints" aria-hidden="true">
     <span><kbd>↑</kbd> <kbd>↓</kbd> to move</span><span
       ><kbd>↵</kbd> to open</span
@@ -84,6 +84,12 @@ import Icon from "@/components/media/Icon.astro";
       border-bottom: var(--border-width) solid var(--border);
     }
 
+    /* The field draws no ring of its own; the bar around it shows focus. */
+    .search_bar:has(.search_input:focus-visible) {
+      outline: var(--focus-width) solid var(--text);
+      outline-offset: calc(var(--focus-width) * -1);
+    }
+
     .search_input {
       flex: 1;
       min-width: 0;
@@ -120,7 +126,14 @@ import Icon from "@/components/media/Icon.astro";
       display: none;
     }
 
+    .search_options {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
     .search_group {
+      display: block;
       padding: var(--space-3) var(--space-2) var(--space-1);
       color: var(--text-2);
       font-size: var(--text-xsmall);
@@ -165,6 +178,10 @@ import Icon from "@/components/media/Icon.astro";
     .search_empty {
       padding: var(--space-5) var(--space-4);
       color: var(--text-2);
+    }
+
+    .search_empty:empty {
+      display: none;
     }
 
     .search_hints {
@@ -280,11 +297,20 @@ import Icon from "@/components/media/Icon.astro";
     ] as const) {
       const ofKind = found.filter((entry) => entry.k === kind);
       if (!ofKind.length) continue;
-      const label = document.createElement("li");
+      // A labelled group of options, which a screen reader names as it
+      // enters; a bare heading among the options is not read at all.
+      const group = document.createElement("li");
+      group.setAttribute("role", "group");
+      group.setAttribute("aria-labelledby", `search-group-${kind}`);
+      const label = document.createElement("span");
       label.className = "search_group";
-      label.setAttribute("role", "presentation");
+      label.id = `search-group-${kind}`;
       label.textContent = heading;
-      list.append(label);
+      const options = document.createElement("ul");
+      options.className = "search_options";
+      options.setAttribute("role", "none");
+      group.append(label, options);
+      list.append(group);
       for (const entry of ofKind) {
         const option = document.createElement("li");
         option.className = "search_result";
@@ -300,10 +326,14 @@ import Icon from "@/components/media/Icon.astro";
           span("search_result_text", entry.d),
         );
         option.append(link);
-        list.append(option);
+        options.append(option);
       }
     }
-    empty.hidden = found.length > 0;
+    // Said aloud as it appears, which a hidden note shown later is not.
+    empty.textContent = found.length
+      ? ""
+      : "No results. Try a component name or a prop.";
+    input.setAttribute("aria-expanded", String(found.length > 0));
     choose(0);
   }
 

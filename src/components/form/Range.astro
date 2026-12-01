@@ -1,6 +1,7 @@
 ---
 import type { HTMLAttributes } from "astro/types";
 import { slug } from "@/utils/slug.ts";
+import { uid } from "@/utils/unique-id.ts";
 
 interface Props extends Omit<HTMLAttributes<"input">, "type" | "value"> {
   /** Set `false` to output nothing. */
@@ -19,7 +20,7 @@ interface Props extends Omit<HTMLAttributes<"input">, "type" | "value"> {
   unit?: string;
   /** Form-data key for this field. Defaults to a slug of the label. */
   name?: string;
-  /** Blocks sending until it has an answer, and puts an asterisk after the label. */
+  /** Puts an asterisk after the label. A range always holds a value, so it never blocks sending. */
   required?: boolean;
 }
 
@@ -42,7 +43,7 @@ const initial = value ?? Math.round((max + min) / 2);
 const span = max - min;
 const fill = span ? (initial - min) / span : 0;
 const key = slug(label ?? "");
-const inputId = id ?? `range-${key}`;
+const inputId = id ?? uid("range");
 ---
 
 {

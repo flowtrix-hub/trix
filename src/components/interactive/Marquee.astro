@@ -24,6 +24,9 @@ const {
 } = Astro.props;
 
 const markup = await slotContent(Astro.slots);
+// The copy keeps no ids: an id must be unique on the page, and what the copy
+// points at (a gradient, a label) is found in the original all the same.
+const copy = markup.replace(/(<[^>]*?)\sid=(?:"[^"]*"|'[^']*'|[^\s>]+)/g, "$1");
 
 // Void and self-closing tags open no level, so they never hide the elements
 // after them from the count.
@@ -61,12 +64,7 @@ const count = Math.max(items, 1);
           <div class="marquee_panel" set:html={markup} />
           {/* The copy is in the HTML, not cloned later, so it is there
               without scripts and each component in it starts up once. */}
-          <div
-            class="marquee_panel"
-            aria-hidden="true"
-            inert
-            set:html={markup}
-          />
+          <div class="marquee_panel" aria-hidden="true" inert set:html={copy} />
         </div>
       </div>
       <Button
