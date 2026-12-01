@@ -47,6 +47,18 @@
   - `npm run test:browsers` stops with a reason when Safari is in full
     screen, where it ignores the window size and every phone check would
     run at desktop width.
+- **Right to left**: under `dir="rtl"`, `Choice`'s toggle knob and
+  `ThemeToggle`'s thumb slide toward the left, `Range`'s handle and value sit
+  over the point the slider has reached from the right, `Marquee` scrolls
+  toward the right, and in `Tabs` the left arrow key moves to the next tab and
+  the right arrow to the previous one, with automatic playback sliding the next
+  panel in from the left. Before, each moved as on a left-to-right page. The
+  build also stopped lowering `:dir(rtl)` (`astro.config.mjs` → `vite.css`):
+  for the `safari15.4` CSS target it became a `:lang()` list that Chrome and
+  Firefox reject, so no right-to-left rule, `Accordion`'s arrow and the `Tabs`
+  fade included, reached them in a built site. Safari before 16.4, which lacks
+  `:dir()`, keeps the left-to-right look. The component test covers each
+  component on a right-to-left page.
 - A site made with `npm create trix-astro` gets `tests/fixtures/cms/`, so
   `npm run test:cms` passes there, and with it the site's CI. Only
   `tests/fixtures/pages/`, which the framework's own component test builds,

@@ -21,7 +21,9 @@ component: interactive/Tabs
 `TabLink`s go in the `links` slot; every other child is a panel, in the same
 order. `label` is what screen readers call the row of tabs, `Tabs` unless you
 set it, so make it say what the tabs switch between. Arrow keys move between
-tabs, Home and End to the first and last.
+tabs, Home and End to the first and last. On a right-to-left page the left
+arrow moves to the next tab and the right arrow to the previous one, and
+automatic playback slides the next panel in from the left.
 
 The server already marks the first tab as selected, so the tabs read correctly
 before any script has loaded. Each panel not on show carries

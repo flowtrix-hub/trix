@@ -113,10 +113,16 @@ const count = Math.max(items, 1);
       --_speed: 4s;
       --_count: 1;
       --_duration: calc(var(--_count) * var(--_speed));
+      /* 1 runs toward the left, -1 toward the right: the start edge either way. */
+      --_flow: 1;
       display: flex;
       align-items: center;
       gap: var(--space-4);
       width: 100%;
+    }
+
+    .marquee_wrap:dir(rtl) {
+      --_flow: -1;
     }
 
     .marquee_viewport {
@@ -189,7 +195,7 @@ const count = Math.max(items, 1);
        full period of the repeating strip. */
     @keyframes marquee {
       to {
-        translate: calc(-50% - var(--_gap-size) / 2) 0;
+        translate: calc((-50% - var(--_gap-size) / 2) * var(--_flow)) 0;
       }
     }
   }

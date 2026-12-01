@@ -172,6 +172,91 @@ try {
       assert.notEqual(await offset(), before);
     });
 
+    // A right-to-left page: each part starts at the right edge, not the left.
+    const rtl = page.locator("[dir='rtl']");
+    const middle = (box: { left: number; right: number }) =>
+      (box.left + box.right) / 2;
+    await it("right to left: a checked Choice toggle's knob is at the left of its track", async () => {
+      await page.goto(`${origin}/test/rtl`);
+      const { track, knob } = await rtl
+        .locator(".form-choice.toggle .form-choice_mark")
+        .evaluate((mark) => {
+          const style = getComputedStyle(mark);
+          const after = getComputedStyle(mark, "::after");
+          const box = mark.getBoundingClientRect();
+          // The knob starts at the track's inline start, then moves by its
+          // translate; a pseudo-element has no box of its own to read.
+          const right =
+            box.right -
+            parseFloat(style.borderRightWidth) -
+            parseFloat(style.paddingRight) +
+            parseFloat(after.translate);
+          return {
+            track: { left: box.left, right: box.right },
+            knob: { left: right - parseFloat(after.width), right },
+          };
+        });
+      assert.ok(knob.left >= track.left, "inside the track");
+      assert.ok(middle(knob) < middle(track), "in its left half");
+    });
+    await it("right to left: ThemeToggle's thumb is right for light, left for dark", async () => {
+      const toggle = rtl.locator(".theme-toggle_wrap");
+      const place = (mode: string) =>
+        toggle.evaluate(async (wrap, mode) => {
+          document.documentElement.dataset.mode = mode;
+          const thumb = wrap.querySelector(".theme-toggle_thumb")!;
+          await Promise.all(thumb.getAnimations().map((a) => a.finished));
+          const [w, t] = [wrap, thumb].map((e) => e.getBoundingClientRect());
+          return { wrap: w.toJSON(), thumb: t.toJSON() };
+        }, mode);
+      try {
+        const light = await place("light");
+        assert.ok(middle(light.thumb) > middle(light.wrap), "light: right");
+        const dark = await place("dark");
+        assert.ok(middle(dark.thumb) < middle(dark.wrap), "dark: left");
+        assert.ok(dark.thumb.left >= dark.wrap.left, "dark: inside");
+      } finally {
+        await page.evaluate(() => delete document.documentElement.dataset.mode);
+      }
+    });
+    await it("right to left: Range's handle and value sit where its value is, measured from the right", async () => {
+      const { control, handle, output } = await rtl
+        .locator(".form-range")
+        .evaluate((range) =>
+          Object.fromEntries(
+            ["control", "handle", "output"].map((part) => [
+              part,
+              range
+                .querySelector(`.form-range_${part}`)!
+                .getBoundingClientRect()
+                .toJSON(),
+            ]),
+          ),
+        );
+      // 20 of 0–100: a fifth of the way along the handle's run, from the right.
+      const centre = control.right - middle(handle);
+      const expected = 0.2 * (control.width - handle.width) + handle.width / 2;
+      assert.ok(Math.abs(centre - expected) < 1, `${centre} vs ${expected}`);
+      assert.ok(Math.abs(middle(output) - middle(handle)) < 1, "value");
+    });
+    await it("right to left: Marquee moves toward the right", async () => {
+      const x = () =>
+        rtl
+          .locator(".marquee_track")
+          .evaluate((track) => track.getBoundingClientRect().x);
+      const before = await x();
+      await page.waitForTimeout(300);
+      assert.ok((await x()) > before);
+    });
+    await it("right to left: in Tabs, the left arrow is next and the right arrow previous", async () => {
+      const links = rtl.locator(".tabs_link");
+      await links.nth(0).click();
+      await page.keyboard.press("ArrowLeft");
+      assert.equal(await selected(0), 1, "left: next");
+      await page.keyboard.press("ArrowRight");
+      assert.equal(await selected(0), 0, "right: previous");
+    });
+
     await it("form fields in any script keep their names, and ids of their own", async () => {
       await page.goto(`${origin}/test/form-scripts`);
       const form = await page.evaluate(() => ({

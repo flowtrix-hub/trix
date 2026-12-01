@@ -16,8 +16,10 @@ component: interactive/Marquee
 </Marquee>
 ```
 
-The content is written into the markup twice, which lets the loop run with no
-visible seam. The second copy is inert and hidden from assistive technology,
+The strip moves toward the start of the line: leftward on a left-to-right page,
+rightward on a right-to-left one, and the other way with
+`direction="backwards"`. The content is written into the markup twice, which
+lets the loop run with no visible seam. The second copy is inert and hidden from assistive technology,
 so it is neither read aloud nor reachable with the keyboard.
 
 A pause button is always shown, and screen readers hear it by the action a
