@@ -44,13 +44,16 @@ export function website(): Schema {
 }
 
 /** The trail from the home page to this page. `<Breadcrumbs>` emits it. */
-export function breadcrumbList(items: { name: string; url: string }[]): Schema {
+export function breadcrumbList(
+  items: { name: string; url?: string }[],
+): Schema {
   return thing("BreadcrumbList", {
+    // A step with no page of its own is named, never given another's URL.
     itemListElement: items.map((item, i) => ({
       "@type": "ListItem",
       position: i + 1,
       name: item.name,
-      item: absolute(item.url),
+      ...(item.url ? { item: absolute(item.url) } : {}),
     })),
   });
 }

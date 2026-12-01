@@ -80,6 +80,8 @@ type Props = SeoProps;
         button.className = "copy_button";
         button.type = "button";
         const state = document.createElement("span");
+        // Read out when it changes to Copied, as a status.
+        state.setAttribute("role", "status");
         state.textContent = "Copy";
         if (icon) button.append(icon.cloneNode(true));
         button.append(state);

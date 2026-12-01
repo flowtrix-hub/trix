@@ -127,8 +127,9 @@ select:has(option[value=""]:checked) {
   color: var(--text-2);
 }
 
+/* Clear of the sticky nav, so a link to a heading doesn't land under it. */
 :target {
-  scroll-margin-block: 2rem;
+  scroll-margin-block: calc(var(--nav-height) + 2rem) 2rem;
 }
 
 :focus-visible {

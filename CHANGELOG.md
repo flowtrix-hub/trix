@@ -2,6 +2,51 @@
 
 ## Unreleased
 
+- A review of every component and page at 320–1440px, light and dark,
+  fixed these:
+  - **Nav**: the phone menu fits the screen under the bar and scrolls inside
+    itself. A NavBanner above the bar used to push its last links off the
+    bottom of the screen, out of reach.
+  - **Video**: the pause button sits on its own video rather than on the
+    nearest positioned ancestor, which could be a whole section away. A
+    `desktopOnly` video preloads nothing on phones, where it never shows.
+  - **Slider**: letting go of a drag no longer swallows the next click, and
+    the markers wrap on a narrow screen instead of running off it.
+  - **Filter**: clearing a select, or opening a URL whose value isn't one of
+    its options, shows "All" again, not the hidden placeholder.
+  - **Form**: after sending, focus moves to the result, or back to the
+    button when sending failed, so a screen reader hears what happened.
+  - **Col**: a size left unset takes the nearest narrower one that is set,
+    as the props' tooltips always said; `xsmall={6}` alone used to jump back
+    to full width from 30rem.
+  - **ContentWrapper**: in the breakout layout the text keeps to the
+    container's edge on screens wider than the main width, and a card with
+    no media keeps its one column at full strength.
+  - **Marquee**: the hidden copy drops every `id`, so a page has no
+    duplicates.
+  - **Range**: each one gets an `id` of its own; two with the same label, or
+    none, used to share one. The `required` tooltip says it only adds the
+    asterisk.
+  - **NavLink**: a link to another site is never marked as the current page,
+    whatever its path.
+  - **Breadcrumbs**: a step with no link of its own has no URL in the
+    JSON-LD, instead of the current page's.
+  - **BaseHead**: `og:locale` turns every hyphen of a tag into an
+    underscore, not only the first.
+  - **RichText**: `maxWidth` works; it used to have no effect.
+  - A link to a heading scrolls it clear of the sticky nav.
+  - Style guide: the brand sample "Over a light background" stays light in
+    dark mode, and the ratio drawing no longer reads to axe or Lighthouse
+    as a background behind its caption. `/components` has its `h1`.
+  - Docs site: on phones the Docs, Components and Style guide links get a
+    row under the bar instead of disappearing. Search announces its results
+    and its empty state, and groups the results for screen readers; the
+    copy button announces "Copied"; the GitHub link is a 28px target; the
+    utilities page lists the `span-small-*`, `span-medium-*` and
+    `span-large-*` classes.
+  - `npm run test:browsers` stops with a reason when Safari is in full
+    screen, where it ignores the window size and every phone check would
+    run at desktop width.
 - A site made with `npm create trix-astro` gets `tests/fixtures/cms/`, so
   `npm run test:cms` passes there, and with it the site's CI. Only
   `tests/fixtures/pages/`, which the framework's own component test builds,

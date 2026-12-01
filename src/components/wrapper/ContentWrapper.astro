@@ -288,8 +288,15 @@ const attributes = {
         @media (width >= 62rem) {
           --_column-count: 2;
 
+          /* The text keeps to the container's outer edge on a screen wider
+             than the main width too, a site margin clear of the media. */
           & > :first-child {
-            max-width: calc(var(--max-width-main) / 2);
+            max-width: calc(var(--max-width-main) / 2 - var(--site-margin));
+            margin-inline: auto var(--site-margin);
+          }
+
+          &.reversed > :first-child {
+            margin-inline: var(--site-margin) auto;
           }
 
           & > :last-child {
@@ -347,7 +354,9 @@ const attributes = {
           padding: var(--section-space-medium) var(--space-5);
         }
 
-        & > :last-child {
+        /* The media behind the content; a card with no media keeps its one
+           column in front, at full strength. */
+        & > :last-child:not(:first-child) {
           position: absolute;
           inset: 0;
           border-radius: 0;

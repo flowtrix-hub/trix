@@ -47,7 +47,8 @@ with the grid the designer draws on, and with every other row on the page.
 | 9–12   | full        | full       | full                           |
 
 Set `xsmall`, `small`, `medium` or `large` only where the design differs —
-they win over `span`. `offset` and `order` apply from 62rem, where the columns
+they win over `span`. A size left unset takes the nearest narrower one that is
+set, so `xsmall={6}` alone keeps a column half wide up to desktop. `offset` and `order` apply from 62rem, where the columns
 sit side by side.
 
 ## Order
