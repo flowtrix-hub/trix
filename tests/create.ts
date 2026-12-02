@@ -119,6 +119,7 @@ try {
       "tests/fixtures/pages",
       ".github/scripts",
       ".github/workflows/publish-installer.yml",
+      ".github/workflows/release.yml",
       ".github/workflows/update-astro.yml",
       ".gitattributes",
       ".claude/launch.json",
