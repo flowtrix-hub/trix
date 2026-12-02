@@ -1,0 +1,54 @@
+# Publishes the GitHub Release for each version tag pushed to the Trix
+# repository, with that version's section of CHANGELOG.md as its notes.
+# Cutting a release stays as it was: the version bump and the dated changelog
+# heading (`## 1.2.0 — 2026-12-15`) merged to main, then `v1.2.0` tagged on
+# main and pushed. This adds the page.
+#
+# A tag without a changelog section fails here, and makes no release.
+# `npm create trix-astro` reads tags, not Releases, so a failure here leaves
+# new sites unaffected.
+#
+# Only the Trix repository has this file: .gitattributes keeps it out of sites
+# made with `npm create trix-astro`.
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Notes from the changelog
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          # From the line after `## <version> ` up to the next `## `, leading
+          # blank lines dropped.
+          awk -v v="$version" '
+            index($0, "## " v " ") == 1 { on = 1; next }
+            on && /^## / { exit }
+            on && (seen || NF) { seen = 1; print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if [ ! -s "$RUNNER_TEMP/notes.md" ]; then
+            echo "::error::CHANGELOG.md has no '## $version' section."
+            exit 1
+          fi
+
+      # ponytail: each new release becomes Latest, right while every version
+      # is cut from main. A fix tagged on an older line would need
+      # `--latest=false`.
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "$GITHUB_REF_NAME"
+          --title "Trix ${GITHUB_REF_NAME#v}"
+          --notes-file "$RUNNER_TEMP/notes.md"
+          --verify-tag

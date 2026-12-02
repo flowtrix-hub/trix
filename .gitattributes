@@ -1,7 +1,7 @@
 # Kept out of `git archive` tarballs, so sites scaffolded with `npm create
 # trix-astro` and downloads of the source archive don't inherit the
-# framework's own deploy target, docs site, installer, its publish workflow
-# or Astro updater.
+# framework's own deploy target, docs site, installer, its publish and release
+# workflows or Astro updater.
 # CI does go with them: .github/workflows/ci.yml serves both. Clones and
 # forks still get everything — export-ignore only applies to archives.
 #
@@ -12,6 +12,7 @@
 /.gitattributes export-ignore
 /.github/scripts export-ignore
 /.github/workflows/publish-installer.yml export-ignore
+/.github/workflows/release.yml export-ignore
 /.github/workflows/update-astro.yml export-ignore
 /.claude/launch.json export-ignore
 /packages export-ignore

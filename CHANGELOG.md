@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Each version tag pushed to flowtrix-hub/trix gets a GitHub Release, with
+  that version's section of this changelog as its notes
+  (`.github/workflows/release.yml`). A tag with no section here fails the
+  workflow and makes no Release. 1.0.0 and 1.1.0 have theirs. The workflow
+  stays out of sites made with `npm create trix-astro`.
+
 ## 1.1.0 — 2026-12-02
 
 - **Themes**: `theme-invert` takes the opposite of the nearest theme around it.
