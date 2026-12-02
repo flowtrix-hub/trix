@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `/components`: the sample headline the layouts share is shorter, "Every
+  component in its common variants", and sits on two lines at up to 22
+  characters wide, about half the container on a desktop, instead of three.
 - Each version tag pushed to flowtrix-hub/trix gets a GitHub Release, with
   that version's section of this changelog as its notes
   (`.github/workflows/release.yml`). A tag with no section here fails the

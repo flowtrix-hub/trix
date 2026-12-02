@@ -56,7 +56,7 @@ interface Props {
 
 const { render = true } = Astro.props;
 
-const headline = "Trix components at work, each with its common variants";
+const headline = "Every component in its common variants";
 const sentence =
   "Change a token or a component default and this page shows the result straight away.";
 // Long on purpose: the column has to outlast the image beside it.
@@ -170,7 +170,7 @@ const questions = [
       <Section paddingTop="small" paddingBottom="small">
         <ContentWrapper>
           <Eyebrow>content wrapper · stack</Eyebrow>
-          <Heading tag="h2" variant="h3" maxWidth={17}>
+          <Heading tag="h2" variant="h3" maxWidth={22}>
             {headline}
           </Heading>
           <Paragraph maxWidth={36}>{sentence}</Paragraph>
@@ -189,7 +189,7 @@ const questions = [
       <Section paddingTop="small" paddingBottom="small">
         <ContentWrapper centered>
           <Eyebrow>content wrapper · centered</Eyebrow>
-          <Heading tag="h2" variant="h3" maxWidth={17}>
+          <Heading tag="h2" variant="h3" maxWidth={22}>
             {headline}
           </Heading>
           <Paragraph maxWidth={36}>{sentence}</Paragraph>
@@ -206,7 +206,7 @@ const questions = [
       <Section paddingTop="small" paddingBottom="small">
         <ContentWrapper variant="auto-width">
           <Eyebrow>content wrapper · auto width</Eyebrow>
-          <Heading tag="h2" variant="h3" maxWidth={17}>
+          <Heading tag="h2" variant="h3" maxWidth={22}>
             {headline}
           </Heading>
           <Paragraph maxWidth={28} slot="column2">
@@ -223,7 +223,7 @@ const questions = [
       <Section paddingTop="small" paddingBottom="small">
         <ContentWrapper variant="columns">
           <Eyebrow>content wrapper · columns</Eyebrow>
-          <Heading tag="h2" variant="h3" maxWidth={17}>
+          <Heading tag="h2" variant="h3" maxWidth={22}>
             {headline}
           </Heading>
           <Paragraph maxWidth={36}>{sentence}</Paragraph>
@@ -239,7 +239,7 @@ const questions = [
       <Section paddingTop="small" paddingBottom="small">
         <ContentWrapper variant="columns" reverse>
           <Eyebrow>content wrapper · columns · reverse</Eyebrow>
-          <Heading tag="h2" variant="h3" maxWidth={17}>
+          <Heading tag="h2" variant="h3" maxWidth={22}>
             {headline}
           </Heading>
           <Paragraph maxWidth={36}>{sentence}</Paragraph>
@@ -255,7 +255,7 @@ const questions = [
       <Section paddingTop="small" paddingBottom="small">
         <ContentWrapper variant="breakout">
           <Eyebrow>content wrapper · breakout</Eyebrow>
-          <Heading tag="h2" variant="h3" maxWidth={17}>
+          <Heading tag="h2" variant="h3" maxWidth={22}>
             {headline}
           </Heading>
           <Paragraph maxWidth={36}>{sentence}</Paragraph>
@@ -271,7 +271,7 @@ const questions = [
       <Section paddingTop="small" paddingBottom="small">
         <ContentWrapper variant="breakout" reverse>
           <Eyebrow>content wrapper · breakout · reverse</Eyebrow>
-          <Heading tag="h2" variant="h3" maxWidth={17}>
+          <Heading tag="h2" variant="h3" maxWidth={22}>
             {headline}
           </Heading>
           <Paragraph maxWidth={36}>{sentence}</Paragraph>
@@ -287,7 +287,7 @@ const questions = [
       <Section paddingTop="small" paddingBottom="small">
         <ContentWrapper variant="contain">
           <Eyebrow>content wrapper · contain</Eyebrow>
-          <Heading tag="h2" variant="h3" maxWidth={17}>
+          <Heading tag="h2" variant="h3" maxWidth={22}>
             {headline}
           </Heading>
           <Paragraph maxWidth={36}>{sentence}</Paragraph>
@@ -303,7 +303,7 @@ const questions = [
       <Section paddingTop="small" paddingBottom="small">
         <ContentWrapper variant="contain" reverse>
           <Eyebrow>content wrapper · contain · reverse</Eyebrow>
-          <Heading tag="h2" variant="h3" maxWidth={17}>
+          <Heading tag="h2" variant="h3" maxWidth={22}>
             {headline}
           </Heading>
           <Paragraph maxWidth={36}>{sentence}</Paragraph>
@@ -319,7 +319,7 @@ const questions = [
       <Section paddingTop="small" paddingBottom="small">
         <ContentWrapper variant="sticky-content">
           <Eyebrow>content wrapper · sticky content</Eyebrow>
-          <Heading tag="h2" variant="h3" maxWidth={17}>
+          <Heading tag="h2" variant="h3" maxWidth={22}>
             {headline}
           </Heading>
           <Paragraph maxWidth={36}>{sentence}</Paragraph>
@@ -335,7 +335,7 @@ const questions = [
       <Section paddingTop="small" paddingBottom="small">
         <ContentWrapper variant="sticky-visual">
           <Eyebrow>content wrapper · sticky visual</Eyebrow>
-          <Heading tag="h2" variant="h3" maxWidth={17}>
+          <Heading tag="h2" variant="h3" maxWidth={22}>
             {headline}
           </Heading>
           {scroll.map((text) => (
@@ -353,7 +353,7 @@ const questions = [
       <Section paddingTop="small" paddingBottom="large">
         <ContentWrapper variant="card" theme="inherit" mediaOpacity={50}>
           <Eyebrow variant="tag">card · media at half strength</Eyebrow>
-          <Heading tag="h2" variant="h3" maxWidth={17}>
+          <Heading tag="h2" variant="h3" maxWidth={22}>
             {headline}
           </Heading>
           <Paragraph maxWidth={36}>{sentence}</Paragraph>
@@ -369,7 +369,7 @@ const questions = [
       <Section paddingTop="small" paddingBottom="small">
         <ContentWrapper variant="auto-width">
           <Eyebrow>card · default · cover · stacked</Eyebrow>
-          <Heading tag="h2" variant="h3" maxWidth={17}>
+          <Heading tag="h2" variant="h3" maxWidth={22}>
             {headline}
           </Heading>
           <Paragraph maxWidth={28} slot="column2">
@@ -390,7 +390,7 @@ const questions = [
 
       <Section paddingTop="small" paddingBottom="small">
         <Eyebrow>spacer · xlarge</Eyebrow>
-        <Heading tag="h2" variant="h3" maxWidth={17}>
+        <Heading tag="h2" variant="h3" maxWidth={22}>
           {headline}
         </Heading>
         <Spacer size="xlarge" />
@@ -401,7 +401,7 @@ const questions = [
         <Row align="center" rowGap="8">
           <Col span={6}>
             <Eyebrow>row · col with offset</Eyebrow>
-            <Heading tag="h2" variant="h3" maxWidth={17}>
+            <Heading tag="h2" variant="h3" maxWidth={22}>
               {headline}
             </Heading>
             <Paragraph maxWidth={36}>{sentence}</Paragraph>
@@ -537,7 +537,7 @@ const questions = [
       <Section paddingTop="small" paddingBottom="small">
         <ContentWrapper>
           <Eyebrow>button · every variant</Eyebrow>
-          <Heading tag="h2" variant="h3" maxWidth={17}>
+          <Heading tag="h2" variant="h3" maxWidth={22}>
             {headline}
           </Heading>
           <ButtonWrapper>
@@ -567,7 +567,7 @@ const questions = [
       <Section paddingTop="small" paddingBottom="small">
         <ContentWrapper>
           <Eyebrow>tabs · along the top</Eyebrow>
-          <Heading tag="h2" variant="h3" maxWidth={17}>
+          <Heading tag="h2" variant="h3" maxWidth={22}>
             {headline}
           </Heading>
         </ContentWrapper>
@@ -616,7 +616,7 @@ const questions = [
       <Section paddingTop="small" paddingBottom="small">
         <ContentWrapper>
           <Eyebrow>tabs · playing by themselves</Eyebrow>
-          <Heading tag="h2" variant="h3" maxWidth={17}>
+          <Heading tag="h2" variant="h3" maxWidth={22}>
             {headline}
           </Heading>
         </ContentWrapper>
@@ -686,7 +686,7 @@ const questions = [
       <Section paddingTop="small" paddingBottom="small">
         <ContentWrapper>
           <Eyebrow>slider · out to the screen edge</Eyebrow>
-          <Heading tag="h2" variant="h3" maxWidth={17}>
+          <Heading tag="h2" variant="h3" maxWidth={22}>
             {headline}
           </Heading>
         </ContentWrapper>
@@ -700,7 +700,7 @@ const questions = [
       <Section paddingTop="small" paddingBottom="small">
         <ContentWrapper>
           <Eyebrow>slider · cropped at the start</Eyebrow>
-          <Heading tag="h2" variant="h3" maxWidth={17}>
+          <Heading tag="h2" variant="h3" maxWidth={22}>
             {headline}
           </Heading>
         </ContentWrapper>
@@ -720,7 +720,7 @@ const questions = [
       <Section paddingTop="small" paddingBottom="small">
         <ContentWrapper>
           <Eyebrow>slider · inside the container</Eyebrow>
-          <Heading tag="h2" variant="h3" maxWidth={17}>
+          <Heading tag="h2" variant="h3" maxWidth={22}>
             {headline}
           </Heading>
         </ContentWrapper>
@@ -734,7 +734,7 @@ const questions = [
       <Section>
         <ContentWrapper>
           <Eyebrow>marquee · forwards · backwards</Eyebrow>
-          <Heading tag="h2" variant="h3" maxWidth={17}>
+          <Heading tag="h2" variant="h3" maxWidth={22}>
             {headline}
           </Heading>
         </ContentWrapper>
@@ -759,7 +759,7 @@ const questions = [
       <Section>
         <ContentWrapper>
           <Eyebrow>compare · before and after</Eyebrow>
-          <Heading tag="h2" variant="h3" maxWidth={17}>
+          <Heading tag="h2" variant="h3" maxWidth={22}>
             {headline}
           </Heading>
         </ContentWrapper>
@@ -777,7 +777,7 @@ const questions = [
         <Img src={bg} slot="background" />
         <Overlay slot="background" />
         <ContentWrapper centered>
-          <Heading tag="h2" variant="h3" maxWidth={17}>
+          <Heading tag="h2" variant="h3" maxWidth={22}>
             {headline}
           </Heading>
           <Paragraph maxWidth={36}>{sentence}</Paragraph>
@@ -796,7 +796,7 @@ const questions = [
       <Section paddingTop="small" paddingBottom="small">
         <ContentWrapper>
           <Eyebrow>video · 16:9</Eyebrow>
-          <Heading tag="h2" variant="h3" maxWidth={17}>
+          <Heading tag="h2" variant="h3" maxWidth={22}>
             {headline}
           </Heading>
           <Paragraph maxWidth={36}>{sentence}</Paragraph>
@@ -842,7 +842,7 @@ const questions = [
       <Section paddingTop="small" paddingBottom="small">
         <ContentWrapper>
           <Eyebrow>icon · small · medium · large</Eyebrow>
-          <Heading tag="h2" variant="h3" maxWidth={17}>
+          <Heading tag="h2" variant="h3" maxWidth={22}>
             {headline}
           </Heading>
           <ButtonWrapper>
@@ -857,7 +857,7 @@ const questions = [
       <Section paddingTop="small" paddingBottom="small">
         <ContentWrapper variant="sticky-content">
           <Eyebrow>accordion · first open</Eyebrow>
-          <Heading tag="h2" variant="h3" maxWidth={17}>
+          <Heading tag="h2" variant="h3" maxWidth={22}>
             {headline}
           </Heading>
           <Accordion slot="column2" openFirst>
@@ -873,7 +873,7 @@ const questions = [
       <Section paddingTop="small" paddingBottom="small">
         <ContentWrapper centered>
           <Eyebrow>modal · small · side panel · full screen</Eyebrow>
-          <Heading tag="h2" variant="h3" maxWidth={17}>
+          <Heading tag="h2" variant="h3" maxWidth={22}>
             {headline}
           </Heading>
           <Paragraph maxWidth={36}>{sentence}</Paragraph>
