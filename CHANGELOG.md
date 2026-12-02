@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 — 2026-12-02
 
 - **Themes**: `theme-invert` takes the opposite of the nearest theme around it.
   A `Card theme="invert"` in a dark or brand section inside a light one came
