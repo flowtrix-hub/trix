@@ -26,7 +26,7 @@ import { basename, join } from "node:path";
 const SKILL_VERSION = "1.2.0";
 // Pinned by hand rather than read from package.json, so a project that has
 // moved on to a newer Trix gets told.
-const TESTED_AGAINST = "1.0.0";
+const TESTED_AGAINST = "1.1.0";
 
 const ROOT_PX = 16;
 // Closer than these, a difference is drift in the drawing, not a decision.
