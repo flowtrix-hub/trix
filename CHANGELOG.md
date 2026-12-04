@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Astro 7.4.14, up from 7.4.12, with `@astrojs/sitemap` 3.7.7 and Wrangler
+  4.171. A new project gets them; a site already built moves with
+  `npx @astrojs/upgrade`.
 - `Video` passes `astro check` on Astro 7.4.14 and later, whose types accept
   only `"lazy"` or `"eager"` for a video's `loading`.
 - `/components`: the sample headline the layouts share is shorter, "Every
