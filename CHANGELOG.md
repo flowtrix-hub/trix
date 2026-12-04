@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.1 — 2026-12-04
 
 - Astro 7.4.14, up from 7.4.12, with `@astrojs/sitemap` 3.7.7 and Wrangler
   4.171. A new project gets them; a site already built moves with
