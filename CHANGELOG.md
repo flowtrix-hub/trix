@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `Video` passes `astro check` on Astro 7.4.14 and later, whose types accept
+  only `"lazy"` or `"eager"` for a video's `loading`.
 - `/components`: the sample headline the layouts share is shorter, "Every
   component in its common variants", and sits on two lines at up to 22
   characters wide, about half the container on a desktop, instead of three.

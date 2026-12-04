@@ -144,7 +144,7 @@ const videoAttributes = {
   loop,
   // Nothing at all for a video phones never show.
   preload: autoplay || desktopOnly ? "none" : "metadata",
-  loading: loading === "lazy" ? "lazy" : undefined,
+  loading: loading === "lazy" ? loading : undefined,
   muted,
   playsinline: true,
   "data-video-autoplay": autoplay ? "" : undefined,
