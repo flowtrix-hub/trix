@@ -83,7 +83,7 @@ const tags = [...new Set(posts.flatMap((p) => p.data.tags))];
       ]}
     />
   </Fragment>
-  <Grid medium={3}>
+  <Grid medium={2} large={3}>
     {
       posts.map((post) => (
         <FilterItem
@@ -103,6 +103,10 @@ const tags = [...new Set(posts.flatMap((p) => p.data.tags))];
   <p slot="empty">No posts match. Try fewer filters.</p>
 </Filter>
 ```
+
+With `variant="side"` the controls take a quarter of the width from 48rem up,
+which leaves the list too narrow for three columns until 62rem: hence
+`medium={2} large={3}`.
 
 A field's value is text, a number, a date, `true`, or a list of them, like
 tags. Dates compare as dates and numbers as numbers. Text matches whatever the
