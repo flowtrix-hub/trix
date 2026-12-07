@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.2 — 2026-12-07
 
 - Slot HTML is read the way a browser reads it, with parse5, instead of with
   regular expressions that markup could fool into turning text into live
