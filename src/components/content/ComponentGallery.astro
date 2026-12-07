@@ -669,7 +669,8 @@ const questions = [
               ]}
             />
           </Fragment>
-          <Grid medium={3}>
+          {/* Beside the controls the list has three quarters of the width. */}
+          <Grid medium={2} large={3}>
             {posts.map(({ about, ...fields }) => (
               <FilterItem fields={fields}>
                 <Card

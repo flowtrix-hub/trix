@@ -37,12 +37,17 @@ const { render = true, chapters, class: className, ...rest } = Astro.props;
 <script>
   import { mount } from "@/utils/mount.ts";
 
-  // The chapter in view is marked by the browser (`scroll-target-group`)
-  // where it can, and by an observer elsewhere; either way `aria-current`
-  // says it to a screen reader.
+  // The chapter in view is found by the browser (`scroll-target-group`)
+  // where it can, and by an observer elsewhere; either way it is marked with
+  // `aria-current`, which says it to a screen reader and which the CSS styles.
+  // Not `:target-current` in the CSS: Lightning CSS, which minifies the
+  // build's CSS, doesn't know it yet and warns about it in every build.
   mount(".style-guide-index_list", (list, signal) => {
     const links = [...list.querySelectorAll("a")];
+    let marked: Element | null | undefined;
     const mark = (current?: Element | null) => {
+      if (current === marked) return;
+      marked = current;
       // An empty `aria-current` means false, so it needs a value.
       for (const link of links)
         if (link === current) link.setAttribute("aria-current", "location");
@@ -57,12 +62,17 @@ const { render = true, chapters, class: className, ...rest } = Astro.props;
     };
 
     if (CSS.supports("scroll-target-group: auto")) {
-      // `:target-current` settles a frame after the scroll ends.
-      const sync = () =>
-        requestAnimationFrame(() =>
+      // Once a frame while the page scrolls, and once more after: the
+      // browser settles `:target-current` a frame after the scroll ends.
+      let frame = 0;
+      const sync = () => {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() =>
           mark(list.querySelector("a:target-current")),
         );
+      };
       sync();
+      document.addEventListener("scroll", sync, { passive: true, signal });
       document.addEventListener("scrollend", sync, { signal });
       return;
     }
@@ -159,24 +169,12 @@ const { render = true, chapters, class: className, ...rest } = Astro.props;
       &:hover {
         color: var(--text);
       }
-      /* The browser marks the chapter in view where it can; elsewhere the
-         script's aria-current does. Styling both would mark two while
-         aria-current waits for the scroll to end. */
-      &:target-current {
+      &[aria-current] {
         background-color: var(--background-2);
         color: var(--text);
         font-weight: var(--primary-medium);
         box-shadow: inset 0 calc(var(--border-width) * -2) 0
           var(--button-background);
-      }
-      @supports not selector(:target-current) {
-        &[aria-current] {
-          background-color: var(--background-2);
-          color: var(--text);
-          font-weight: var(--primary-medium);
-          box-shadow: inset 0 calc(var(--border-width) * -2) 0
-            var(--button-background);
-        }
       }
     }
     /* The link is already faded: --text-2 here would fade it twice, below

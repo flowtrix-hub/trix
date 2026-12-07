@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- `StyleGuideIndex` styles the chapter in view by its `aria-current` alone,
+  which the script now keeps in step with the browser's `:target-current`
+  while the page scrolls, not only once it stops. The CSS no longer names
+  `:target-current`, which Lightning CSS doesn't know yet and warned about in
+  every build.
+- `/components`: the Filter demo sets its cards two to a row beside the
+  controls, and three from 62rem, so at 768px titles no longer break mid-word
+  and the eyebrows stay inside their cards. The Filter docs' side example does
+  the same, and says why.
+
 ## 1.1.2 — 2026-12-07
 
 - Slot HTML is read the way a browser reads it, with parse5, instead of with
