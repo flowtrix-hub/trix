@@ -1,7 +1,7 @@
 {
   "name": "trix",
   "type": "module",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Trix — a design-ready Astro framework. One token system for designers (Figma) and developers (Astro), plus skills that migrate Webflow, Framer, WordPress and other sites.",
   "license": "MIT",
   "repository": {
@@ -40,6 +40,7 @@
     "@phosphor-icons/core": "^2.1.1",
     "@portabletext/to-html": "^6.0.0",
     "astro": "^7.4.14",
+    "parse5": "^8.1.1",
     "typescript": "^6.0.3"
   },
   "devDependencies": {
@@ -55,6 +56,6 @@
     "wrangler": "^4.171.0"
   },
   "trix": {
-    "version": "1.1.1"
+    "version": "1.1.2"
   }
 }

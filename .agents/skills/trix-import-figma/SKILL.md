@@ -185,13 +185,13 @@ the `themes.css` beside it. The version check meets you in the first line,
 
 | Number           | Lives in                                                            | Role                                                          |
 | ---------------- | ------------------------------------------------------------------- | ------------------------------------------------------------- |
-| the Trix release | `trix.version` in `package.json` only, never copied; `1.1.1` today  | second half of the first line; `Trix unknown` when unreadable |
-| `TESTED_AGAINST` | `convert.mjs`, `"1.1.1"`, set by hand, not read from `package.json` | the last release the converter was checked on                 |
+| the Trix release | `trix.version` in `package.json` only, never copied; `1.1.2` today  | second half of the first line; `Trix unknown` when unreadable |
+| `TESTED_AGAINST` | `convert.mjs`, `"1.1.2"`, set by hand, not read from `package.json` | the last release the converter was checked on                 |
 | `SKILL_VERSION`  | `convert.mjs`, `"1.2.0"`                                            | goes up whenever the conversions or this procedure change     |
 
 A running release whose major or minor differs from `TESTED_AGAINST` adds an
 indented line,
-`note: Trix 1.1.1 is the last release this converter was checked on; …`: look
+`note: Trix 1.1.2 is the last release this converter was checked on; …`: look
 over `tokens.css`, then use the report. It never blocks or changes the exit
 code; a patch-only difference or an unreadable version adds none. The skill's
 number and the Trix release are unrelated and move independently.
