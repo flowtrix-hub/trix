@@ -40,6 +40,7 @@
     "@phosphor-icons/core": "^2.1.1",
     "@portabletext/to-html": "^6.0.0",
     "astro": "^7.4.14",
+    "parse5": "^8.1.1",
     "typescript": "^6.0.3"
   },
   "devDependencies": {

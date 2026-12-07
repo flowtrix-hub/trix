@@ -1,7 +1,7 @@
 ---
 import type { HTMLAttributes } from "astro/types";
 import Button from "@/components/Button.astro";
-import { slotContent } from "@/utils/slots.ts";
+import { slotContent, topElements, withoutIds } from "@/utils/slots.ts";
 
 type Props = HTMLAttributes<"div"> & {
   /** Set `false` to output nothing. */
@@ -26,24 +26,9 @@ const {
 const markup = await slotContent(Astro.slots);
 // The copy keeps no ids: an id must be unique on the page, and what the copy
 // points at (a gradient, a label) is found in the original all the same.
-const copy = markup.replace(/(<[^>]*?)\sid=(?:"[^"]*"|'[^']*'|[^\s>]+)/g, "$1");
-
-// Void and self-closing tags open no level, so they never hide the elements
-// after them from the count.
-const empty =
-  /^(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/i;
-let level = 0;
-let items = 0;
-for (const [tag, tagName] of markup.matchAll(/<\/?([a-z][^\s/>]*)[^>]*>/gi)) {
-  if (tag[1] === "/") {
-    if (level > 0) level--;
-  } else {
-    if (level === 0) items++;
-    if (!empty.test(tagName) && !tag.endsWith("/>")) level++;
-  }
-}
+const copy = withoutIds(markup);
 // Text alone still counts as one, or the cycle would last no time at all.
-const count = Math.max(items, 1);
+const count = Math.max(topElements(markup).length, 1);
 ---
 
 {

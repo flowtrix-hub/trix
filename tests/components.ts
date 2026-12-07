@@ -4,7 +4,8 @@
  * labels and field labels in any script, two Tabs on one page, a component
  * inside a Marquee, theme-invert inside nested themes, and Astro's ClientRouter swapping pages without
  * reloading them — then the whole site under the CSP that `CSP` in
- * src/consts.ts turns on.
+ * src/consts.ts turns on. Also the slot helpers (src/utils/slots.ts), checked
+ * against how a browser reads the same HTML.
  *
  * A scratch copy of the framework with the pages in tests/fixtures/pages,
  * ClientRouter in the layout and the color mode on its default, auto, built and driven in
@@ -28,6 +29,94 @@ import {
   pageRange,
   valuesOf,
 } from "../src/utils/filter.ts";
+import {
+  type DefaultTreeAdapterTypes,
+  defaultTreeAdapter,
+  html as namespaces,
+  parseFragment,
+  serialize,
+} from "parse5";
+import {
+  slotContent,
+  topElements,
+  withoutComments,
+  withoutIds,
+} from "../src/utils/slots.ts";
+
+// What a browser builds from slot HTML inside a <div>, as HTML, with comments
+// and, when asked, ids taken out. An oracle for the slot helpers, which edit
+// the source instead of reserializing it.
+type Parsed = DefaultTreeAdapterTypes.ChildNode;
+const host = defaultTreeAdapter.createElement("div", namespaces.NS.HTML, []);
+const parse = (html: string) =>
+  parseFragment(host, html, { sourceCodeLocationInfo: true });
+const canon = (nodes: Parsed[], ids = false): string => {
+  const clean = (list: Parsed[]): Parsed[] =>
+    list.flatMap((node) => {
+      if (node.nodeName === "#comment") return [];
+      if (ids && "attrs" in node)
+        node.attrs = node.attrs.filter((a) => a.name !== "id");
+      if ("childNodes" in node) node.childNodes = clean(node.childNodes);
+      if ("content" in node)
+        node.content.childNodes = clean(node.content.childNodes);
+      return [node];
+    });
+  const wrap = defaultTreeAdapter.createDocumentFragment();
+  for (const node of clean(nodes)) defaultTreeAdapter.appendChild(wrap, node);
+  return serialize(wrap);
+};
+const built = (html: string, ids = false) => canon(parse(html).childNodes, ids);
+// Every element the browser builds, as its tag and attributes; with
+// `located`, only those that come from the HTML itself.
+const elements = (html: string, located = false) => {
+  const found = new Set<string>();
+  const walk = (nodes: Parsed[]) => {
+    for (const node of nodes) {
+      if (!("tagName" in node)) continue;
+      if (!located || node.sourceCodeLocation)
+        found.add(`${node.tagName} ${JSON.stringify(node.attrs)}`);
+      walk(node.childNodes);
+      if ("content" in node) walk(node.content.childNodes);
+    }
+  };
+  walk(parse(html).childNodes);
+  return found;
+};
+const live = (html: string) =>
+  [...elements(html)].some((element) => /"name":"on/.test(element));
+const slot = (html: string) => ({
+  has: () => true,
+  render: async () => html,
+});
+// Random slots from the pieces the HTML tokenizer treats specially. Seeded,
+// so a failure repeats.
+let seed = 1;
+const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const pieces = [
+  ..."<>\"'= /!-?ax",
+  ...["<!--", "-->", "--!>", "<!-->", "<?", "</", "</3", "<!x", "]]>"],
+  ...[" id=", ' id="i"', "id", " title=", "&lt;", "<![CDATA["],
+  ...[
+    "<p",
+    "<p>",
+    "</p>",
+    "<span",
+    "</span>",
+    "<div>",
+    "</div>",
+    "<b>",
+    "</b>",
+  ],
+  ...["<img src=x>", "<br/>", "<svg>", "</svg>", "<math>", "</math>"],
+  ...["<style>", "</style>", "<textarea>", "</textarea>", "<title>"],
+  ...["<script>", "</script>", "<template>", "</template>", "<noscript>"],
+  ...["<foreignObject>", "</foreignObject>", "</title>", "</noscript>"],
+];
+const sample = () =>
+  Array.from(
+    { length: 1 + Math.floor(random() * 14) },
+    () => pieces[Math.floor(random() * pieces.length)],
+  ).join("");
 
 const root = resolve(import.meta.dirname, "..");
 const tmp = mkdtempSync(join(tmpdir(), "trix-components-"));
@@ -417,6 +506,80 @@ try {
       assert.deepEqual(pageRange(1, 4), [1, 2, 3, 4]);
       assert.deepEqual(pageRange(6, 12), [1, "…", 5, 6, 7, "…", 12]);
       assert.deepEqual(pageRange(1, 12, 0, 2), [1, 2, "…", 11, 12]);
+    });
+
+    await it("Marquee's copy: an id inside another attribute's value stays text", async () => {
+      const html = `<span title="a id=b" data-x=" onmouseover=alert(1) ">t</span>`;
+      assert.ok(!live(withoutIds(html)), withoutIds(html));
+      for (const [html, want] of [
+        [`<span id="a" class="b">t</span>`, `<span class="b">t</span>`],
+        [`<span class="b" id='a'>t</span>`, `<span class="b">t</span>`],
+        [`<svg><g ID=a /><path id="b"/></svg>`, `<svg><g /><path /></svg>`],
+        [`<p a="1"id="x">t</p>`, `<p a="1" >t</p>`],
+      ])
+        assert.equal(withoutIds(html), want);
+    });
+
+    await it("slotContent: comments end where browsers end them, and only there", async () => {
+      const html = `<a title='<!--'>x</a><b title="-->' onmouseover=alert(1) z=">y</b>`;
+      assert.equal(await slotContent(slot(html)), html);
+      for (const html of [
+        "a<!-->b",
+        "a<!--->b",
+        "a<!-- x --!>b",
+        "a<?x>b",
+        "a</3 x>b",
+        "a<!x>b",
+      ])
+        assert.equal(await slotContent(slot(html)), "ab", html);
+      assert.ok(
+        !live(await slotContent(slot("<<!---->img src=x onerror=alert(1)>"))),
+      );
+      assert.equal(await slotContent(slot(" <!-- a --> ")), "");
+      assert.equal(
+        await slotContent(slot("<!--a--><p>x<!-- b --></p> ")),
+        "<p>x</p>",
+      );
+    });
+
+    await it("topElements: a quote inside an unquoted value doesn't start a string", async () => {
+      const html = `<p title=a"b data-x='<img src=x onerror=alert(1)>'>t</p>`;
+      assert.deepEqual(topElements(html), [html]);
+      assert.deepEqual(
+        topElements("<div>a<div>b</div></div> x <img src=a><br/><p>c</p>"),
+        ["<div>a<div>b</div></div>", "<img src=a>", "<br/>", "<p>c</p>"],
+      );
+      assert.deepEqual(topElements("text only"), []);
+      assert.deepEqual(topElements(`<p title="a>b">x</p>`), [
+        `<p title="a>b">x</p>`,
+      ]);
+    });
+
+    await it("slot helpers, on 5,000 random slots each: nothing changes but what they take out", async () => {
+      const warn = console.warn;
+      console.warn = () => {};
+      try {
+        for (let n = 0; n < 5000; n++) {
+          const html = sample();
+          const at = JSON.stringify(html);
+          assert.equal(built(withoutComments(html)), built(html), at);
+          assert.equal(built(withoutIds(html)), built(html, true), at);
+          const all = elements(html);
+          for (const slice of topElements(html))
+            for (const element of elements(slice, true))
+              assert.ok(all.has(element), `${at} → ${slice}: ${element}`);
+          const tidy = built(html);
+          assert.deepEqual(
+            topElements(tidy).map((element) => built(element)),
+            parse(tidy)
+              .childNodes.filter((node) => "tagName" in node)
+              .map((node) => canon([node])),
+            JSON.stringify(tidy),
+          );
+        }
+      } finally {
+        console.warn = warn;
+      }
     });
 
     const filter = page.locator(".filter_wrap").first();

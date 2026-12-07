@@ -356,8 +356,8 @@ client insists on. The owner lists the package, or the script's host, under
 The package comes from npm, not a CDN, is imported by one component only, and
 is logged in `PROJECT.md` → Decisions. These need no entry: Astro and
 `@astrojs/*`, `@phosphor-icons/core` (icons rendered at build), `@c15t/*` (the
-consent engine `/trix-consent` installs), and imports from `astro:`, `astro/`
-and Node built-ins (`node:`).
+consent engine `/trix-consent` installs), `parse5` (reads slot HTML at build),
+and imports from `astro:`, `astro/` and Node built-ins (`node:`).
 
 ### The check
 

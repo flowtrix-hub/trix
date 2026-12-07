@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+- Slot HTML is read the way a browser reads it, with parse5, instead of with
+  regular expressions that markup could fool into turning text into live
+  attributes or tags (GHSA-58v8-gx38-g78j):
+  - `Marquee` takes the ids out of its copy only where they are attributes. An
+    ` id=` inside another attribute's value used to turn the rest of that value
+    into attributes of their own, an event handler among them.
+  - `slotContent`, which every component with a slot runs, takes out only real
+    comments, and ends each where a browser does (`-->`, `--!>`, `<!-->`, and
+    `<?…>`, `</3…>` or `<!x…>` at the next `>`). A `<!--` inside an attribute
+    value is text, and stays.
+  - `topElements`, which splits `Tabs` and `Slider` slots into panels and
+    slides, no longer loses its place at a quote inside an unquoted value. An
+    element that a browser would read differently on its own than inside the
+    slot is left out, with a warning in the build.
+- `parse5` is a dependency of the framework. `npm run check` lets `src/` import
+  it without an entry in `trix.allow`, as it does `@portabletext/to-html`.
+
 ## 1.1.1 — 2026-12-04
 
 - Astro 7.4.14, up from 7.4.12, with `@astrojs/sitemap` 3.7.7 and Wrangler
