@@ -11,6 +11,7 @@
 
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   existsSync,
   mkdtempSync,
@@ -254,6 +255,23 @@ try {
     // production one, refuses a config without a previews block.
     assert.match(wrangler, /"previews": \{\}/);
     assert.match(wrangler, /"observability": \{\n {4}"enabled": true,/);
+  });
+  await it("the SEO audit knows Trix's placeholders, byte for byte", () => {
+    const audit = readFileSync(join(root, "scripts/seo/audit.ts"), "utf8");
+    for (const file of [
+      "og-image.jpg",
+      "favicon.ico",
+      "favicon.svg",
+      "apple-touch-icon.png",
+    ]) {
+      const sha = createHash("sha256")
+        .update(readFileSync(join(root, "public", file)))
+        .digest("hex");
+      assert.ok(
+        audit.includes(sha),
+        `${file} changed: update scripts/seo/audit.ts`,
+      );
+    }
   });
   await it("components, styles and skills arrive — the skill links included", () => {
     assert.ok(existsSync(join(site, "src/components/wrapper/Row.astro")));
