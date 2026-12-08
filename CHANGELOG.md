@@ -1,5 +1,59 @@
 # Changelog
 
+## Unreleased
+
+Trix recommends and asks; the owner decides. How a site is built stays
+Trix's: components, tokens, plain CSS. What it does, how it looks and where
+it runs are the owner's, and nothing optional is on without their yes.
+`TRIX.md` → The owner's choices has the rule.
+
+- **Choices in `src/consts.ts`.** Each optional part of Trix is a setting:
+  `PHOSPHOR_ICONS`, `THEME_TOGGLE`, `STICKY_NAV`, `SKIP_LINK`, `FOCUS_RING`,
+  `PREFETCH`, `PAUSE_BUTTONS` and `DEMO_PAGES`, beside `COLOR_MODE`. All are on
+  in Trix itself, which is its recommendation, so an upgraded site behaves as
+  it did until its owner says otherwise.
+- **`npm create trix-astro` asks.** It lists Trix's recommendations, then
+  takes them all, asks one by one, or leaves them for later. Only a yes turns
+  a part on; the answers go into `src/consts.ts`, the files concerned and
+  `PROJECT.md` → Choices, with who gave them and when. Cloudflare and its
+  logs, the security headers in `public/_headers` and CI's weekly run are
+  choices too. Without a terminal nothing is asked and everything is off, for
+  an agent to ask; `--recommended` takes every recommendation.
+- **New projects:** Trix's licence stays as `LICENSE-TRIX`, leaving `LICENSE`
+  for the owner's own; `package.json` loses `"license": "MIT"` and is
+  `"private": true`. `ROADMAP.md` and the docs-site section of `AGENTS.md`
+  stay behind. CI's token can only read the repository.
+- **Phosphor is optional.** While `PHOSPHOR_ICONS` is `false`, the build stops
+  on any `<Icon name>`. The error icon in `Input`, `Textarea` and `Select`, the
+  handle of `Compare` and the style guide's buttons draw from SVG files in
+  `src/assets/icons/` instead.
+- **`Marquee` takes `pauseButton`**, as `Video` does; both default to
+  `PAUSE_BUTTONS`.
+- **The demo pages moved** from `src/pages/` to `src/demo/`, and
+  `astro.config.mjs` adds `/style-guide` and `/components` only while
+  `DEMO_PAGES` is `true`. A site that edited them keeps its edits through
+  `/trix-upgrade`, which moves them.
+- **Focus ring:** `--focus-style` is a new token, `solid`; with `FOCUS_RING`
+  `false` it is `auto`, the browser's own ring. Components draw their rings
+  with it.
+- **`--nav-offset`** replaces `--nav-height` where content leaves room for the
+  nav (anchors, sticky columns, the style guide's index); it is `0rem` when the
+  nav doesn't stick.
+- `BaseHead` no longer writes `<meta name="generator">`.
+- `npm run check` keeps a migrated source's px lengths and breakpoints when the
+  line says `/* kept from the source — why */`, and lists them, as it does a
+  contrast pair marked `contrast: accepted`.
+- `npm run seo` warns while Trix's own share image and icons are still in
+  `public/` (the touch icon is also the logo in the Organization JSON-LD), and
+  `--production` fails on them.
+- **Skills:** a migration matches its source, icons, motion, headings, alt
+  text, URLs, metadata, robots rules, colours, spacing, breakpoints, scripts
+  and cookie banner included. Where Trix would do otherwise, the skill
+  recommends it to the owner and changes it only on a yes; unanswered, the
+  source stays and the question waits in `PROJECT.md` → Still open.
+  `/trix-new-project` asks the choices the installer left open;
+  `/trix-upgrade` offers the new ones.
+
 ## 1.1.3 — 2026-12-08
 
 - `Form` with no `action` stops the build. It used to show its sent note on a
