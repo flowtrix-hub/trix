@@ -17,6 +17,8 @@
  *   node scripts/cms/convert.ts sanity --input .trix/cms/webflow.json
  *     --host old-site.com                 rich-text links to this domain become internal links too
  *     --schema studio/schemaTypes/migrated.ts   where to write the Studio schema
+ *     --demote-headings                   every rich-text heading one level down, on the owner's yes
+ *     --drop-empty                        empty paragraphs left out, on the owner's yes
  *   node scripts/cms/convert.ts sanity --input .trix/cms/webflow.json --check <project id>/<dataset>
  *                                         (SANITY_READ_TOKEN for a private dataset)
  *
@@ -40,7 +42,7 @@ const str = (k: string) =>
 
 if (target !== "sanity" || !str("input")) {
   console.error(
-    "usage: convert.ts sanity --input .trix/cms/<source>.json [--host old-site.com] [--schema path.ts] [--check <project id>/<dataset>]",
+    "usage: convert.ts sanity --input .trix/cms/<source>.json [--host old-site.com] [--schema path.ts] [--demote-headings] [--drop-empty] [--check <project id>/<dataset>]",
   );
   process.exit(1);
 }
@@ -88,6 +90,8 @@ if (check) {
 }
 const { docs, warnings, lost, counts } = toSanity(data, {
   hosts: str("host")?.split(","),
+  demoteHeadings: !!opts["demote-headings"],
+  dropEmpty: !!opts["drop-empty"],
 });
 
 const file = output(

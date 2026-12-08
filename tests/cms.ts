@@ -205,12 +205,16 @@ it("CSV: Webflow system columns, drafts, references, body", () => {
 
 /* ---------------- Sanity ---------------- */
 
-const sanity = toSanity(wf, { hosts: ["example.com"] });
+// The owner said yes to moving body headings down a level (--demote-headings).
+const sanity = toSanity(wf, { hosts: ["example.com"], demoteHeadings: true });
 const doc = (id: string) => sanity.docs.find((d) => d._id === id)!;
 const p1 = doc("posts-p1");
 
 it("Sanity: ids from the source ids, the same on every run, a dot only for drafts", () => {
-  assert.equal(JSON.stringify(toSanity(wf).docs), JSON.stringify(sanity.docs));
+  assert.equal(
+    JSON.stringify(toSanity(wf, { demoteHeadings: true }).docs),
+    JSON.stringify(sanity.docs),
+  );
   for (const d of sanity.docs)
     assert.match(d._id, /^(drafts\.)?[a-zA-Z0-9_-]+$/, d._id);
   assert.ok(sanity.docs.some((d) => d._id.startsWith("drafts.")));
@@ -259,6 +263,19 @@ it("Sanity: rich text keeps every pattern, links inside become references", () =
   assert.deepEqual(sanity.lost, []);
   const body = p1.body as Record<string, unknown>[];
   assert.equal(body[0].style, "h2");
+  // Without the owner's yes, the headings and empty paragraphs stay as written.
+  const asWritten = htmlToBlocks("<h1>Hi</h1><p>\u200d</p><h2>There</h2>");
+  assert.deepEqual(
+    asWritten.map((b) => b.style),
+    ["h1", "normal", "h2"],
+  );
+  assert.deepEqual(
+    htmlToBlocks("<h1>Hi</h1><p>\u200d</p>", {
+      demoteHeadings: true,
+      dropEmpty: true,
+    }).map((b) => b.style),
+    ["h2"],
+  );
   assert.deepEqual(
     (body[1].markDefs as Record<string, unknown>[])[0].reference,
     { _type: "reference", _ref: "posts-p2" },

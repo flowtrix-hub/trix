@@ -13,7 +13,10 @@
  *   figure[data-rt-type=video], .w-embed → embed { html }
  *   table                                → embed { html }  (no table type)
  *   pre                                  → code { code, language }
- *   h1 in a body                         → every heading one down
+ *
+ * The words, headings and empty paragraphs arrive as written. Moving every
+ * heading one level down and dropping empty paragraphs are the owner's
+ * choices (`demoteHeadings`, `dropEmpty`), never the converter's.
  */
 
 import { htmlToPortableText } from "@portabletext/html";
@@ -28,7 +31,7 @@ export type Block = { _type: string; _key: string; [k: string]: unknown };
 
 /** The block content every Portable Text CMS gets; its Studio schema says the same. */
 export const BLOCK_CONTENT = {
-  styles: ["normal", "h2", "h3", "h4", "h5", "h6", "blockquote"],
+  styles: ["normal", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote"],
   decorators: ["strong", "em", "code", "underline", "strike-through"],
   lists: ["bullet", "number"],
 } as const;
@@ -67,6 +70,13 @@ export interface ToBlocksOptions {
    * migrated item becomes a reference here.
    */
   link?: (href: string) => Record<string, unknown> | undefined;
+  /**
+   * Moves every heading one level down when the body has an h1, for a page
+   * whose title is already its h1. Only on the owner's yes.
+   */
+  demoteHeadings?: boolean;
+  /** Drops empty paragraphs (Webflow's zero-width joiners). Only on the owner's yes. */
+  dropEmpty?: boolean;
 }
 
 const EMBED = '.w-embed, figure[data-rt-type="video"], table';
@@ -75,14 +85,14 @@ export function htmlToBlocks(
   html: string,
   opts: ToBlocksOptions = {},
 ): Block[] {
-  // The page's title is its h1: a body that has one moves every heading down.
-  const demoted = /<h1\b/i.test(html)
-    ? html.replace(
-        /<(\/?)h([1-6])\b/gi,
-        (_, close: string, n: string) =>
-          `<${close}h${Math.min(6, Number(n) + 1)}`,
-      )
-    : html;
+  const demoted =
+    opts.demoteHeadings && /<h1\b/i.test(html)
+      ? html.replace(
+          /<(\/?)h([1-6])\b/gi,
+          (_, close: string, n: string) =>
+            `<${close}h${Math.min(6, Number(n) + 1)}`,
+        )
+      : html;
   // Embeds leave before conversion, which strips their <script>s, and come
   // back as they were: a form or widget embed needs its script.
   const doc = new JSDOM(demoted).window.document;
@@ -156,8 +166,9 @@ export function htmlToBlocks(
       },
     ],
   }).filter(
-    // Webflow keeps an empty paragraph as a zero-width joiner: it goes.
+    // Webflow keeps an empty paragraph as a zero-width joiner.
     (b) =>
+      !opts.dropEmpty ||
       b._type !== "block" ||
       !("children" in b) ||
       !Array.isArray(b.children) ||
