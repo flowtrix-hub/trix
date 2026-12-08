@@ -47,6 +47,7 @@ import type { HTMLAttributes } from "astro/types";
 import Three from "three";
 ---
 <div fs-list-element="list" data-note="fs-in-a-value-is-fine"></div>
+<p class="card fs-lg wide">The fs-list attribute, named in prose, is fine.</p>
 <script src="https://cdn.jsdelivr.net/npm/@finsweet/attributes@2/attributes.js"></script>
 <script is:inline src="//unpkg.com/lenis"></script>
 <script src="/local.js"></script>
@@ -84,17 +85,24 @@ for (const fine of [
   "fs-in-a-value",
 ])
   assert.doesNotMatch(out, new RegExp(`(imports|loads) \\S*${fine}`));
+assert.doesNotMatch(
+  out,
+  /fs-lg|fs-list is/,
+  "a class or prose is not Finsweet",
+);
 assert.equal(out.match(/Probe\.astro/g)?.length, 6, "nothing else is reported");
 
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 pkg.trix.allow = {
   three: "3D hero on /product — approved",
   "unpkg.com": "test: a service the owner chose, allowed by host",
+  "@finsweet/attributes": "test: the owner keeps Finsweet",
 };
 writeFileSync(join(root, "package.json"), JSON.stringify(pkg));
 ({ out } = check());
 assert.doesNotMatch(out, /imports three/, "an allowed package passes");
 assert.doesNotMatch(out, /loads \/\/unpkg\.com/, "an allowed host passes");
+assert.doesNotMatch(out, /Finsweet attribute/, "allowed Finsweet passes");
 assert.match(out, /imports gsap/, "and only those");
 assert.match(out, /loads https:\/\/cdn\.jsdelivr\.net/, "and only those");
 
@@ -122,4 +130,4 @@ assert.equal(
   "the divs and spans only, not the table or the grid",
 );
 
-console.log("The our-own-code and real-table rules hold: 7 cases pass.");
+console.log("The our-own-code and real-table rules hold: 9 cases pass.");

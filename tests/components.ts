@@ -654,14 +654,21 @@ try {
     });
     await it("Filter: search forgives a typo, and marks what it found", async () => {
       await page.goto(`${origin}/test/filter`);
+      // Search waits for typing to pause, then counts in slices: wait for
+      // the result, not a fixed time, which a slow runner can outlast.
       await filter.getByRole("searchbox").fill("chaer");
-      await page.waitForTimeout(400);
+      await page.waitForFunction(
+        () =>
+          [
+            ...document
+              .querySelector(".filter_wrap")!
+              .querySelectorAll<HTMLElement>("[data-filter-item]"),
+          ].filter((item) => !item.hidden).length === 1,
+      );
       assert.deepEqual(await shown(), ["Alpha chair"]);
       await filter.getByRole("searchbox").fill("lamp");
-      await page.waitForTimeout(400);
-      assert.equal(
-        await page.evaluate(() => CSS.highlights.get("filter-match")?.size),
-        1,
+      await page.waitForFunction(
+        () => CSS.highlights.get("filter-match")?.size === 1,
       );
     });
     await it("Filter: ranges, sorting, a radio and a toggle; a tag removes its own choice", async () => {

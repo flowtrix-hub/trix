@@ -9,6 +9,8 @@ interface Props extends HTMLAttributes<"form"> {
   name?: string;
   /** URL each submission is posted to. Without it, nothing leaves the page. */
   action?: string;
+  /** Shows the sent note without sending anything, for a form that is only on show. Without `action` or `demo`, the build stops. */
+  demo?: boolean;
   /** Text of the confirmation note. */
   successMessage?: string;
   /** Text of the failure note. */
@@ -19,6 +21,7 @@ const {
   render = true,
   name,
   action,
+  demo = false,
   successMessage = "Thanks — we will be in touch.",
   errorMessage = "That did not send. Please try again.",
   method = "post",
@@ -28,10 +31,18 @@ const {
 
 const fields = render ? await slotContent(Astro.slots) : "";
 
-if (import.meta.env.DEV && fields && !action) {
+// A form that says "sent" while nothing leaves the page loses every message
+// without anyone noticing, so a build stops on one. A GET form with no action
+// loads the current page with its fields in the address, which is its job.
+if (fields && !action && !demo && String(method).toLowerCase() !== "get") {
   const tag = name ? `<Form name="${name}">` : "<Form>";
+  const missing = `[trix] ${tag} has no action, so nothing it sends would arrive.`;
+  if (import.meta.env.PROD)
+    throw new Error(
+      `${missing} Set \`action\` to the endpoint, or \`demo\` for a form that is only on show.`,
+    );
   console.warn(
-    `[trix] ${tag} has no action, so it shows its sent message while nothing is sent. Set the endpoint before launch.`,
+    `${missing} It shows its sent note while you build; the build stops until \`action\` (or \`demo\`) is set.`,
   );
 }
 ---
@@ -41,6 +52,7 @@ if (import.meta.env.DEV && fields && !action) {
     <div
       data-state="idle"
       data-endpoint={action}
+      data-demo={demo ? "" : undefined}
       data-sent-text={successMessage}
       data-failed-text={errorMessage}
       class:list={["form_wrap", className]}
@@ -199,8 +211,9 @@ if (import.meta.env.DEV && fields && !action) {
       const url = root.dataset.endpoint;
       // Only reachable under novalidate: let the browser submit it as is.
       if (!form.checkValidity()) return;
-      // A GET form goes to its endpoint as a page, the way a search does.
-      if (url && form.method === "get") return;
+      // A GET form loads its endpoint, or this page, with its fields in the
+      // address, the way a search does.
+      if (form.method === "get" && root.dataset.demo === undefined) return;
       e.preventDefault();
       // Disabling the focused button, or hiding the fields once sent, drops
       // focus to the page: put it back where the visitor can carry on.
