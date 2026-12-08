@@ -7,6 +7,10 @@
  *   2. Every `var(--token)` refers to a token that exists somewhere.
  *   3. Lengths are not written in px (1px hairlines in visually-hidden
  *      patterns excepted).
+ *
+ *   A media query or px length the owner keeps from the source on purpose
+ *   passes 1 and 3 with `/* kept from the source — why *\/` on its line,
+ *   and is listed, not failed.
  *   4. Every theme's text roles meet WCAG AA contrast against what they sit
  *      on — 4.5:1, or 3:1 for the heading accent, which is only used in
  *      headings (large text).
@@ -50,6 +54,10 @@ const model = buildModel(
 const problems: string[] = [];
 const lineOf = (text: string, index: number) =>
   text.slice(0, index).split("\n").length;
+const kept: string[] = [];
+const keptMark = /\/\*\s*kept from the source\b/;
+const lineAt = (text: string, index: number) =>
+  text.split("\n")[lineOf(text, index) - 1];
 
 // 1. Breakpoints
 const allowed = new Set(model.breakpoints.map((b) => toPx(b.value)));
@@ -57,7 +65,10 @@ for (const { path, text } of sources) {
   for (const m of text.matchAll(
     /@media[^{]*?\(\s*(?:width\s*[<>]=?|min-width:|max-width:)\s*([\d.]+(?:rem|em|px))/g,
   )) {
-    if (!allowed.has(toPx(m[1]))) {
+    if (allowed.has(toPx(m[1]))) continue;
+    if (keptMark.test(lineAt(text, m.index)))
+      kept.push(`${path}:${lineOf(text, m.index)}  media query at ${m[1]}`);
+    else {
       problems.push(
         `${path}:${lineOf(text, m.index)}  media query at ${m[1]} — use a breakpoint token (${model.breakpoints.map((b) => b.value).join(", ")})`,
       );
@@ -98,13 +109,23 @@ for (const { path, text } of sources) {
           .map((m) => m[1])
           .join("\n")
       : text
-  ).replace(/\/\*[\s\S]*?\*\//g, "");
-  for (const m of css.matchAll(/(?<![\w-])(\d*\.?\d+)px\b/g)) {
+  )
+    .split("\n")
+    .map((line) => (keptMark.test(line) ? "" : line))
+    .join("\n")
+    .replace(/\/\*[\s\S]*?\*\//g, "");
+  const px = /(?<![\w-])(\d*\.?\d+)px\b/g;
+  for (const m of css.matchAll(px)) {
     if (m[1] === "1" || m[1] === "0") continue;
     problems.push(
-      `${path}  ${m[0]} — use rem (or em for text-relative lengths)`,
+      `${path}  ${m[0]} — use rem (or em for text-relative lengths), or keep the source's value with /* kept from the source — why */ on its line`,
     );
   }
+  for (const [i, line] of text.split("\n").entries())
+    if (keptMark.test(line))
+      for (const m of line.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(px))
+        if (m[1] !== "1" && m[1] !== "0")
+          kept.push(`${path}:${i + 1}  ${m[0]}`);
 }
 
 // 4. Contrast
@@ -243,6 +264,8 @@ for (const { path, text } of sources) {
 
 if (notes.length)
   console.log(`Contrast kept below AA on purpose:\n  ${notes.join("\n  ")}`);
+if (kept.length)
+  console.log(`Kept from the source on purpose:\n  ${kept.join("\n  ")}`);
 if (problems.length) {
   console.error(
     `Convention problems (${problems.length}):\n  ${problems.join("\n  ")}`,
