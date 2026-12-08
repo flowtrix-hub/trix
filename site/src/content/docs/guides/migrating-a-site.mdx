@@ -47,6 +47,35 @@ tokens. `verify.ts` then measures the Trix build the same way and compares.
 Differences are listed, not hidden: each is fixed or recorded as the owner's
 decision.
 
+## It matches its source
+
+A migration matches its source. Its pages, URLs, headings, alt text,
+metadata, robots rules, icons, motion, colors, spacing, breakpoints, scripts
+and cookie banner arrive as they are. How they are built is Trix's; what the
+site does and how it looks stay the owner's.
+
+Where Trix would do otherwise — an empty alt, a skipped heading level, a
+contrast pair below AA, motion with no reduced-motion version, a library Trix
+would rebuild — the skill lists it for the owner as a suggestion, with Trix's
+recommendation, and changes it only on a yes. Every answer, with who gave it
+and the date, goes into `PROJECT.md`. A question left unanswered waits there
+under Still open, and the source stays as it was.
+
+A value the checks would reject is kept with its mark, so the check lists it
+instead of failing:
+
+| Kept from the source  | Its mark                                       |
+| --------------------- | ---------------------------------------------- |
+| a px length           | `/* kept from the source — why */` on its line |
+| a breakpoint          | `/* kept from the source — why */` on its line |
+| a color pair below AA | `/* contrast: accepted — why */` in its theme  |
+| a library or script   | its name in `package.json` → `trix.allow`      |
+
+The same holds for [the owner's choices](/docs/choices) — sticky nav, skip
+link, focus ring, pause buttons and the rest — and for anything the source
+never had, such as a cookie banner or structured data: Trix recommends, and
+the owner decides.
+
 ## What has no direct equivalent
 
 E-commerce, memberships, logic and automations, native site search and

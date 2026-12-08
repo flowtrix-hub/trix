@@ -36,8 +36,13 @@ Crawls the build like a search engine on a phone. Errors fail it — error
 statuses, missing titles or descriptions, wrong canonicals, no `lang`, not
 exactly one `h1`, images without alt text. Warnings are listed — long titles,
 descriptions outside 70–160 characters, duplicates, missing social or
-structured data, links that redirect, layout shift, slow largest paint. CI
-runs it on every push.
+structured data, links that redirect, layout shift, slow largest paint, and
+Trix's placeholder share image and icons (`og-image.jpg`, `favicon.ico`,
+`favicon.svg`, `apple-touch-icon.png`) still in `public/`.
+
+`--production` also fails on a placeholder `SITE_URL` and on those four
+files, and on a `robots.txt` that blocks the site. A project's CI runs the
+audit with it on every push.
 
 ## Keeping rankings through a migration
 
@@ -48,6 +53,12 @@ node scripts/seo/parity.ts --old https://old-site.com --new https://staging.exam
 Every URL the old site answered is checked on the new one: the same page, or a
 301 to the right one, with its title and description carried across. Lost and
 changed pages are listed before launch, not discovered in Search Console.
+
+A migration keeps the source's titles, descriptions, headings, alt text and
+robots rules as they were. Where Trix would write them differently, it
+suggests the change to the owner and makes it only on a yes. Structured data
+and visible breadcrumbs the source never had are recommended and asked in the
+same way.
 
 `/trix-seo` has the per-page rules, the parity check, and the launch handoff:
 Search Console, the sitemap submission, and analytics.

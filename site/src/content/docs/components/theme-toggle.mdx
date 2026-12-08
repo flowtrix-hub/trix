@@ -10,7 +10,9 @@ component: interactive/ThemeToggle
 ```
 
 The switch exists only on a site whose `src/consts.ts` sets `COLOR_MODE` to
-`auto`. Until the visitor picks a mode, the site matches the system's light or
+`auto`. [`Nav`](/docs/components/nav) shows it while `THEME_TOGGLE` is `true`,
+as Trix recommends; with `false` the site still follows the visitor's system,
+with no switch. Until the visitor picks a mode, the site matches the system's light or
 dark setting. CSS does that, so the switch is in the right position before any
 script has run, and it moves by itself when the system setting changes.
 

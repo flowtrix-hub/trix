@@ -53,7 +53,11 @@ A list too long to send whole gets a page per category instead, made with
 
 ## Coming from Finsweet, Swiper or GSAP
 
-`/trix-migrate` rebuilds a source site's libraries rather than installing them:
+A migration matches its source, scripts included: what each library did, the
+site still does. `/trix-migrate` lists the libraries it finds and recommends
+rebuilding each as Trix code; on the owner's yes it does, and a library the
+owner keeps is allowed by name in `trix.allow` (below). The rebuilds it
+recommends:
 
 | On the old site                                | In Trix                                                                                                                                            |
 | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -89,12 +93,13 @@ CDN, and is imported in one place alone: the single component built on it. Log
 it in `PROJECT.md` → Decisions as well. Trix's own dependencies are exempt and
 need no entry: Astro and `@astrojs/*`, `node:` built-ins,
 `@phosphor-icons/core` (icons inlined at build), `@c15t/*` (the consent engine,
-which arrives with `/trix-consent`) and `@portabletext/to-html` (a CMS's rich
-text, rendered at build).
+which arrives with `/trix-consent`), `parse5` (reads slot HTML at build) and
+`@portabletext/to-html` (a CMS's rich text, rendered at build).
 
 ## The check
 
 `npm run check` fails when anything in `src/` imports a package Trix doesn't
 use and `trix.allow` doesn't name, loads a `<script src>` from another site, or
-keeps a Finsweet `fs-` attribute. CI runs it on every push, so a library can't
-arrive by accident.
+keeps a Finsweet `fs-` attribute on an element while `trix.allow` doesn't name
+`@finsweet/attributes`. CI runs it on every push, so a library can't arrive by
+accident.

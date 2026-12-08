@@ -9,8 +9,9 @@ Press <kbd>Tab</kbd> once on any page of this site to see it. It is invisible
 until focused, and moves focus — not only the scroll position — to `<main>`,
 in every browser, Safari included.
 
-`BaseLayout` renders it. A custom layout should too, with a `main` (or the
-`target` you set) that it can reach.
+`BaseLayout` renders it while `SKIP_LINK` in `src/consts.ts` is `true`, as
+Trix recommends. A custom layout should too, with a `main` (or the `target`
+you set) that it can reach.
 
 ## Props
 

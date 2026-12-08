@@ -36,8 +36,9 @@ the `large` breakpoint the poster stands alone and nothing downloads.
 ## The pause button
 
 Moving content that plays for more than five seconds must be pausable (WCAG
-2.2.2), so an autoplaying video shows a pause button. `pausePosition` puts it
-in any of nine places:
+2.2.2), so an autoplaying video shows a pause button while `PAUSE_BUTTONS` in
+`src/consts.ts` is `true`, as Trix recommends. `pausePosition` puts it in any
+of nine places:
 
 ```astro
 <Video src="/video/demo.webm" pausePosition="top-left" />
@@ -48,13 +49,15 @@ in any of nine places:
 paused, but that doesn't stand in for the button, which stays: visitors who
 never set the preference must be able to halt it as well. `pauseButton={false}`
 takes the button away, and only suits a video that plays once and is over in
-five seconds or less. On a looping one, the dev server warns.
+five seconds or less. On a looping one, the dev server warns. On a site that
+set `PAUSE_BUTTONS` to `false`, a video has the button only when given
+`pauseButton`, and the dev server stays quiet.
 
 ## Background video
 
 A video behind a section's content goes in `Section`'s `background` slot,
-where it fills the section. Like every autoplaying video, it still gets a pause
-button, and the button stays clickable on top of the background:
+where it fills the section. It gets a pause button as every autoplaying video
+does, and the button stays clickable on top of the background:
 
 ```astro
 <Section theme="dark">

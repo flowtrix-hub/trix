@@ -19,6 +19,7 @@ order: 3
 │   │   └── section/     your section components, when a section owns a script
 │   ├── layouts/         BaseLayout
 │   ├── pages/           one file per route
+│   ├── demo/            /style-guide and /components, routes while DEMO_PAGES is on
 │   ├── assets/          logo, icons, fonts — and every image, by page
 │   │   ├── pages/       one folder per route: images/, graphics/, logos/
 │   │   └── shared/      what more than one page uses
@@ -29,16 +30,17 @@ order: 3
 │   │   ├── base.css, patterns.css, utilities.css
 │   │   └── generated/   derived from the two above — never edit
 │   ├── utils/           schema.ts, seo.ts, tokens.ts, the CMS importers
-│   └── consts.ts        site name, URL, locale, color mode
+│   └── consts.ts        site name, URL, locale, and the owner's choices
 ├── design/tokens/       Figma variables, generated from the tokens
 ├── docs/                the token reference and the designer's guide
 ├── scripts/             tokens, conventions, fonts, measurement, SEO, CMS
 ├── tests/               browser and CMS tests
 ├── .agents/skills/      agent skills (.claude/skills links to them)
 ├── public/              files served as they are: icons, _headers, _redirects
-├── PROJECT.md           the project record — decisions, sources, open questions
+├── PROJECT.md           the project record — choices, decisions, sources, open questions
 ├── TRIX.md              the rules for building pages, styles and components
-└── wrangler.jsonc       Cloudflare deployment
+├── LICENSE-TRIX         Trix's MIT licence; LICENSE is the owner's to add
+└── wrangler.jsonc       Cloudflare deployment, if the owner chose it
 ```
 
 ## What you edit, and what you don't

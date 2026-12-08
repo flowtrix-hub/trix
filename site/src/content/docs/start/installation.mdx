@@ -18,27 +18,51 @@ cd my-site
 npm run dev
 ```
 
-The site opens at `http://localhost:4321`, with the home page, the
-[style guide](/docs/system/style-guide) at `/style-guide` and every
+The site opens at `http://localhost:4321`. With the demo pages, the
+[style guide](/docs/system/style-guide) is at `/style-guide` and every
 component at `/components`.
 
 The installer copies the latest Trix release, names the project after its
 folder, records the exact commit it started from — so
-[upgrades](/docs/guides/upgrading) know what to merge against — writes a
-Cloudflare config of its own, and installs dependencies with whichever of
-npm, pnpm, yarn or bun ran it. `--ref` copies another tag, branch or commit,
-and `--no-install` skips the install; with npm, options go after `--`
-(`npm create trix-astro@latest my-site -- --ref main`).
+[upgrades](/docs/guides/upgrading) know what to merge against — and installs
+dependencies with whichever of npm, pnpm, yarn or bun ran it. `--ref` copies
+another tag, branch or commit, `--no-install` skips the install, and
+`--recommended` takes every Trix recommendation without asking; with npm,
+options go after `--` (`npm create trix-astro@latest my-site -- --ref main`).
+
+The project is a site, not a package: `package.json` says `"private": true`
+and names no licence. Trix's MIT licence stays as `LICENSE-TRIX`, which leaves
+`LICENSE` for the owner's own. Trix's docs site, this installer and its
+roadmap stay behind.
+
+## Your choices
+
+Before it copies anything, the installer lists what Trix recommends — colour
+mode, theme switch, Phosphor icons, sticky nav, skip link, focus ring,
+prefetch, pause buttons, demo pages, security headers, Cloudflare and its
+logs, weekly checks — and asks:
+
+- **yes** takes them all;
+- **no** asks each one in turn, with Trix's recommendation beside it;
+- **Enter** leaves them for later.
+
+Only a yes turns a part on. No, or no answer, leaves it off, and a colour mode
+left open is `light`. Each answer goes into `src/consts.ts` or the file
+concerned, and into `PROJECT.md` → Choices. Run without a terminal, by a
+script or an agent, the installer asks nothing and leaves every part off.
+[The owner's choices](/docs/choices) lists each one, and what saying no keeps.
 
 <Aside type="tip" title="With an agent">
   Ask Claude Code or Codex to “start a new site with Trix”. The
-  `/trix-new-project` skill copies the framework, names it, sets the domain,
-  fonts and brand, and hands over to the style guide or migration skill.
+  `/trix-new-project` skill copies the framework, names it, asks the choices
+  still open, sets the domain, fonts and brand, and hands over to the style
+  guide or migration skill.
 </Aside>
 
 ## Make it yours
 
-1. **`src/consts.ts`** — name, description and URL; locale; color mode.
+1. **`src/consts.ts`** — name, description and URL; locale; the
+   [owner's choices](/docs/choices).
 2. **`src/styles/tokens.css`** with **`themes.css`** — the two style files
    to edit. Together they hold the design system; everything else is
    [generated from them](/docs/system/tokens).

@@ -41,12 +41,21 @@ steps:
    to be zero.
 5. It updates the stamp to the new release and makes one commit.
 
+An upgraded site keeps its behaviour. A release that makes part of Trix
+optional adds its setting to `src/consts.ts` turned on, so the site does what
+it did before; 1.2.0 brought [the owner's choices](/docs/choices) this way.
+`/trix-upgrade` then offers each new choice to the owner, with Trix's
+recommendation, changes a setting only on their word, and records the answer
+in `PROJECT.md`.
+
 Nothing in `src/pages`, `src/content` or `src/assets` gets replaced, though
-the code in those folders still moves to the new names. `/trix-upgrade` never
-overwrites `PROJECT.md` either. Older sites kept their **This project** section
-in a skill file, which the upgrade replaces, so that section is first copied,
-unchanged, onto the end of `PROJECT.md`, and the report lists the move. That
-append is the only change the upgrade makes to the file.
+the code in those folders still moves to the new names. Trix's demo pages
+moved from `src/pages/` to `src/demo/` in 1.2.0, and the upgrade moves them
+with any edits the owner made. `/trix-upgrade` never overwrites `PROJECT.md`
+either. Older sites kept their **This project** section in a skill file, which
+the upgrade replaces, so that section is first copied, unchanged, onto the end
+of `PROJECT.md`, and the report lists the move. That append and the answers to
+new choices are the only changes the upgrade makes to the file.
 
 [Agent skills](/docs/guides/agent-skills) covers how skills are called, and
 [Installation](/docs/installation) how a new site gets its stamp.

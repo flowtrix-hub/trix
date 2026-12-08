@@ -23,6 +23,12 @@ import logo from "@/assets/logo/logo-icon.svg";
 <Icon src={logo} variant="large" />
 ```
 
+Phosphor is the owner's choice: `PHOSPHOR_ICONS` in `src/consts.ts`, which
+Trix recommends. While it is `false`, the build stops on any `<Icon name>`, so
+the site keeps to its own SVG files. Trix's components draw their few icons
+(a field's error mark, `Compare`'s handle) from files in `src/assets/icons/`,
+so they work either way. In a migration the source's icons stay.
+
 Icons take the text color (`currentcolor`). An icon that means something on its
 own needs an `aria-label`, and is then announced as an image (`role="img"`);
 one beside text is decorative and hidden from screen readers.

@@ -43,9 +43,17 @@ being shown — whatever the URL's trailing slash or `.html` — and it is then
 underlined at all widths, so color is never the only cue. A link to `#`,
 whether a stand-in or a jump within the page, never gets the mark.
 
-`overlap` (on `BaseLayout`) fixes the bar over the first section instead of
-pushing it down. With `paddingTop="navoverlap"` on that section, its content
-starts below the bar.
+The bar stays at the top of the window while the page scrolls, as long as
+`STICKY_NAV` in `src/consts.ts` is `true`, as Trix recommends; a link to a
+heading then stops clear of it. With `false` it scrolls away with the page.
+The light and dark [`ThemeToggle`](/docs/components/theme-toggle) sits in the
+bar while `THEME_TOGGLE` is `true` and `COLOR_MODE` is `auto`, and the links
+to `/style-guide` and `/components`, in the bar and the footer, only while
+`DEMO_PAGES` is `true`.
+
+`overlap` (on `BaseLayout`) lays the bar over the first section instead of
+pushing it down; a sticky bar stays there as the page scrolls. With
+`paddingTop="navoverlap"` on that section, its content starts below the bar.
 
 ## Nav props
 
