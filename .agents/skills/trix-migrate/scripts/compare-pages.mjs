@@ -132,6 +132,46 @@ function attr(attributes, name) {
 const groupsOf = (text, pattern) =>
   Array.from(text.matchAll(pattern), (match) => match.groups);
 
+// Tags that never take a closing one.
+const VOID = new Set(
+  "area base br col embed hr img input link meta source track wbr".split(" "),
+);
+
+// What a visitor never sees on arrival: a `hidden` element, a dialog that
+// isn't open, a template, and what only shows without JavaScript.
+const unseen = (tag, attributes) =>
+  tag === "template" ||
+  tag === "noscript" ||
+  (tag === "dialog" && attr(attributes, "open") === undefined) ||
+  attr(attributes, "hidden") !== undefined;
+
+// The page without each element `drop` picks, from its opening tag through
+// the closing tag that matches it, elements of the same name nested inside
+// counted.
+function without(html, drop) {
+  let kept = "";
+  let from = 0;
+  let name = "";
+  let depth = 0;
+  for (const match of html.matchAll(/<(\/?)([a-z][\w-]*)\b([^>]*)>/gi)) {
+    const [whole, closing, tagName, attributes] = match;
+    const tag = tagName.toLowerCase();
+    const end = match.index + whole.length;
+    if (depth) {
+      if (tag !== name || attributes.endsWith("/")) continue;
+      depth += closing ? -1 : 1;
+      if (depth === 0) from = end;
+      continue;
+    }
+    if (closing || !drop(tag, attributes)) continue;
+    kept += html.slice(from, match.index);
+    from = end;
+    if (!VOID.has(tag) && !attributes.endsWith("/")) [name, depth] = [tag, 1];
+  }
+  // An element never closed runs to the end of the page.
+  return depth ? kept : kept + html.slice(from);
+}
+
 // The two sides never share an origin, so links into the page's own site
 // compare by path. A link anywhere else has to match as a whole address.
 function linkTarget(href, ownHost) {
@@ -145,12 +185,21 @@ function linkTarget(href, ownHost) {
   return url.pathname.replace(/\/$/, "") || "/";
 }
 
-function fingerprint(html, pageUrl) {
+// What the page reads as, held to what a visitor sees. Words and form fields
+// count inside <main> when both sides have one (inMain), so a nav, a footer
+// or a cookie banner the rebuild adds or drops doesn't swing them.
+// ponytail: CSS isn't read, so text hidden only by a stylesheet still counts.
+function fingerprint(html, pageUrl, inMain) {
   const ownHost = new URL(pageUrl).host;
-  const clean = html
-    .replace(/<script\b.*?<\/script>/gis, "")
-    .replace(/<style\b.*?<\/style>/gis, "")
-    .replace(/<!--.*?-->/gs, "");
+  const clean = without(
+    html
+      .replace(/<script\b.*?<\/script>/gis, "")
+      .replace(/<style\b.*?<\/style>/gis, "")
+      .replace(/<!--.*?-->/gs, ""),
+    unseen,
+  );
+  const main =
+    (inMain && /<main\b[^>]*>(.*)<\/main\s*>/is.exec(clean)?.[1]) || clean;
 
   // Keyed by level and text together, written the way the report prints them.
   const headings = groupsOf(
@@ -179,7 +228,7 @@ function fingerprint(html, pageUrl) {
   );
 
   const fields = groupsOf(
-    clean,
+    main,
     /<(?<tag>input|select|textarea)\b(?<rest>[^>]*)>/gi,
   )
     .map(({ tag, rest }) => ({
@@ -189,7 +238,10 @@ function fingerprint(html, pageUrl) {
     .filter(({ type }) => !UNCOUNTED_TYPES.has(type))
     .map(({ type, name }) => name ?? `(unnamed ${type})`);
 
-  const words = textOf(clean).split(" ").filter(Boolean).length;
+  // A select shows one option, not its whole list.
+  const words = textOf(main.replace(/<select\b.*?<\/select\s*>/gis, " "))
+    .split(" ")
+    .filter(Boolean).length;
   return { headings, links: linkPairs, alts, fields, words };
 }
 
@@ -231,8 +283,9 @@ try {
 const emit = (...lines) => {
   for (const line of lines) process.stdout.write(`${line}\n`);
 };
-const live = fingerprint(pages[0], liveUrl);
-const local = fingerprint(pages[1], localUrl);
+const inMain = pages.every((html) => /<main\b/i.test(html));
+const live = fingerprint(pages[0], liveUrl, inMain);
+const local = fingerprint(pages[1], localUrl, inMain);
 
 // Chrome text shifts the word total a little either way; only a wide gap means content went missing.
 const drift =
@@ -241,14 +294,18 @@ const checks = [
   ["headings", live.headings.length, local.headings.length],
   ["links", live.links.size, local.links.size],
   ["images", live.alts.length, local.alts.length],
-  ["form fields", live.fields.length, local.fields.length],
+  [
+    inMain ? "form fields in <main>" : "form fields",
+    live.fields.length,
+    local.fields.length,
+  ],
 ].map(([label, a, b]) => ({
   label,
   passes: a === b,
   detail: `${a} live · ${b} local`,
 }));
 checks.push({
-  label: "word count",
+  label: inMain ? "word count in <main>" : "word count",
   passes: drift < 0.1,
   detail: `${live.words} live · ${local.words} local (${(drift * 100).toFixed(1)}% apart)`,
 });

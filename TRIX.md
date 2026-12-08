@@ -465,6 +465,9 @@ CSP on.
 6. **Real tables:** no `role="table"`, `"row"`, `"cell"`, `"rowgroup"`,
    `"columnheader"` or `"rowheader"` on anything but a table element, as in
    [Building a page](#building-a-page).
+7. **Notices:** each folder in `src/assets/fonts/` holds its licence file and
+   has its section in `THIRD-PARTY-NOTICES.md`, and every file the notices
+   point at exists.
 
 ## The style guide and components pages
 

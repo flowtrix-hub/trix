@@ -527,6 +527,15 @@ async function main() {
   // stays, under a name that leaves LICENSE free for the owner's own.
   if (existsSync(join(dir, "LICENSE")))
     await rename(join(dir, "LICENSE"), join(dir, "LICENSE-TRIX"));
+  const notices = join(dir, "THIRD-PARTY-NOTICES.md");
+  if (existsSync(notices))
+    await writeFile(
+      notices,
+      (await readFile(notices, "utf8")).replace(
+        "[LICENSE](LICENSE)",
+        "[LICENSE-TRIX](LICENSE-TRIX)",
+      ),
+    );
   // The agents' guide describes the docs site, which stayed behind.
   const agents = join(dir, "AGENTS.md");
   if (existsSync(agents))

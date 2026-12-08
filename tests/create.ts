@@ -160,6 +160,10 @@ try {
   await it("Trix's licence stays beside the project's, and the project is never published", () => {
     assert.match(readFileSync(join(site, "LICENSE-TRIX"), "utf8"), /MIT/);
     assert.ok(!existsSync(join(site, "LICENSE")));
+    assert.match(
+      readFileSync(join(site, "THIRD-PARTY-NOTICES.md"), "utf8"),
+      /\[LICENSE-TRIX\]\(LICENSE-TRIX\)/,
+    );
     assert.equal(pkg.license, undefined);
     assert.equal(pkg.private, true);
   });

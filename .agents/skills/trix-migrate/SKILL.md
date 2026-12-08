@@ -362,8 +362,12 @@ Run the comparison against the live page:
 node .agents/skills/trix-migrate/scripts/compare-pages.mjs --live <url> --local <url> --shots
 ```
 
-With `--shots`, it also saves screenshots of both pages in
-`.trix/compare/<slug>/`, at 1440px and 390px. Then check every item:
+It counts what a visitor sees: nothing `hidden`, in a closed dialog or in a
+`<template>`, and no `<option>` text. Words and form fields count inside
+`<main>` when both pages have one; otherwise the whole page counts, and a
+cookie banner or footer form on one side only shows as a difference. With
+`--shots`, it also saves screenshots of both pages in `.trix/compare/<slug>/`,
+at 1440px and 390px. Then check every item:
 
 - [ ] `compare-pages.mjs` reports content parity exact.
 - [ ] Screenshots of the live page and the rebuild have been compared, at

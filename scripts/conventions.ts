@@ -262,6 +262,50 @@ for (const { path, text } of sources) {
     );
 }
 
+// 7. Third-party notices. A font's licence travels with its files: every
+// folder in src/assets/fonts/ holds its licence and has its section in
+// THIRD-PARTY-NOTICES.md, and every file the notices point at exists. A
+// font swapped for another leaves neither a stale section nor a font with none.
+const NOTICES = "THIRD-PARTY-NOTICES.md";
+const exists = (p: string) => {
+  try {
+    statSync(join(root, p));
+    return true;
+  } catch {
+    return false;
+  }
+};
+const notices = exists(NOTICES) ? read(NOTICES) : "";
+const fontDirs = exists("src/assets/fonts")
+  ? readdirSync(join(root, "src/assets/fonts")).filter((d) =>
+      statSync(join(root, "src/assets/fonts", d)).isDirectory(),
+    )
+  : [];
+for (const dir of fontDirs) {
+  const path = `src/assets/fonts/${dir}/`;
+  if (
+    !readdirSync(join(root, path)).some((f) =>
+      /^(licen[cs]e|ofl|copying)/i.test(f),
+    )
+  )
+    problems.push(
+      `${path}  holds no licence file — add the font's own (OFL.txt, LICENSE) beside its files`,
+    );
+  if (!notices.includes(path))
+    problems.push(
+      `${path}  has no section in ${NOTICES} — name the font, its licence and its licence file there`,
+    );
+}
+for (const m of notices.matchAll(
+  /\]\((?!https?:|#)([^)\s]+)\)|`((?:src|public)\/[^`\s]+)`/g,
+)) {
+  const target = (m[1] ?? m[2]).replace(/[#?].*$/, "");
+  if (!exists(target))
+    problems.push(
+      `${NOTICES}:${lineOf(notices, m.index)}  points at ${target}, which doesn't exist — update or remove that section`,
+    );
+}
+
 if (notes.length)
   console.log(`Contrast kept below AA on purpose:\n  ${notes.join("\n  ")}`);
 if (kept.length)
