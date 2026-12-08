@@ -24,6 +24,12 @@ props. Read the section you need before writing.
 What follows are the places where **Trix disagrees with ordinary web
 practice** — the ones where doing the normal thing works but is wrong here.
 
+Two things come before them (`TRIX.md` → The owner's choices). The settings
+in `src/consts.ts` are the owner's answers: build to them, and where one is
+off, recommend it and ask rather than work around it. In a migration the
+source wins: what it does stays as it was, and Trix's way is a suggestion to
+the owner, made only on a yes.
+
 ## Eleven places Trix diverges
 
 **1. Compose from components; text is a component too.** Three levels per
@@ -86,10 +92,13 @@ no-preference)`; colour and opacity changes stay. There is no global reset.
 `src/assets/pages/<page>/images|graphics|logos/`, named for what it shows —
 `shared/` once a second page uses it, never one folder for the whole site
 (`TRIX.md` → Assets, which also says how to write the alt). An autoplaying
-`Video` keeps its pause button, in the content or in `Section`'s `background`
-slot (`pausePosition` moves it); only a clip of five seconds or less that
-doesn't loop drops it (`TRIX.md` → Building a page). `Icon name` for Phosphor
-icons.
+`Video` and a `Marquee` get a pause button while `PAUSE_BUTTONS` is `true`,
+in the content or in `Section`'s `background` slot (`pausePosition` moves
+it); then only a clip of five seconds or less that doesn't loop drops it
+(`TRIX.md` → Building a page). While it is `false`, add none. Icons:
+`<Icon name>` draws from Phosphor only while `PHOSPHOR_ICONS` is `true`;
+otherwise the site's own SVG files in `src/assets/icons/` go through
+`<Icon src>`, and in a migration the source's icons stay.
 
 **11. Behaviour is our own code, never a library.** No Finsweet, jQuery,
 Swiper, GSAP, Lenis or any other UI script. A tab, filter, slider, reveal or

@@ -36,6 +36,41 @@ Only `u-` is a utility system. `cc-` is a combo-class system built around a
 A request for one part alone goes to that part's skill: the design system to
 `/trix-style-guide`, the CMS to `/trix-cms`. This skill calls both.
 
+## The source stays as it was
+
+How the site is built becomes Trix's: components, tokens, plain CSS, Trix's
+class names, and behaviour written as our own code in place of the platform and
+its libraries. What the site does, how it looks and where it runs stay the
+owner's (`TRIX.md` → The owner's choices). So the rebuild keeps, as the source
+has them: pages and URLs, headings and alt text, metadata and robots rules,
+icons, motion and its reduced-motion handling, colours, spacing and
+breakpoints, every control and widget, tracking scripts, and the cookie banner
+or the lack of one.
+
+Where Trix would do better, the change is a suggestion, never an edit:
+
+1. **List it for the owner:** what Trix recommends, one line on why, and what
+   saying no keeps. Each phase report carries the list.
+2. **Apply it only on a yes.** No, or no answer, leaves the source as it was.
+3. **Record the answer,** who gave it and the date, in `PROJECT.md`: under
+   **Choices** for a setting in `src/consts.ts`, under **Decisions** for
+   anything else. Working unattended, put the question under **Still open**,
+   and the source stays as it was.
+
+A suggestion reads like this: "Skip link. Trix recommends one, so keyboard and
+screen reader visitors can pass the nav. No keeps the source, which has none."
+
+A source value that `npm run check` would reject stays, with its mark:
+
+- `/* kept from the source — why */` on the line of a px length or a media
+  query;
+- `/* contrast: accepted — why */` on a colour role's line in
+  `src/styles/themes.css`;
+- `package.json` → `trix.allow` for a package or a script's host, with the
+  reason as its value.
+
+The platform references follow this rule throughout, and don't repeat it.
+
 ## The project record
 
 The migration remembers through `PROJECT.md`, so your first act is to open and
@@ -48,15 +83,15 @@ answer nobody wrote down can no longer be checked against anything.
 
 ## The order of work
 
-| Stage                  | What it does                                                                    | Ends when                                                                  |
-| ---------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| **Intake**             | gathers the sources, runs the inventory, settles what Trix has no answer for    | the inventory has run; every such feature has an agreed approach on record |
-| **1. Style guide**     | the design system, measured: tokens, themes, fonts, brand assets                | `verify.ts` reports every check identical                                  |
-| **2. Preparation**     | once for the whole site: images, icons, class map, variable map, component list | the maps exist; every in-scope asset is local                              |
-| **3. Pilot**           | the home page with the navigation and footer, finished                          | every item of the pilot sign-off holds, the owner's review included        |
-| **4. Remaining pages** | every other page, one at a time, through the pilot's steps                      | per page: content parity, and the page marked signed off                   |
-| **5. Wiring**          | CMS, forms, lists, redirects, SEO                                               | counts equal; each form and redirect tested; SEO parity clean              |
-| **6. Launch**          | the switch to the new site                                                      | the live checks pass                                                       |
+| Stage                  | What it does                                                                                                       | Ends when                                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| **Intake**             | gathers the sources, runs the inventory, sets the choices to match the source, settles what Trix has no answer for | the inventory has run; the choices match the source; every such feature has an agreed approach on record |
+| **1. Style guide**     | the design system, measured: tokens, themes, fonts, brand assets                                                   | `verify.ts` reports every check identical                                                                |
+| **2. Preparation**     | once for the whole site: images, icons, class map, variable map, component list                                    | the maps exist; every in-scope asset is local                                                            |
+| **3. Pilot**           | the home page with the navigation and footer, finished                                                             | every item of the pilot sign-off holds, the owner's review included                                      |
+| **4. Remaining pages** | every other page, one at a time, through the pilot's steps                                                         | per page: content parity, and the page marked signed off                                                 |
+| **5. Wiring**          | CMS, forms, lists, redirects, SEO                                                                                  | counts equal; each form and redirect tested; SEO parity clean                                            |
+| **6. Launch**          | the switch to the new site                                                                                         | the live checks pass                                                                                     |
 
 Two rules keep the order honest. Nothing is rebuilt before intake is over. And
 before the pilot's sign-off, no phase is applied to every page at once. Only
@@ -66,8 +101,8 @@ assets) is done site-wide, a single time, ahead of the pilot.
 ### Reporting
 
 Close every phase with a report: the work done, the checks run with their
-figures, the decisions taken, and what is still open. Open items may remain, as
-long as each one is listed.
+figures, the decisions taken, the suggestions waiting for the owner's answer,
+and what is still open. Open items may remain, as long as each one is listed.
 
 ## Intake
 
@@ -106,6 +141,32 @@ node scripts/measure/inventory.ts --dir <export folder>   # as well, when there 
 It writes `.trix/inventory.json` and prints a summary: the platform, the CSS
 framework and libraries (its `Built with` line), the number of pages, the
 forms, the hosts serving images and scripts, and the fonts.
+
+### The choices
+
+`src/consts.ts` holds the parts of Trix a site may or may not want (`TRIX.md` →
+The owner's choices). Before anything is rebuilt, set each one to what the
+source does, and write each under `PROJECT.md` → **Choices** as "kept from the
+source", with the date. A setting the owner has already answered keeps their
+answer. Each one that differs from Trix's recommendation goes on the list of
+suggestions.
+
+| Setting          | Set to                                                                                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `COLOR_MODE`     | `light` or `dark`, whichever the source shows; `auto` only if it follows the visitor's system                                              |
+| `THEME_TOGGLE`   | `true` only if the source has a light and dark switch                                                                                      |
+| `PHOSPHOR_ICONS` | `false`: the source's icons stay its own ([Images and icons](#images-and-icons))                                                           |
+| `STICKY_NAV`     | `true` if the nav stays at the top while the page scrolls; `false` if it scrolls away                                                      |
+| `SKIP_LINK`      | `true` only if the source has a skip link                                                                                                  |
+| `FOCUS_RING`     | `false`: the browser's own ring, with the source's own focus styles moved across with its CSS                                              |
+| `PREFETCH`       | `true` only if the source loads a page when a link to it is hovered                                                                        |
+| `PAUSE_BUTTONS`  | `true` only if the source's marquees and autoplaying videos have a pause control; one that differs from the rest sets `pauseButton` itself |
+| `DEMO_PAGES`     | `false` unless the owner says yes; `astro dev` serves `/style-guide`, which `classes.ts` and `variables.ts` measure, either way            |
+
+The rest of `PROJECT.md` → Choices (security headers, Cloudflare and its logs,
+the weekly checks) is about where the site runs and how it is checked. Ask
+whichever is still open, with Trix's recommendation, and leave it off until a
+yes.
 
 ### What Trix has no answer for
 
@@ -175,11 +236,19 @@ refers to an image it doesn't contain, note it.
   in `TRIX.md` → Assets.
 - Images render through `media/Img`: Astro optimises the file and writes the
   `srcset`.
-- Keep the source's alt text. Where it is empty or just a file name, write a
-  proper one (`TRIX.md` → Assets). `compare-pages.mjs` lists every live alt text
-  the local page is missing.
-- An icon font gives way to `<Icon name>` from Phosphor, or to the site's own
-  SVG files, kept in `src/assets/icons/` and passed as `<Icon src>`.
+- Keep the source's alt text as it is, an empty `alt=""` included: an image
+  the old site marked as decoration stays decoration. Where an image has no alt
+  or only a file name, suggest one to the owner and write it on a yes
+  (`TRIX.md` → Alt text). `compare-pages.mjs` lists every live alt text the
+  local page is missing.
+- The source's icons stay its own. Each SVG goes in `src/assets/icons/` and is
+  passed as `<Icon src>`; an icon font's glyphs become SVG files of the same
+  drawings, kept the same way. Phosphor's `<Icon name>` in their place is a
+  suggestion (`PHOSPHOR_ICONS`).
+- A file served as it is, such as a PDF or a video, keeps the address the
+  source gave it on its own domain: the same path in `public/`, or a 301 in
+  `public/_redirects`. A file the platform served from its CDN had an address
+  that ends with the platform, and may take a name for what it shows.
 
 ### The component list
 
@@ -250,8 +319,9 @@ deleted, along with its CSS rule. They are easy to spot by class:
 
 Watch every animation on the live site before rebuilding it, and note under
 `PROJECT.md` → Migration → Animations what moved, by what means, and what does
-the job in Trix. Easing and timing are the source's, measured live. The result
-is at least as smooth as the original, and smoother where it can be.
+the job in Trix. Easing and timing are the source's, measured live, and the
+result moves as the original does. Smoother motion than the source's is a
+suggestion.
 
 Pick the lightest tool that reproduces each effect, with scroll-driven
 animation and plain CSS transitions ahead of any script:
@@ -276,8 +346,12 @@ Trix code (`TRIX.md` → Behaviour: our own code), and `references/webflow.md`
 gives the replacement for each. `npm run check` fails on an `fs-` attribute, an
 import nobody approved, or a `<script src>` from another host.
 
-Every animation moves `transform` and `opacity` and nothing else, honours
-`prefers-reduced-motion`, and never reads and writes layout in a loop.
+Every animation moves `transform` and `opacity` wherever they give the same
+motion, and never reads and writes layout in a loop. Reduced motion is handled
+as the source handles it: where the source has no reduced-motion version, none
+is written, and Trix's is a suggestion. Trix's own components (the `animate`
+prop, `Marquee`, `Slider`) already hold still under it; where that differs from
+the source, say so in the report.
 
 ### Pilot sign-off
 
@@ -302,8 +376,10 @@ With `--shots`, it also saves screenshots of both pages in
       when they go. On Webflow that means `w-`, `u-`,
       `data-wf-*`, `data-w-id` and `webflow.js`; a `u-` class with no Trix
       counterpart may stay only when it is listed with its reason.
-- [ ] The motion runs, honours `prefers-reduced-motion`, and is no less smooth
-      than the source's.
+- [ ] The motion runs as the source's does: the same timing and easing, and
+      reduced motion handled as the source handles it.
+- [ ] Nothing differs from the source without the owner's yes. Each suggestion
+      is listed for them, and each answer is in `PROJECT.md`.
 - [ ] The owner has reviewed the pilot, and every change they asked for is in.
 
 This is a hard stop. Ask the owner for a review, and leave the second page
@@ -319,10 +395,9 @@ content parity, mark it signed off under `PROJECT.md` → **Pages**.
 ### Markup fixes
 
 An export is nested divs, and nobody comes back later to tidy it, so fix the
-markup while translating each page:
+markup while translating each page. These fixes change the markup, not what
+the page shows or says:
 
-- One `<h1>` per page, and heading levels that step down without a gap. The
-  look comes from `variant` and the level from `tag`.
 - A CMS detail page sits in an `<article>`, with its dates in
   `<time datetime>`.
 - Rows and columns of data are a `<table>`, even where the export built them
@@ -330,7 +405,13 @@ markup while translating each page:
   `<th scope="col">`, a row's label is `<th scope="row">` and the rest are
   `<td>` (`TRIX.md` → Building a page).
 - Every link with `target="_blank"` carries `rel="noopener"`.
-- No `noindex` is left behind by the export or by staging.
+- A `noindex` that only the export or staging added goes; one the live page
+  has stays.
+
+Heading levels stay the source's, gaps and extra `<h1>`s included. The look
+comes from `variant` and the level from `tag`, so each is set from the source.
+One `<h1>` per page, with levels that step down without a gap, is a suggestion:
+name the pages it would change.
 
 ## Phase 5: Wiring
 
@@ -359,8 +440,10 @@ sorts.
   `FilterField` and `FilterItem`, with `paging` for load-more and numbered
   pages.
 - Controls a static build can't run by itself (empty states, pagination,
-  filters) are either built or logged as follow-ups. A control that does
-  nothing never ships.
+  filters) are built, each doing what the source's did. One not built yet goes
+  under `PROJECT.md` → **Still open**, and the owner decides whether the page
+  waits for it. A control that does nothing on the source stays as it is;
+  removing it is a suggestion.
 
 ### Forms
 
@@ -371,8 +454,8 @@ Forms. Then submit each form and follow it through to its destination.
 ### Redirects
 
 Redirects go in `public/_redirects`, which Cloudflare and Netlify answer with
-real 301s. The file holds the platform's existing 301 list, plus one redirect
-for every URL the move changes.
+real 301s. The file holds the platform's existing 301 list as it is. The move
+itself changes no URL; a URL the owner agrees to change gets its 301 here too.
 
 Keep the source's URL form. Trix answers without a trailing slash (`/about`,
 not `/about/`), so a source whose URLs end in a slash changes `trailingSlash`
@@ -416,9 +499,16 @@ and after the switch:
 - [ ] The 404 page is in place (`src/pages/404.astro`).
 - [ ] The redirects are deployed and tested, from the old URLs and the new.
 - [ ] The forms are tested on production.
-- [ ] Analytics, consent and the tag manager are carried over, brought in
-      through `/trix-consent` and the Content Security Policy, never as a
-      script inside a component (`TRIX.md` → Services and exceptions).
+- [ ] Analytics, the tag manager and every other service run as they did on
+      the source, consent included. A banner the source had stays, through
+      `/trix-consent`: its own consent platform, or its banner rebuilt. Where
+      it had none, none is added. A script the source loaded without consent
+      sits in `BaseHead` as the source loaded it, never inside another
+      component, with its host in `package.json` → `trix.allow`
+      (`TRIX.md` → Services and exceptions). A banner or consent gating the
+      source lacked is a suggestion.
+- [ ] `DEMO_PAGES` is `false`, unless the owner said yes to keeping the demo
+      pages.
 - [ ] A day before the switch, the DNS TTL is down to 300 seconds; the DNS
       moves afterwards.
 - [ ] The new sitemap is submitted to Search Console, and coverage is watched

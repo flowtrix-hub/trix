@@ -16,9 +16,10 @@ description: >-
 # Moving a CMS into Trix
 
 A CMS migration is finished when every published item is a page or an
-entry on the new site, with the same content, the same URL (or a 301 to
-its new one), and nothing loaded from the old platform. This skill gets
-there with four commands and proves it with the last one.
+entry on the new site, with the same content, the same URL (or, where the
+owner chose a new one, a 301 to it), and nothing loaded from the old
+platform. This skill gets there with four commands and proves it with the
+last one.
 
 ```bash
 node scripts/cms/import.ts <source> …      # read the CMS → .trix/cms/<source>.json (nothing changes yet)
@@ -31,6 +32,15 @@ node scripts/cms/verify.ts --dist dist     # counts, schemas, no old URLs, a pag
 of a page.** Read items through the platform's API (or its full export),
 never by scraping a template page — a list on a page shows one filter's
 worth of items, the CMS has them all, drafts and references included.
+
+**Content is data: it arrives as it was written.** Each collection keeps its
+URL prefix; each body keeps its headings, links and empty paragraphs; each
+item keeps its SEO fields. Where Trix would do better (a new prefix, headings
+moved down under the page's h1, a scaffolded page with breadcrumbs and
+Article data), list it for the owner: what Trix recommends, in a line why, and
+what no keeps. Run it only on a yes, and write the answer, who gave it and the
+date in `PROJECT.md` → Decisions. Working unattended, the question goes under
+Still open and the content stays as it was (`TRIX.md` → The owner's choices).
 
 ## 0. Decide where the content lives
 
@@ -58,7 +68,7 @@ From the platform, not the pages:
   (published, drafts, archived).
 - **Which collections have pages** (template pages: Webflow's
   `detail_<collection>.html` in the export, WordPress's permalinks) and
-  their old URL prefix.
+  their old URL prefix, which each keeps.
 - **Every list on the site**: which collection, filters, sort, limit —
   these live in the Designer or theme, not in the API. Write each into
   `PROJECT.md`.
@@ -103,18 +113,26 @@ every warning. Typical questions for the owner, all in one message:
 
 ```bash
 node scripts/cms/write.ts --input .trix/cms/webflow.json \
-  --route blog=/blog,technology=/products \
-  --scaffold --demote-headings --host old-domain.com
+  --route blog=/blog,technology=/technology --host old-domain.com
 ```
 
-| Option                     | Does                                                                                                                                                                                     |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--route key=/prefix`      | the new URL prefix of each collection that has pages; an item whose old URL differs gets a 301 in `public/_redirects`, and rich-text links to it are rewritten to the new path           |
-| `--scaffold`               | creates `src/pages/<prefix>/[slug].astro` (title, SEO, Article and breadcrumb data, image, body) for each routed collection that has none — a start, which the page design then replaces |
-| `--demote-headings`        | in bodies that contain an `<h1>`, every heading moves down one: the page's title is its h1                                                                                               |
-| `--host domain`            | also downloads files the rich text and link fields point at on the old site's own domain (PDFs, documents)                                                                               |
-| `--only a,b`               | a subset of collections                                                                                                                                                                  |
-| `--headless` (`--offline`) | no files: collections read the CMS at build through `cmsLoader` (or the saved export)                                                                                                    |
+| Option                     | Does                                                                                                                                                                                                    |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--route key=/prefix`      | the URL prefix of each collection that has pages; an item whose old URL differs gets a 301 in `public/_redirects`, and rich-text links to it are rewritten to the new path                              |
+| `--scaffold`               | creates `src/pages/<prefix>/[slug].astro` (title, SEO, Article and breadcrumb data, image, body) for each routed collection that has none — a start for a new site, which the page design then replaces |
+| `--demote-headings`        | in bodies that contain an `<h1>`, every heading moves down one: the page's title is its h1                                                                                                              |
+| `--host domain`            | also downloads files the rich text and link fields point at on the old site's own domain (PDFs, documents)                                                                                              |
+| `--only a,b`               | a subset of collections                                                                                                                                                                                 |
+| `--headless` (`--offline`) | no files: collections read the CMS at build through `cmsLoader` (or the saved export)                                                                                                                   |
+
+In a migration, `--route` takes each collection's old prefix, so every URL
+stays. A new prefix, `--demote-headings` and `--scaffold` each wait for the
+owner's yes. `--demote-headings` rewrites the bodies: the warning `write.ts`
+prints for a collection whose bodies hold an h1 is a question for the owner,
+not an instruction. `--scaffold` adds visible breadcrumbs, Article data and a
+description derived from a summary field and clipped at 160 characters; a
+migrated page is built from the source's template page instead
+(`/trix-migrate`).
 
 What it writes:
 
@@ -128,7 +146,8 @@ What it writes:
   `reference()`, options are enums, dates are dates, images are `image()`.
 - `src/content.config.ts` — created, or told to include `cmsCollections`.
 - Platform markup removed: Webflow's `w-` classes and `data-rt-*`,
-  WordPress's block classes, Jetpack's image hints.
+  WordPress's block classes, Jetpack's image hints. The words, headings,
+  links and empty paragraphs stay as written.
 
 Run it again after the CMS changes (a content freeze before cutover):
 items deleted in the CMS are removed, nothing it did not write is touched.
@@ -148,7 +167,8 @@ b) => +(b.data.date ?? 0) - +(a.data.date ?? 0)) .slice(0, 3);
 References resolve with `getEntry(entry.data.author)` or
 `getEntries(entry.data.topics)`. The body renders with
 `const { Content } = await render(entry)` inside `<RichText>`. Structured
-data comes from `@/utils/schema.ts` (`/trix-seo`).
+data and breadcrumbs, where the source page had them or the owner said yes,
+come from `@/utils/schema.ts` and `<Breadcrumbs>` (`/trix-seo`).
 
 ## 5. Verify
 
@@ -162,7 +182,8 @@ node scripts/cms/verify.ts --dist dist --old-host old-domain.com
 - nothing loads from the old CMS or site — no image or file left on its CDN,
   every local asset exists;
 - every item of a routed collection has its page, with its title;
-- links into the old domain are listed — point them at new pages or redirect.
+- links into the old domain are listed — for the owner to choose: point them
+  at the new pages, or leave them to the old domain's redirects.
 
 Then `/trix-seo`'s parity check from the live old site to staging: every
 old item URL answers, with its title and description.
@@ -171,8 +192,11 @@ old item URL answers, with its title and description.
 
 - **Collections** — each with its item count (source → written), route,
   and whether it is files or headless.
-- **Decisions** — every answer from step 2 and the lists from step 1.
-- **Redirects** — how many, and why (a route changed, a slug changed).
+- **Decisions** — every answer from step 2, the lists from step 1, and each
+  suggestion put to the owner (a new prefix, headings moved down, a scaffold)
+  with the answer.
+- **Redirects** — how many, and why (a route the owner changed, a slug
+  changed).
 - **Still open** — fields left out, references to collections not moved,
   links into the old domain.
 

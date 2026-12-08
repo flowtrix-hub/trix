@@ -1,6 +1,9 @@
 # WordPress → Trix
 
-The WordPress detail for `/trix-migrate`. Read the main `SKILL.md` first.
+The WordPress detail for `/trix-migrate`. Read the main `SKILL.md` first. Its
+rule holds here too: the site arrives as its source has it, and anything Trix
+would do better is a suggestion for the owner (`SKILL.md` → The source stays
+as it was).
 
 ## Identify the build
 
@@ -51,7 +54,8 @@ Record each in `PROJECT.md` → **Sources**:
 - **Media** — originals from `/wp-content/uploads/` (not the `-300x200` sizes;
   Astro makes its own). Uploads are filed by year and month; here a page's
   images are filed by page (`TRIX.md` → Assets) and a post's by its
-  collection (`/trix-cms`).
+  collection (`/trix-cms`). A file linked directly, such as a PDF, keeps its
+  `/wp-content/uploads/` address through a 301 in `public/_redirects`.
 
 ## Content → collections
 
@@ -67,17 +71,21 @@ Record each in `PROJECT.md` → **Sources**:
 - **Taxonomies** — categories and tags become collections or enum fields, with
   their archive routes (`/category/<slug>/`) if the site exposes them.
 - **Authors, dates, featured images** — fields on the entry; images local.
-- **Comments** — out of scope unless agreed (a third-party service, or
-  static); record the decision.
-- **Search** — WordPress search becomes Pagefind (static, built at build time)
-  or nothing; record the decision.
+- **Comments** — the site keeps them. Ask the owner how: a third-party
+  service, or the existing comments shown as static. Dropping them is theirs
+  to decide; until they answer, the question is under **Still open**.
+- **Search** — the site keeps it. WordPress search has no counterpart in Trix
+  (`SKILL.md` → What Trix has no answer for); Trix recommends Pagefind
+  (static, built at build time). The owner decides, and the answer is
+  recorded.
 
 Counts must match `X-WP-Total` for every type.
 
 ## Clean when
 
-- No `wp-`, `elementor-`, `et_pb_` (or the builder's prefix) class, no
-  `/wp-content/` or `/wp-includes/` URL, no jQuery or builder script remains.
+- No `wp-`, `elementor-`, `et_pb_` (or the builder's prefix) class, no link
+  to a `/wp-content/` or `/wp-includes/` URL, no jQuery or builder script
+  remains.
 - Every post type's count matches; every old permalink resolves (directly or
   by redirect).
 - Per-page SEO metadata matches the REST `yoast_head_json` / Rank Math head.

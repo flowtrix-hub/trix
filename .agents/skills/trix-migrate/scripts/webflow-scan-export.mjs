@@ -36,7 +36,7 @@ const WIDGET_TARGETS = new Map([
   ["w-nav", "global/Nav.astro"],
   ["w-form", "form/Form.astro"],
   ["w-richtext", "typography/RichText.astro"],
-  ["w-lightbox", "— no Trix equivalent: build one or drop it"],
+  ["w-lightbox", "— no Trix equivalent: rebuild it on Modal, as it behaves"],
   ["w-commerce", ECOMMERCE],
   ["w-checkout", ECOMMERCE],
 ]);

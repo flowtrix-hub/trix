@@ -3,10 +3,11 @@ name: trix-import-figma
 description: >-
   Carry a Figma design into Trix: fit an existing site's tokens to it, set a
   new project's text styles and palette from it, and build its pages, with
-  every off-scale value snapped, asked about or logged. Use when a Figma link,
-  frame or variables export arrives with a request to build pages or fill in
-  tokens, or when a design's spacing, type or colour disagrees with itself or
-  with src/styles/tokens.css.
+  every off-scale value kept as drawn (snapped only within drawing drift or on
+  a yes) and asked about or logged. Use when a Figma link, frame or variables
+  export arrives with a request to build pages or fill in tokens, or when a
+  design's spacing, type or colour disagrees with itself or with
+  src/styles/tokens.css.
 ---
 
 # Figma into Trix
@@ -165,10 +166,12 @@ alike, `#000000` at
 **How close counts.** Within 2px for lengths, type sizes and radii, 0.05 for
 line heights and 0.005em for letter spacing, a value is drawing drift and
 snaps; weights and colours snap only on an exact match; anything further is a
-person's call. A length's nearest token is the one whose `-max` is closest,
-ties going to `space-*`, then `section-space-*`, then the rest, then file
-order; a colour's is the smallest straight-line RGB distance. Declare every
-guess. Add a token only when none is within tolerance.
+person's call, and stays as drawn until that person says yes. Snapping past
+the tolerance changes the design, so it never happens on its own. A length's
+nearest token is the one whose `-max` is closest, ties going to `space-*`,
+then `section-space-*`, then the rest, then file order; a colour's is the
+smallest straight-line RGB distance. Declare every guess. Add a token only
+when none is within tolerance.
 
 ## Running the converter, and what it asks
 
@@ -306,7 +309,8 @@ weight row, in either mode, yields questions and never an addition.
 Each round, ask everything in one batch:
 
 - every `GUESSED` item and every `ASK BEFORE WRITING` item, each with folding
-  into an existing token as an option;
+  into an existing token as an option; no, or no answer, keeps the value as
+  drawn;
 - a question for each motion finding, pinned down by its section and the text
   it contains, offering the script's choices with its pick listed first;
 - and closing every batch, findings or none: is there movement or interaction
@@ -319,7 +323,9 @@ acting, too, about:
 
 - no phone layout (say so before building);
 - no layout grid, or a desktop grid not of 12 columns (don't invent one);
-- faint body text under its contrast floor;
+- faint body text under its contrast floor: kept with
+  `/* contrast: accepted — why */` until a yes, the nearest shade that passes
+  offered with its ratio;
 - a value between two scale steps (renumbering);
 - 22px in one card and 24px in the next: one value to merge, or two to keep?
 - a design that contradicts itself: ask its owner; no new token or class
@@ -345,32 +351,35 @@ Each `TO PLACE BY HAND` line goes under its group's heading comment in the
 | themed colour  | one value in each of the light, dark and brand blocks of `themes.css`                                                                                                                                                                                                                                            |
 
 A value between two steps (56px between `--space-7` and `--space-8`) means
-renumbering: ask instead of inserting it. Under `--fresh`, `PALETTE` takes the
-place of the `Color — palette` group and the `themes.css` roles are re-aimed
-at its names. Afterwards run `npm run tokens`, or save with `astro dev`
-running, to rebuild the `clamp()` values, utilities, prop types, the Figma
-variable files in `design/tokens/` and the docs. Never hand-edit those
-outputs: `docs/tokens.md`, `design/tokens/`, `src/styles/generated/`.
+renumbering: ask instead of inserting it. Until the answer, it keeps a token
+of its own outside the numbered scale, as _Working unattended_ says. Under
+`--fresh`, `PALETTE` takes the place of the `Color — palette` group and the
+`themes.css` roles are re-aimed at its names. Afterwards run `npm run tokens`,
+or save with `astro dev` running, to rebuild the `clamp()` values, utilities,
+prop types, the Figma variable files in `design/tokens/` and the docs. Never
+hand-edit those outputs: `docs/tokens.md`, `design/tokens/`,
+`src/styles/generated/`.
 
 ## Working unattended
 
 For when neither designer nor owner can answer, such as an agent on its own.
 Make only the decisions below, log each in the place its row names so it can
 be undone, and leave the rest open. Never decided alone: a contradiction the
-design repeats, licensing, removing a token in use, renumbering a scale.
+design repeats, licensing, removing a token in use, renumbering a scale,
+snapping a value past its tolerance.
 
-| Case                                                                                      | Action                                                                                                                                                                                | Record in                                            |
-| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| within a token's tolerance (2px, 0.05 line height, 0.005em tracking)                      | snap to it                                                                                                                                                                            | Snapped (report)                                     |
-| spacing more than 2px from every step                                                     | move it to the nearest step all the same and note the distance, since inserting a step would shift every number after it; ignore the proposed `--space-…`, as this table overrides it | Design system (`PROJECT.md`); Snapped (report)       |
-| radius or type size more than 2px from every token, or a colour no swatch matches exactly | add a token and call it after the design's label                                                                                                                                      | Design system (`PROJECT.md`); New variables (report) |
-| a min nobody drew                                                                         | keep the min the converter worked out                                                                                                                                                 | Still open (`PROJECT.md`); Guesses (report)          |
-| a state nobody drew (a button's dark-theme twin, hover, focus)                            | copy how `themes.css` handles that state for its siblings                                                                                                                             | Guesses (report)                                     |
-| a theme-role colour failing its contrast floor                                            | keep it, and write `/* contrast: accepted — why */` next to it in `themes.css`                                                                                                        | Still open (`PROJECT.md`)                            |
-| a table of values that contradicts a real text style                                      | trust the text style, since designers apply styles, not tables                                                                                                                        | Design system (`PROJECT.md`)                         |
-| no layout grid in a frame                                                                 | Trix's stock 12-column grid, gutter and margin, with the margin read from where content visibly starts if the frame shows that                                                        | Still open (`PROJECT.md`)                            |
-| a motion finding                                                                          | take the script's suggestion, or build it static when it offers none; never build a component on its account                                                                          | Still open (`PROJECT.md`); Behaviour (report)        |
-| a font to choose                                                                          | the [_Unattended_ rules](../trix-design-system/references/fonts.md#unattended) in `/trix-design-system`'s fonts guide                                                                 | Design system (`PROJECT.md`)                         |
+| Case                                                                                      | Action                                                                                                                                                                                                                                                                       | Record in                                                           |
+| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| within a token's tolerance (2px, 0.05 line height, 0.005em tracking)                      | snap to it                                                                                                                                                                                                                                                                   | Snapped (report)                                                    |
+| spacing more than 2px from every step                                                     | keep it as drawn, in a token of its own under the proposed `--space-…` name; a bare number (`--space-56`) would join the numbered scale and shift every step after it, so name it after the part that uses it instead. Log the nearest step and the distance as a suggestion | Design system and Still open (`PROJECT.md`); New variables (report) |
+| radius or type size more than 2px from every token, or a colour no swatch matches exactly | add a token and call it after the design's label                                                                                                                                                                                                                             | Design system (`PROJECT.md`); New variables (report)                |
+| a min nobody drew                                                                         | keep the min the converter worked out                                                                                                                                                                                                                                        | Still open (`PROJECT.md`); Guesses (report)                         |
+| a state nobody drew (a button's dark-theme twin, hover, focus)                            | copy how `themes.css` handles that state for its siblings                                                                                                                                                                                                                    | Guesses (report)                                                    |
+| a theme-role colour failing its contrast floor                                            | keep it, and write `/* contrast: accepted — why */` next to it in `themes.css`; log the nearest shade that passes, with its ratio, as a suggestion                                                                                                                           | Still open (`PROJECT.md`)                                           |
+| a table of values that contradicts a real text style                                      | trust the text style, since designers apply styles, not tables                                                                                                                                                                                                               | Design system (`PROJECT.md`)                                        |
+| no layout grid in a frame                                                                 | Trix's stock 12-column grid, gutter and margin, with the margin read from where content visibly starts if the frame shows that                                                                                                                                               | Still open (`PROJECT.md`)                                           |
+| a motion finding                                                                          | take the script's suggestion, or build it static when it offers none; never build a component on its account                                                                                                                                                                 | Still open (`PROJECT.md`); Behaviour (report)                       |
+| a font to choose                                                                          | the [_Unattended_ rules](../trix-design-system/references/fonts.md#unattended) in `/trix-design-system`'s fonts guide                                                                                                                                                        | Design system (`PROJECT.md`)                                        |
 
 ## Building the page
 
@@ -426,7 +435,7 @@ catches a section stacked or inherited wrongly.
 
 | List           | Contains                                                                                                                 |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Snapped        | the `snapped` notes and the unattended snaps, each with its drift                                                        |
+| Snapped        | the `snapped` notes, each with its drift, and each value folded into a token on a yes                                    |
 | New variables  | the `TO PLACE BY HAND` lines you placed, each with its value and the frame that used it                                  |
 | New components | each component with its one-line reason                                                                                  |
 | Guesses        | the `GUESSED` mins and the inferred states                                                                               |

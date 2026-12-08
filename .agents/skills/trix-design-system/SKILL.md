@@ -35,6 +35,17 @@ guess, and is asked about — or, with nobody to ask, decided and logged as
 `/trix-import-figma` → _Working unattended_ says. Nothing else still in
 question is written.
 
+**Trix's stock values are recommendations, not answers.** Where the owner has
+no value of their own, as in a new site with no source, give Trix's value as
+the recommendation, one line why, and what "no" keeps, then ask. A part Trix
+adds on top of a design, such as a dark mode or leading trim, stays off until
+a yes. A stock value left in place for want of an answer goes under
+`PROJECT.md` → Still open, not down as the owner's choice. A designer's value
+that Trix would change (a text colour below AA, a step off the spacing scale)
+is written as given, and the change goes to the owner as a suggestion, made
+only on a yes. Each answer, who gave it and the date go in `PROJECT.md`
+(`TRIX.md` → The owner's choices).
+
 | The request                                          | Use                  |
 | ---------------------------------------------------- | -------------------- |
 | change or set the system from Figma, or from answers | this skill           |
@@ -78,23 +89,35 @@ rem; line heights become size ratios; opacities become `color-mix`), guesses
 each missing min, and prints the questions. With `--fresh`, meant for a new
 project's design, the design's own type scale and palette take over from
 Trix's by name, with no snapping to the stock sizes. Without it, a value
-within a small margin of a token snaps to it; others become questions.
+within a small margin of a token snaps to it, as drawing drift; others become
+questions, and none moves further without a yes.
 
 ### Without a link — ask
 
 One message, only about what is changing, every question with Trix's current
-value beside it so "keep" is one word:
+value beside it so "keep" is one word, and Trix's recommendation, with one
+line why, where it has one:
 
 - **Fonts** — heading and body family; the weights and italics used; and
   where the files come from (→ [fonts](references/fonts.md), step 2).
 - **Text styles** — for each of display, h1–h6, text-xlarge … text-xsmall and
   eyebrow that changes: desktop and mobile size, line height, letter spacing,
   weight, uppercase or not.
+- **Leading trim** — Trix recommends trimming each text box to cap height and
+  baseline, as Figma's vertical trim does, so a gap measures from the letters.
+  No keeps the line box (`--primary-trim-top/bottom: 0.5lh`), and so does no
+  answer on a new site. A Figma file answers it: text set to _Cap height to
+  baseline_ trims, _Standard_ does not. A site that already decided keeps its
+  setting.
 - **Light or dark** — is the site light, dark, or the visitor's choice? That
   is `COLOR_MODE` in `src/consts.ts` (`"light"`, `"dark"`, `"auto"` with a
-  `ThemeToggle`). A dark-first design sets `"dark"`: the dark block of
-  `themes.css` is then what most pages show, so it gets the designer's main
-  colors. A Figma file shows this too — the theme mode set on the page frames.
+  `ThemeToggle`). Trix recommends `auto`, which follows each visitor's system;
+  a project made without an answer is `light`, and stays so until a yes.
+  `auto` needs a dark theme: ask for its colours, offering Trix's dark block
+  as a start, never using it unasked. A dark-first design sets `"dark"`: the
+  dark block of `themes.css` is then what most pages show, so it gets the
+  designer's main colors. A Figma file shows this too — the theme mode set on
+  the page frames. The answer goes in `PROJECT.md` → Choices.
 - **Colors** — the palette (hex per swatch), and per theme: background, text,
   heading accent, button colors, border. A single brand color is not a
   palette: ask for the shades the design uses, or whether to keep Trix's
@@ -125,6 +148,14 @@ the groups — keep them. Where each kind of value goes is the table in
   changes, leave the rest.
 - The light, dark and brand blocks share one set of color tokens; a new themed
   color gets a line in all three.
+- A value goes in as the design or the answer gives it. A spacing value off
+  the scale gets a token of its own (`/trix-import-figma` → _Where each token
+  goes_), never the nearest step, unless the designer says to fold it.
+- A text colour below WCAG AA on what it sits on is written as given, its
+  line in `themes.css` ending `/* contrast: accepted — why */` so
+  `npm run check` reports it instead of failing. The nearest shade that
+  passes goes to the owner as a suggestion, with its ratio, and replaces it
+  only on a yes.
 - Remove a token only when nothing references it: `npm run check` lists
   every `var()` left pointing at nothing.
 
@@ -135,6 +166,9 @@ npm run tokens
 node scripts/fonts.ts --url http://localhost:4321/style-guide --write   # after a font change
 npm run tokens && npm run check
 ```
+
+`--write` turns leading trim on. On a site that keeps the line box, run
+`scripts/fonts.ts` without it: it still fails when a family did not load.
 
 Open `/style-guide` next to the Figma screenshot at 1440 and at 375: fonts,
 every text style, colors in every theme, spacing, the layout grid (Shift+G).
@@ -154,8 +188,11 @@ file too. Figma and code now hold the same values.
 
 - **Changed** — each token: old → new, and where the value came from (Figma
   node, or the owner's answer).
-- **Fonts** — family, source, files or provider, licence note, trim measured.
-- **Still open** — anything unanswered; nothing for it was written.
+- **Fonts** — family, source, files or provider, licence note, trim measured
+  or kept off.
+- **Suggestions** — each change Trix recommended, with the answer.
+- **Still open** — anything unanswered; nothing for it was written. Each
+  stock value left in place for want of an answer is listed too.
 
 ## Using this without skill loading
 

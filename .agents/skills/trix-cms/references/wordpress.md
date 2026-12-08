@@ -28,14 +28,24 @@ account password.
   own fields or collections by hand.
 - **Shortcodes and blocks** arrive rendered (`content.rendered`): the HTML
   is what the visitor saw. Embeds become their iframes.
-- **Permalinks** decide the URLs. Trix answers `/blog/slug`; WordPress
-  usually ends URLs in `/`. Either keep WordPress's style (`trailingSlash:
-"always"` and `build.format: "directory"` in astro.config.mjs) or let
-  `--route` write the redirects — every old permalink must answer.
+- **Permalinks** decide the URLs, and a migration keeps them. WordPress
+  usually ends URLs in `/`: keep it with `trailingSlash: "always"` and
+  `build.format: "directory"` in astro.config.mjs. A permalink of a prefix
+  and a slug (`/blog/post-name/`) takes `--route` with that prefix. Any other
+  structure (dated, `/%category%/%postname%/`) is served from each item's
+  `oldPath`, kept in its frontmatter, by a rest route
+  (`src/pages/[...path].astro`).
+  Trix's `/<prefix>/<slug>`, with a 301 from each old permalink, is a
+  suggestion for the owner, written with `--route` only on a yes.
 - **Media** inside posts is downloaded from `/wp-content/uploads/` and from
   Jetpack's `i0–i3.wp.com`; the old domain's other files with `--host`.
-- **Comments, forms, users** are not content collections — agree what
-  replaces each (a form provider, nothing, an external comment service).
+- **Comments, search, forms, users** are not content collections, but the
+  site does them, so none is dropped on Trix's say. Put to the owner what
+  could take each one's place (an external comment service, a static search,
+  a form provider), and drop one only on a yes, recorded in `PROJECT.md`
+  (Search, Forms, Out of scope). The comments already on posts are content:
+  they come across with whatever replaces the form
+  (`/wp-json/wp/v2/comments`), unless the owner says they go.
 
 A site without the REST API (disabled by a security plugin) can be
 re-enabled for the migration, or exported (Tools → Export → WXR) and

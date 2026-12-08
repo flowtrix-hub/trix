@@ -47,7 +47,7 @@ everything after it is the same.
           "draft": false,
           "published": "2025-01-01T00:00:00Z",
           "updated": "2025-01-02T00:00:00Z",
-          "oldPath": "/hello/",
+          "oldPath": "/blog/hello/",
           "seo": { "title": "…", "description": "…" },
           "body": "<p>…</p>",
           "data": {
@@ -64,7 +64,9 @@ everything after it is the same.
 
 The types are those in `src/utils/cms/model.ts` (`FieldType`). Values:
 images `{ url, alt }`, references the target item's slug, dates ISO
-strings, rich text HTML. Keys are camelCase identifiers.
+strings, rich text HTML as the CMS holds it. Keys are camelCase identifiers.
+`route` is the prefix the source used and `oldPath` the item's URL there, so
+no URL moves.
 
 Where to start per platform:
 
