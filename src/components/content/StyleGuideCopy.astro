@@ -1,5 +1,7 @@
 ---
 import Icon from "@/components/media/Icon.astro";
+import copy from "@/assets/icons/copy.svg";
+import check from "@/assets/icons/check.svg";
 
 interface Props {
   /** Set `false` to output nothing. */
@@ -27,8 +29,8 @@ const { render = true, text, label = text } = Astro.props;
         <span class="style-guide-copy_label">
           {label.split(/(?<=[/=])/).flatMap((part) => [part, <wbr />])}
         </span>
-        <Icon name="copy" class="style-guide-copy_icon" />
-        <Icon name="check" class="style-guide-copy_done" />
+        <Icon src={copy} class="style-guide-copy_icon" />
+        <Icon src={check} class="style-guide-copy_done" />
       </button>
       <span class="style-guide-copy_tip" role="status" />
     </span>

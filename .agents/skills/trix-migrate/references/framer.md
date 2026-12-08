@@ -1,6 +1,9 @@
 # Framer → Trix
 
-The Framer detail for `/trix-migrate`. Read the main `SKILL.md` first.
+The Framer detail for `/trix-migrate`. Read the main `SKILL.md` first. Its
+rule holds here too: the site arrives as its source has it, and anything Trix
+would do better is a suggestion for the owner (`SKILL.md` → The source stays
+as it was).
 
 ## What Framer gives you, and what it does not
 
@@ -40,21 +43,24 @@ them from the measured media queries (`design.md` → _Media queries_, usually
 `(min-width: 1200px)`, `(min-width: 810px) and (max-width: 1199px)`,
 `(max-width: 809px)`) and set the `--breakpoint-*` tokens to them: `50.625rem`
 (810) and `75rem` (1200) for the defaults, with the third breakpoint where the
-site has one. Record the mapping in `PROJECT.md`.
+site has one. A breakpoint past the three tokens keeps its value, with
+`/* kept from the source — why */` on its line. Record the mapping in
+`PROJECT.md`.
 
 Framer layouts are often **fixed per breakpoint, not fluid**: type and spacing
 jump at 810 and 1200 rather than scaling. `propose.ts` reports those as
-_stepped_. Keep them stepped where the design depends on it — a component
-media query at a breakpoint token — or, with the owner's yes, make them fluid
-between the breakpoint values (usually the better result, and what Trix's
-`-min`/`-max` tokens express).
+_stepped_. Keep them stepped, as the source has them: a component media query
+at a breakpoint token. Fluid values between the breakpoints (what Trix's
+`-min`/`-max` tokens express) are a suggestion, applied on the owner's yes.
 
 ## Rebuilding
 
 - **Stacks become flex.** Framer's Stack (direction, gap, padding, distribute)
   maps to `ContentWrapper`, `Grid`, `ButtonWrapper` or a component's own flex
-  rule. Gaps are tokens; a fixed 24px gap is the nearest `--space-*` step
-  measured at the same width.
+  rule. Gaps are tokens: a fixed 24px gap takes the `--space-*` step that
+  measures 24px at the same width. Where no step does, the gap keeps its
+  24px, with `/* kept from the source — why */` on its line; never the nearest
+  step.
 - **Components and variants.** Each Framer component becomes a Trix component;
   its variants become the component's `variant` prop, and hover/pressed
   variants become `:hover` / `:active` rules.
@@ -83,8 +89,9 @@ site before rebuilding (scroll the page slowly, at desktop and phone):
 
 Match timing and easing (Framer springs ≈ `cubic-bezier(0.22, 1, 0.36, 1)` for
 the default ease-out feel; measure durations with the browser's animation
-panel), keep everything on `transform` and `opacity`, and respect
-`prefers-reduced-motion`.
+panel), keep everything on `transform` and `opacity` where they give the same
+motion, and handle reduced motion as the live site does (`SKILL.md` →
+Motion).
 
 ## Clean when
 

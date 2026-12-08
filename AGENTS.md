@@ -7,6 +7,11 @@ anything in the same vein have no place here, however familiar they feel. The
 same goes for habits learned in other frameworks: where Trix has a way of doing
 something, that is the way.
 
+That holds for how the site is built. What it does, how it looks and where it
+runs are the owner's: recommend Trix's way, ask, and change nothing without a
+yes. A migration stays as its source was. [`TRIX.md`](TRIX.md) → The owner's
+choices has the rule.
+
 Before changing anything, read, in this order:
 
 1. [`PROJECT.md`](PROJECT.md): this project's record of its sources, decisions

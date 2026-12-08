@@ -17,6 +17,16 @@ choice in plain words, asks for the requirements, builds the banner and the
 gating, sets up where consent is recorded, proves nothing tracks before
 consent, and writes every decision down.
 
+It runs when the owner asks for consent, or says yes to it. A banner is never
+a side effect (`TRIX.md` → The owner's choices):
+
+- A new site has none until its owner says yes.
+- A migration carries the source's consent as it was: no banner where the
+  source had none, the source's own platform where it had one. Where the
+  source loads something optional with no banner, recommend one to the owner
+  (the first question below) and add it only on a yes. Unanswered, the site
+  stays as the source was and the question goes under **Still open**.
+
 It is finished when:
 
 - `node .agents/skills/trix-consent/verify.ts` passes with every vendor named
@@ -39,19 +49,22 @@ React and none of its stock UI.
 
 ## 2. Explain, then ask: one question at a time
 
-Each question says what it decides and offers the default. Write each answer
-into `PROJECT.md` → **Consent** as it is given, with the date.
+Each question says what it decides and offers the default, which is Trix's
+recommendation; the owner's answer decides. Write each answer into
+`PROJECT.md` → **Consent** as it is given, with who gave it and the date.
 
 Two questions come first, because they decide whether the rest applies:
 
-- **Does the site need consent?** Only if it loads something optional:
-  analytics, ads, a chat, an embed that sets cookies. A site with none needs
-  no banner. Record that under **Consent**, and stop.
+- **Does the site need consent?** Trix recommends a banner when the site loads
+  something optional: analytics, ads, a chat, an embed that sets cookies. In
+  the EEA and the UK those may not run before the visitor agrees. A site with
+  none needs no banner. No keeps the site as it is, with nothing added. Record
+  the answer under **Consent**, and stop unless it is yes.
 - **Which tool?** The default is c15t, which this skill sets up. It is open
   source, the banner is the site's own component, and records are kept where
-  the owner chooses. If the owner or their legal team requires another
-  platform (Cookiebot, OneTrust, Usercentrics…), use theirs. It is a service
-  they chose:
+  the owner chooses. If the site already has a platform (Cookiebot,
+  OneTrust, Usercentrics…), or the owner or their legal team requires one,
+  use theirs. It is a service they chose:
   - its script goes in `BaseHead` as the vendor documents;
   - its host goes in `package.json` → `trix.allow` with the reason
     (`"consent.cookiebot.com": "the client's required consent platform"`);
@@ -104,7 +117,9 @@ Two questions come first, because they decide whether the rest applies:
    `categories` prop).
 
 5. **Google Consent Mode v2.** Ask only when a Google tag is present. Default:
-   on, in basic mode. The `@c15t/integrations` helpers handle it:
+   on, in basic mode. A site that already runs Consent Mode keeps its own
+   mode: advanced stays advanced, recorded as below, unless the owner says yes
+   to basic. The `@c15t/integrations` helpers handle it:
    - `googleTagManager({ id, loadMode: "after-consent" })` holds GTM until
      measurement or marketing is allowed, then starts it with the visitor's
      consent state, the `gtm.js` start event (without it GTM loads but none
@@ -113,17 +128,21 @@ Two questions come first, because they decide whether the rest applies:
    - Advanced mode is the helpers' default (`loadMode` left out): Google's
      script loads for every visitor with every signal denied, so Google
      receives cookieless pings before any choice. That is an ungated
-     exception: offer it only if the owner asks, record it under
-     **Decisions**, and verify with `--allow www.googletagmanager.com`
-     instead of its `--vendor`.
+     exception: Trix doesn't recommend it, but it is the owner's to keep or
+     ask for. Record it under **Decisions**, and verify with
+     `--allow www.googletagmanager.com` instead of its `--vendor`.
    - The tags inside the container are vendors too, and verify cannot see
      them. Google's own tags follow the consent signals. Every other tag (a
-     Meta Pixel, LinkedIn Insight, Hotjar) either moves out of the container
-     into `scripts`, through its `@c15t/integrations` helper where one
-     exists, or gets GTM's **Additional consent checks** for its category:
-     `analytics_storage` for measurement, `ad_storage` for marketing.
-     Otherwise it fires as soon as the visitor allows Analytics alone. A
-     container holding only analytics tags takes `category: "measurement"`.
+     Meta Pixel, LinkedIn Insight, Hotjar) fires as soon as the visitor
+     allows Analytics alone, unless it moves out of the container into
+     `scripts`, through its `@c15t/integrations` helper where one exists, or
+     gets GTM's **Additional consent checks** for its category:
+     `analytics_storage` for measurement, `ad_storage` for marketing. The
+     container is the owner's: list those tags with Trix's recommendation for
+     each, and change the container only on a yes. A tag left as it is,
+     firing on Analytics alone, goes under **Decisions** with who decided
+     and the date. A container holding only analytics tags takes
+     `category: "measurement"`.
 
 6. **Design.**
    - Layout: `variant="card"` (bottom corner, the default) or `"bar"` (full
@@ -131,10 +150,12 @@ Two questions come first, because they decide whether the rest applies:
    - Theme: one of the project's `theme-*` classes.
    - Copy: the default `heading` and `text`, or the developer's own, plus
      the privacy policy link (`policyHref`).
-   - "Reject all" is always as prominent as "Accept all": same size, same
-     emphasis. Regulators treat a weaker reject as invalid consent. **This is
-     not a design option**: if asked to weaken it, say why and offer to
-     restyle both equally.
+   - "Reject all" as prominent as "Accept all": same size, same emphasis.
+     Trix recommends it because regulators treat a weaker reject as invalid
+     consent. If asked to weaken it, say why, offer to restyle both equally,
+     and ask whether they still want it. The owner decides; a weaker reject
+     goes under **Decisions** with who chose it, the date, and that the risk
+     was explained.
 
 7. **Behaviour.** Defaults:
    - Settings switches start off.
@@ -174,7 +195,10 @@ npm install --save-exact @c15t/integrations@3.0.0   # only with a vendor helper
      ```
 
    - Remove each vendor's own tag wherever it was: `BaseHead`, layouts,
-     pages, `astro.config.mjs`.
+     pages, `astro.config.mjs`. A tag with settings of its own (a GTM
+     snippet with consent defaults, a renamed data layer or its own server)
+     is the owner's setup: show what would change, and ask before changing
+     it.
 
 2. **`src/components/global/ConsentBanner.astro`**: copy
    `templates/ConsentBanner.astro`. Place it once in `BaseLayout`, after

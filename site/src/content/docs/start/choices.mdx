@@ -1,0 +1,74 @@
+---
+title: The owner's choices
+description: What Trix recommends, what it asks the owner, and where each answer is kept. Nothing optional is on without a yes.
+order: 2.5
+badge: New
+---
+
+How a site is built is Trix's: components, tokens, plain CSS and the checks.
+What the site does, how it looks and where it runs belong to its owner. Trix
+recommends its way and asks; only a yes changes anything.
+
+## The choices
+
+| Choice           | Where                                   | Trix recommends | Without it                                                                     |
+| ---------------- | --------------------------------------- | --------------- | ------------------------------------------------------------------------------ |
+| Colour mode      | `COLOR_MODE`                            | `auto`          | the whole site in `light` or `dark`                                            |
+| Theme switch     | `THEME_TOGGLE`                          | yes             | no switch in the nav; an `auto` site still follows the visitor's system        |
+| Phosphor icons   | `PHOSPHOR_ICONS`                        | yes             | the site's own SVGs only; the build stops on any `<Icon name>`                 |
+| Sticky nav       | `STICKY_NAV`                            | yes             | the nav scrolls away with the page                                             |
+| Skip link        | `SKIP_LINK`                             | yes             | no "Skip to content" link                                                      |
+| Focus ring       | `FOCUS_RING`                            | yes             | the browser's own focus ring                                                   |
+| Prefetch         | `PREFETCH`                              | yes             | a page starts loading when its link is clicked                                 |
+| Pause buttons    | `PAUSE_BUTTONS`                         | yes             | no button on `Marquee` or an autoplaying `Video`, unless one has `pauseButton` |
+| Demo pages       | `DEMO_PAGES`                            | yes             | no `/style-guide` or `/components`                                             |
+| Security headers | `public/_headers`                       | yes             | only the long cache on `/_astro/`                                              |
+| Cloudflare       | `wrangler.jsonc`                        | yes             | no `wrangler.jsonc` and no `wrangler`; any static host                         |
+| Cloudflare logs  | `wrangler.jsonc` → `observability`      | yes             | Cloudflare keeps no logs of the site's requests                                |
+| Weekly checks    | `.github/workflows/ci.yml` → `schedule` | yes             | no Monday run; CI checks each push, and the browser tests run by hand          |
+
+A name in capitals is its line in `src/consts.ts`. The theme switch is asked
+only while the colour mode is `auto`, and Cloudflare's logs only with
+Cloudflare. In the Trix repository every one is on, since that is the
+recommendation.
+
+## When a project is made
+
+`npm create trix-astro` lists Trix's recommendations, then asks whether to take
+them all. Yes takes every one, no asks them one at a time, and Enter leaves
+them for later. Each answer goes into `src/consts.ts` or the file named, and
+into `PROJECT.md` → Choices, with who gave it and the date.
+
+A choice left for later is off: the colour mode is `light`, and every other
+part is left out. `PROJECT.md` marks it "Not asked yet", and
+`/trix-new-project`, or any agent, asks it before the site is built.
+
+Without a terminal, as when a script or an agent runs the installer, nothing
+is asked and everything is off. `--recommended` takes every recommendation
+without asking:
+
+```bash
+npm create trix-astro@latest my-site -- --recommended
+```
+
+## Changing one later
+
+A setting in `src/consts.ts` is one line; change it and the next build follows.
+A file choice is the file itself: the `/*` block in `public/_headers`,
+`wrangler.jsonc` with `wrangler` in `devDependencies`
+([Deploying](/docs/guides/deploying)), its `observability` block, or the
+`schedule` in `ci.yml`. Either way, write the new answer, who gave it and the
+date in `PROJECT.md` → Choices.
+
+## Past this list
+
+The same holds for a cookie banner, analytics, structured data, visible
+breadcrumbs, a lightbox or new URLs. Each is recommended and asked, never
+added on Trix's say, and the answer goes under `PROJECT.md` → Decisions. A
+question nobody could answer, such as one a skill met while working
+unattended, waits under Still open, and the part stays off.
+
+A [migration](/docs/guides/migrating-a-site) matches its source: where Trix
+would do otherwise, it suggests, and changes nothing without a yes. An
+[upgrade](/docs/guides/upgrading) keeps a site behaving as it did, and offers
+each new choice.

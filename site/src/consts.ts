@@ -13,6 +13,19 @@ export const SITE_SOCIALS: string[] = ["https://github.com/flowtrix-hub/trix"];
 export const NOINDEX_ROUTES: string[] = ["/404"];
 export const COLOR_MODE: "light" | "dark" | "auto" = "auto";
 
+/**
+ * The owner's choices (the framework's src/consts.ts explains each). The docs
+ * show every component as Trix recommends it, so each is on.
+ */
+export const PHOSPHOR_ICONS: boolean = true;
+export const THEME_TOGGLE: boolean = true;
+export const STICKY_NAV: boolean = true;
+export const SKIP_LINK: boolean = true;
+export const FOCUS_RING: boolean = true;
+export const PREFETCH: boolean = true;
+export const PAUSE_BUTTONS: boolean = true;
+export const DEMO_PAGES: boolean = true;
+
 /** Where the framework lives: edit links, the header, installation. */
 export const REPO = "https://github.com/flowtrix-hub/trix";
 /** The command that starts a project. */

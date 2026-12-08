@@ -1,6 +1,7 @@
 ---
 import type { HTMLAttributes } from "astro/types";
 import Icon from "@/components/media/Icon.astro";
+import arrows from "@/assets/icons/arrows-horizontal.svg";
 import { slotContent } from "@/utils/slots.ts";
 
 type Props = HTMLAttributes<"div"> & {
@@ -40,11 +41,7 @@ const [beforeHtml, afterHtml, knobHtml] = await Promise.all(
       <div class="compare_side after" set:html={afterHtml} />
       <div class="compare_handle" aria-hidden="true">
         <span class="compare_knob">
-          {knobHtml ? (
-            <Fragment set:html={knobHtml} />
-          ) : (
-            <Icon name="arrows-horizontal" />
-          )}
+          {knobHtml ? <Fragment set:html={knobHtml} /> : <Icon src={arrows} />}
         </span>
       </div>
       <input
@@ -130,7 +127,7 @@ const [beforeHtml, afterHtml, knobHtml] = await Promise.all(
 
     /* The range can't be seen, so its focus ring goes on the knob. */
     .compare_wrap:has(.compare_range:focus-visible) .compare_knob {
-      outline: var(--focus-width) solid var(--text);
+      outline: var(--focus-width) var(--focus-style) var(--text);
       outline-offset: var(--focus-offset);
     }
 

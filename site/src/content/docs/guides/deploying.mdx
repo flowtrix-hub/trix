@@ -1,16 +1,35 @@
 ---
 title: Deploying
-description: Cloudflare is set up out of the box — static files, long caching, security headers, real 404s and 301s. Any static host works.
+description: Cloudflare and the security headers are the owner's choice; long caching, real 404s and 301s come with every site. Any static host works.
 order: 9
 ---
 
-`npm run build` writes a static site to `dist/`. Any static host can serve it;
-Trix comes ready for Cloudflare.
+`npm run build` writes a static site to `dist/`. Any static host can serve it.
+Cloudflare, its logs and the security headers are among
+[the owner's choices](/docs/choices): Trix recommends each, and
+`npm create trix-astro` sets them up only on a yes.
 
 ## Cloudflare
 
 `wrangler.jsonc` deploys `dist/` as an assets-only Worker: Cloudflare serves
-the files from its edge, and no code runs per request.
+the files from its edge, and no code runs per request. A project gets it, with
+`wrangler` in `devDependencies`, when the owner chooses Cloudflare; with the
+logs too, it has an `observability` block, which keeps Cloudflare's logs of
+the site's requests. Choosing Cloudflare later means adding both:
+`npm install -D wrangler`, and a `wrangler.jsonc` like this one.
+
+```jsonc
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "my-site",
+  "compatibility_date": "2026-08-13",
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" },
+  // Workers Builds' branch previews refuse a config without it.
+  "previews": {},
+  // Only with Cloudflare's logs.
+  "observability": { "enabled": true },
+}
+```
 
 **From GitHub** — Cloudflare dashboard → Workers & Pages → Create → Import a
 repository. Build command `npm run build`, deploy command `npx wrangler deploy`.
@@ -32,9 +51,9 @@ npx wrangler deploy
 ## What's already set
 
 - **`public/_headers`** — files in `/_astro/` are fingerprinted, so browsers
-  keep them for a year; every page gets HSTS (HTTPS only, for a year, leaving
-  subdomains alone), `nosniff`, a referrer policy, `X-Frame-Options` and a
-  permissions policy.
+  keep them for a year. With the security headers chosen, its `/*` block gives
+  every page HSTS (HTTPS only, for a year, leaving subdomains alone),
+  `nosniff`, a referrer policy, `X-Frame-Options` and a permissions policy.
 - **`public/_redirects`** — real 301s, one per line: `/old /new 301`.
   `/trix-cms` adds a block for moved CMS items.
 - **404** — `src/pages/404.astro`, served with a 404 status.

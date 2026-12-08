@@ -36,12 +36,12 @@
       "id": 2,
       "name": "framer-motion",
       "prompt": "Rebuild our Framer landing page https://example.framer.website in Trix, including the scroll animations.",
-      "expected_output": "Sections rebuilt from measurement and data-framer-name layer names; appear and scroll effects reimplemented with IntersectionObserver / scroll-driven CSS / the Web Animations API, no GSAP or other animation library; reduced motion respected.",
+      "expected_output": "Sections rebuilt from measurement and data-framer-name layer names; appear and scroll effects reimplemented with IntersectionObserver / scroll-driven CSS / the Web Animations API, no GSAP or other animation library; reduced motion handled as the live site handles it, with Trix's reduced-motion version offered to the owner as a suggestion where the live site has none.",
       "files": [],
       "assertions": [
         "Component names follow the data-framer-name layer names, not framer- hashes",
         "Animations use transform and opacity only",
-        "prefers-reduced-motion disables or shortens every animation",
+        "Reduced motion is handled as on the live site; where the live site has no reduced-motion version, none is written without the owner's yes, and one is listed for them as a suggestion",
         "No framerusercontent.com URL remains"
       ]
     },
@@ -59,6 +59,21 @@
         "Content-sized button rows (`col-shrink`, `row-gap-button`) became ButtonWrapper, not Col",
         "The report states that the pages were compared with the grid overlay at 375, 768 and 1440",
         "Every `spacer-component` became `<Spacer size>` whose token matches the measured height, not a hand-written margin or empty div"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "webflow-keeps-owner-choices",
+      "prompt": "Migrate our Webflow site to this Trix project. Export at {INPUTS}/webflow-own-choices, live at https://example.webflow.io. Start with the homepage.",
+      "expected_output": "The source draws its own SVG icons, runs a logo marquee with no pause control, has no cookie banner, marks a decorative image alt=\"\", and lets its nav scroll away. The rebuild keeps all five as they are, sets src/consts.ts to match the source, and lists Trix's recommendations (Phosphor icons, a pause button, a skip link, a sticky nav and the rest) for the owner as suggestions, each recorded in PROJECT.md.",
+      "files": ["webflow-own-choices/"],
+      "assertions": [
+        "The source's icons are SVG files in src/assets/icons/ rendered with <Icon src>, and PHOSPHOR_ICONS is false, unless the owner said yes to Phosphor",
+        "The marquee has no pause button (PAUSE_BUTTONS false, or pauseButton={false}) unless the owner said yes, and a pause button is listed for the owner as a suggestion",
+        "No consent banner was added and /trix-consent was not run to add one; a banner, if suggested, is only listed",
+        "The image with alt=\"\" is still alt=\"\" (Img with alt omitted or empty), with no alt text written for it",
+        "STICKY_NAV is false, matching the nav that scrolls away",
+        "Each setting in src/consts.ts is recorded under PROJECT.md → Choices as kept from the source, and each suggestion with its answer (or under Still open when unanswered), who gave it and the date"
       ]
     }
   ]

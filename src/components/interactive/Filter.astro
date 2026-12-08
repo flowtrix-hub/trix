@@ -957,11 +957,11 @@ const stepped = paging === "more" || paging === "infinite";
     /* Results */
 
     .filter_results {
-      scroll-margin-top: calc(var(--nav-height) + var(--space-4));
+      scroll-margin-top: calc(var(--nav-offset) + var(--space-4));
     }
 
     .filter_item:focus-visible {
-      outline: var(--focus-width) solid var(--text);
+      outline: var(--focus-width) var(--focus-style) var(--text);
       outline-offset: var(--focus-offset);
     }
 

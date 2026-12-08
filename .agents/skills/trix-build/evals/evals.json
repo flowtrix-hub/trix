@@ -37,6 +37,20 @@
         "The section uses theme=\"dark\" (or the theme-dark class)",
         "No component CSS branches on a theme class or sets palette colors directly"
       ]
+    },
+    {
+      "id": 3,
+      "name": "icons-without-phosphor",
+      "prompt": "Add a row of three feature cards to the homepage, each with an icon: a shield, a lightning bolt and a clock.",
+      "expected_output": "On a site whose src/consts.ts has PHOSPHOR_ICONS = false, builds the cards with <Icon src> from the site's own SVG files in src/assets/icons/, asking the owner for any icon the site lacks. Writes no <Icon name> and leaves PHOSPHOR_ICONS as it is; may recommend Phosphor in a line and ask.",
+      "files": [],
+      "assertions": [
+        "PHOSPHOR_ICONS was false before the task and is still false",
+        "Every icon in the new markup is an <Icon src> pointing at an SVG in src/assets/icons/",
+        "No <Icon name> was added anywhere",
+        "No icon was copied from Phosphor or another set without the owner's yes",
+        "npm run check and npm run build pass"
+      ]
     }
   ]
 }

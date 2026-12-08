@@ -193,7 +193,7 @@ const asSwitch =
     }
 
     .form-choice_input:focus-visible ~ .form-choice_mark {
-      outline: var(--focus-width) solid var(--text);
+      outline: var(--focus-width) var(--focus-style) var(--text);
       outline-offset: var(--focus-offset);
     }
 
@@ -249,7 +249,7 @@ const asSwitch =
       }
 
       &:has(.form-choice_input:focus-visible) {
-        outline: var(--focus-width) solid var(--text);
+        outline: var(--focus-width) var(--focus-style) var(--text);
         outline-offset: var(--focus-offset);
       }
 

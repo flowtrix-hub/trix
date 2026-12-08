@@ -9,6 +9,7 @@ import Textarea from "@/components/form/Textarea.astro";
 import Range from "@/components/form/Range.astro";
 import Card from "@/components/item/Card.astro";
 import Icon from "@/components/media/Icon.astro";
+import arrow from "@/assets/icons/arrow.svg";
 import StyleGuideGroup from "@/components/content/StyleGuideGroup.astro";
 import StyleGuideItem from "@/components/content/StyleGuideItem.astro";
 import background from "@/assets/shared/graphics/background.svg";
@@ -293,7 +294,7 @@ const capital = (word: string) => word[0].toUpperCase() + word.slice(1);
         {(["small", "medium", "large"] as const).map((size) => (
           <StyleGuideItem label={`<Icon variant="${size}">`} variant="card">
             <span class="style-guide-components_icon">
-              <Icon name="star" variant={size} />
+              <Icon src={arrow} variant={size} />
             </span>
           </StyleGuideItem>
         ))}

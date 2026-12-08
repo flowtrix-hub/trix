@@ -42,7 +42,9 @@ more family token, as §4 says.
 
 Prefer a **variable** font when the family has one: one file per style
 covers every weight (`weight: "100 900"`). Static fonts are one file per
-weight and style.
+weight and style. A site matched to a source takes the files the source
+serves; a variable file in place of its static ones is a suggestion, since
+its metrics can differ.
 
 ## 3. Configure `astro.config.mjs`
 
@@ -108,9 +110,10 @@ the design uses.
 
 ## 5. Measure the trim
 
-Every text box is trimmed to cap height and baseline, as Figma's vertical
-trim does. The amount depends on the font's metrics, so it is measured, not
-copied:
+Trix recommends trimming every text box to cap height and baseline, as
+Figma's vertical trim does; whether the site trims is the owner's choice
+(`SKILL.md` → _Without a link — ask_). Where it trims, the amount depends on
+the font's metrics, so it is measured, not copied:
 
 ```bash
 node scripts/fonts.ts --url http://localhost:4321/style-guide --write
@@ -121,6 +124,10 @@ It reads cap height, ascent and descent from the browser, writes
 `--primary-trim-*` and — for every other family that is a different font —
 `--<family>-trim-*`, pointing the text styles set in it at them. It refuses to
 write if a family did not load (a wrong name or path): fix that first.
+
+A site that keeps the line box (`--primary-trim-top/bottom: 0.5lh`) runs it
+without `--write`, which would turn trim on; it still fails on a family that
+did not load.
 
 ## 6. Check
 

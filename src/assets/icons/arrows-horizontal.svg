@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="52" height="26" viewBox="0 0 52 26" fill="none">
+  <path d="M9 4.6 1.6 13 9 21.4" stroke="currentColor" vector-effect="non-scaling-stroke" style="stroke-width: var(--border-width)" />
+  <path d="M43 4.6 50.4 13 43 21.4" stroke="currentColor" vector-effect="non-scaling-stroke" style="stroke-width: var(--border-width)" />
+  <path d="M1.6 13H50.4" stroke="currentColor" vector-effect="non-scaling-stroke" style="stroke-width: var(--border-width)" />
+</svg>

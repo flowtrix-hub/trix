@@ -62,9 +62,9 @@ fr-FR`). Choose the new CMS's localisation model first. `convert.ts` gives
 ## 2. Review the model before copying it
 
 Webflow's CMS forces workarounds. Files mode keeps them, because a 1:1 copy is
-what makes parity exact. A new CMS is where editors will work for years: fix
-them here. Read the table `import.ts` prints, flag each pattern, propose the
-change, and make only the ones the owner approves.
+what makes parity exact. A new CMS is where editors will work for years, so
+this is where to suggest fixing them. Read the table `import.ts` prints, flag
+each pattern, propose the change, and make only the ones the owner approves.
 
 | In Webflow                                                                  | In the new CMS                                                                               |
 | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
@@ -208,11 +208,16 @@ Convert to the CMS's own format **once, at import** — never at render.
 - **Counted, every run**: images, linked images, embeds and code blocks in
   each source body against the blocks after conversion. `convert.ts` prints
   them per type and exits 1, naming the item, when any is lost.
+- **Two rows change what the page shows**: headings moved down under an h1,
+  and empty paragraphs dropped. `htmlToBlocks()` does both. Put each to the
+  owner with its count before converting. On a no, take that rule out of
+  `scripts/cms/html-to-portable-text.ts` for the project (for the h1, add `h1`
+  to `BLOCK_CONTENT` too), and record the answer in `PROJECT.md`.
 - **Styling is listed, not counted**: a class or an inline style on text has
   no place in Portable Text, so the text stays and the styling goes. The
   warnings name each one with how often it appears, per collection; give it a
-  rule in `scripts/cms/html-to-portable-text.ts` (a decorator, a block style)
-  or record in `PROJECT.md` that it goes.
+  rule in `scripts/cms/html-to-portable-text.ts` (a decorator, a block style),
+  or ask the owner whether it may go and record the answer in `PROJECT.md`.
 - **An embed block renders whatever HTML is in it.** Allow it only for the
   editors who need it, or remove the type once no document uses it.
 
@@ -305,11 +310,13 @@ Fields the converter leaves out on purpose (SEO-only ones) are not counted
 as lost.
 
 It also warns, without failing, about what the source lacked too: items with
-no SEO description and images with no alt text. Fill them in before launch —
-editors in the Studio, or Sanity's Content Agent run on staging. A collection
-whose page template derives its description from a field (§4) needs none of
-its own; ignore that warning for it. Alt text is never derived: every
-missing one is filled in or the image is marked decorative.
+no SEO description and images with no alt text. List them for the owner:
+Trix recommends filling them in before launch, since a search result and a
+screen reader read them; no leaves them as the source had them. On a yes,
+editors write them in the Studio, or Sanity's Content Agent runs on staging. A
+collection whose page template derives its description from a field (§4)
+needs none of its own; ignore that warning for it. Alt text is never derived:
+on a yes, each missing one is written or the image is marked decorative.
 
 What it does not read, check by hand (Sanity's GROQ in Studio's Vision tool,
 or `npx sanity@latest documents query` — the CLI commands here take
@@ -338,9 +345,10 @@ On the site, after `npm run build`:
 node scripts/seo/parity.ts --old https://old-domain.com --new https://staging.example.com
 ```
 
-Every old URL answers, with its title and description. A collection whose
-route changes gets one rule in `public/_redirects` (`/posts/* /blog/:splat 301`);
-a slug that changed gets its own line.
+Every old URL answers, with its title and description. A collection keeps its
+route unless the owner chose a new one; then it gets one rule in
+`public/_redirects` (`/posts/* /blog/:splat 301`), and a slug that changed (§2)
+gets its own line.
 
 ## 9. The Astro side
 
@@ -351,7 +359,7 @@ exactly as they are in files mode, and moving between files and the CMS never
 touches a page.
 
 ```bash
-node scripts/cms/write.ts --input .trix/cms/webflow.json --headless --sanity <project id>/production --route posts=/blog
+node scripts/cms/write.ts --input .trix/cms/webflow.json --headless --sanity <project id>/production --route posts=/posts
 ```
 
 writes, per collection, into `src/content/collections.ts`:
@@ -361,7 +369,7 @@ loader: cmsLoader({
   source: "sanity",
   projectId: "<project id>",
   dataset: "production",
-  routes: { posts: "/blog", authors: "/authors" },
+  routes: { posts: "/posts", authors: "/authors" },
   collection: "posts",
 }),
 ```

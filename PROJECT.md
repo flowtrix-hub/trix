@@ -23,6 +23,45 @@ keeps its `—`. The project owns this record, and upgrading Trix leaves it alon
   (`package.json` → `trix` keeps the same stamp: `version`, `commit`,
   `created`.) —
 
+## Choices
+
+The parts of Trix a site may or may not want. Trix recommends each one, and
+none is on until the owner says yes. `npm create trix-astro` asks them; an
+agent asks whatever is still open here, and writes the answer, who gave it and
+the date. The setting each one turns on is named in brackets, in
+`src/consts.ts` unless a file is given.
+
+- **Colour mode** (`COLOR_MODE`) — Follow each visitor's system (`auto`), or
+  always `light` or `dark`? Trix recommends `auto`. —
+- **Theme switch** (`THEME_TOGGLE`) — A light and dark switch in the nav, while
+  the colour mode is `auto`? Trix recommends yes. —
+- **Phosphor icons** (`PHOSPHOR_ICONS`) — Phosphor's icon set through
+  `<Icon name>`, about half a kilobyte per icon used and no script? Without it
+  the site uses its own SVG files only. Trix recommends yes. —
+- **Sticky nav** (`STICKY_NAV`) — The nav stays at the top while the page
+  scrolls? Trix recommends yes. —
+- **Skip link** (`SKIP_LINK`) — A "Skip to content" link for keyboard and
+  screen reader visitors? Trix recommends yes. —
+- **Focus ring** (`FOCUS_RING`) — Trix's keyboard focus ring, or the browser's
+  own? Trix recommends its own. —
+- **Prefetch** (`PREFETCH`) — Pages load as soon as a link to them is hovered,
+  so they open at once? Trix recommends yes. —
+- **Pause buttons** (`PAUSE_BUTTONS`) — A pause button on moving media, as WCAG
+  2.2.2 asks? Trix recommends yes. —
+- **Demo pages** (`DEMO_PAGES`) — Trix's `/style-guide` and `/components`
+  pages while the site is built? Trix recommends yes, and removing them before
+  launch. —
+- **Security headers** (`public/_headers`) — HSTS, `nosniff`, a referrer
+  policy, framing only by the site itself, and no camera, microphone,
+  location or payment access? Trix recommends yes. —
+- **Cloudflare** (`wrangler.jsonc`) — Host on Cloudflare Workers? Trix
+  recommends yes. —
+- **Cloudflare logs** (`wrangler.jsonc` → `observability`) — Keep Cloudflare's
+  logs of the site's requests? Trix recommends yes. —
+- **Weekly checks** (`.github/workflows/ci.yml` → `schedule`) — Every Monday,
+  every page in every browser, new security advisories, and the newest Astro?
+  Trix recommends yes. —
+
 ## Sources
 
 - **Live URL** — Where does the old site still run? Pages are checked against

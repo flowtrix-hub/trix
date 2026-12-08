@@ -3,6 +3,7 @@ import Icon from "@/components/media/Icon.astro";
 import StyleGuideGroup from "@/components/content/StyleGuideGroup.astro";
 import StyleGuideItem from "@/components/content/StyleGuideItem.astro";
 import type { SvgComponent } from "astro/types";
+import { PHOSPHOR_ICONS } from "@/consts.ts";
 
 interface Props {
   /** Set `false` to output nothing. */
@@ -42,32 +43,37 @@ const customIcons = Object.entries(
 {
   render && (
     <>
-      <StyleGuideGroup
-        title="Phosphor"
-        caption="Any icon on phosphoricons.com, called by its name with <Icon name>."
-        variant="tiles"
-      >
-        {phosphorNames.map((name) => (
-          <StyleGuideItem label={name} copy={name} variant="card">
-            <span class="style-guide-icons_cell">
-              <Icon name={name} variant="large" />
-            </span>
-          </StyleGuideItem>
-        ))}
-      </StyleGuideGroup>
-      <StyleGuideGroup
-        title="Phosphor weights"
-        caption="One icon drawn in each of the six weights."
-        variant="tiles"
-      >
-        {iconWeights.map((weight) => (
-          <StyleGuideItem label={`weight="${weight}"`} variant="card">
-            <span class="style-guide-icons_cell">
-              <Icon name="star" weight={weight} variant="large" />
-            </span>
-          </StyleGuideItem>
-        ))}
-      </StyleGuideGroup>
+      {/* Only on a site that chose Phosphor (PHOSPHOR_ICONS). */}
+      {PHOSPHOR_ICONS && (
+        <>
+          <StyleGuideGroup
+            title="Phosphor"
+            caption="Any icon on phosphoricons.com, called by its name with <Icon name>."
+            variant="tiles"
+          >
+            {phosphorNames.map((name) => (
+              <StyleGuideItem label={name} copy={name} variant="card">
+                <span class="style-guide-icons_cell">
+                  <Icon name={name} variant="large" />
+                </span>
+              </StyleGuideItem>
+            ))}
+          </StyleGuideGroup>
+          <StyleGuideGroup
+            title="Phosphor weights"
+            caption="One icon drawn in each of the six weights."
+            variant="tiles"
+          >
+            {iconWeights.map((weight) => (
+              <StyleGuideItem label={`weight="${weight}"`} variant="card">
+                <span class="style-guide-icons_cell">
+                  <Icon name="star" weight={weight} variant="large" />
+                </span>
+              </StyleGuideItem>
+            ))}
+          </StyleGuideGroup>
+        </>
+      )}
       <StyleGuideGroup
         title="Custom"
         caption="SVG files kept in assets/icons, placed with <Icon src>."

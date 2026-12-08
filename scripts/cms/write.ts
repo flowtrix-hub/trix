@@ -637,7 +637,7 @@ ${image ? `    {${at(image.key)} && (\n      <Img src={${at(image.key)}.src} alt
 if (!demote)
   for (const [folder, n] of bodiesWithH1)
     warnings.push(
-      `${folder}: ${n} rich text value(s) contain an <h1>, and a page template has its own — run again with --demote-headings`,
+      `${folder}: ${n} rich text value(s) contain an <h1>, and a page template has its own — ask the owner; on a yes, run again with --demote-headings`,
     );
 
 output("cms/manifest.json", JSON.stringify(manifest, null, 2));

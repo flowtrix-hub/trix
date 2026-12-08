@@ -2,6 +2,7 @@
 import type { HTMLAttributes } from "astro/types";
 import Button from "@/components/Button.astro";
 import { uid } from "@/utils/unique-id.ts";
+import { PAUSE_BUTTONS } from "@/consts.ts";
 
 type VideoRatio = "2-1" | "16-9" | "3-2" | "5-4" | "1-1" | "4-5" | "2-3";
 
@@ -27,7 +28,7 @@ interface VideoFields extends Omit<
   desktopOnly?: boolean;
   /** When the browser fetches the video: `lazy` waits until it comes near the screen. */
   loading?: "lazy" | "eager";
-  /** Puts a pause button over an autoplaying video. Defaults to `true` with `autoplay`. WCAG 2.2.2 asks for one on anything that moves for more than five seconds, so a looping video keeps it, a section's background included. Turn it off only for a video that stops within five seconds. */
+  /** Puts a pause button over an autoplaying video. Defaults to `true` with `autoplay`, unless `PAUSE_BUTTONS` in `src/consts.ts` is `false`. WCAG 2.2.2 asks for one on anything that moves for more than five seconds, so Trix recommends it on every looping video, a section's background included. */
   pauseButton?: boolean;
   /** Where the pause button sits over the video. Defaults to `bottom-right`. */
   pausePosition?:
@@ -81,7 +82,7 @@ const {
   transparent = false,
   desktopOnly = false,
   loading = "lazy",
-  pauseButton = autoplay,
+  pauseButton = autoplay && PAUSE_BUTTONS,
   pausePosition = "bottom-right",
   class: utilities,
   ...passed
@@ -99,7 +100,8 @@ if (render && import.meta.env.DEV)
     variant === "auto" &&
       !(passed.width && passed.height) &&
       '<Video variant="auto">: give `width` and `height`. Without them the page has no room set aside for the video and shifts once it loads.',
-    autoplay &&
+    PAUSE_BUTTONS &&
+      autoplay &&
       loop &&
       !pauseButton &&
       "<Video autoplay loop pauseButton={false}>: a video that loops never stops on its own, so visitors need the pause button. Keep it.",

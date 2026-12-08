@@ -1,7 +1,7 @@
 ---
 import Icon from "@/components/media/Icon.astro";
 import logo from "@/assets/logo/logo.svg";
-import { SITE_NAME } from "@/consts.ts";
+import { DEMO_PAGES, SITE_NAME } from "@/consts.ts";
 
 interface Props {
   /** Set `false` to output nothing. */
@@ -28,16 +28,20 @@ const thisYear = new Date().getFullYear();
                   Home
                 </a>
               </li>
-              <li>
-                <a class="footer_link" href="/style-guide">
-                  Style Guide
-                </a>
-              </li>
-              <li>
-                <a class="footer_link" href="/components">
-                  Components
-                </a>
-              </li>
+              {DEMO_PAGES && (
+                <>
+                  <li>
+                    <a class="footer_link" href="/style-guide">
+                      Style Guide
+                    </a>
+                  </li>
+                  <li>
+                    <a class="footer_link" href="/components">
+                      Components
+                    </a>
+                  </li>
+                </>
+              )}
             </ul>
           </nav>
         </div>

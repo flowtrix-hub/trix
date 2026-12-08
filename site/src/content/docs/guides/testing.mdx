@@ -61,9 +61,10 @@ framework runs. Once the project is on GitHub:
 - **Every push to `main` and every pull request** — **Check, build and
   test**, one job of about 2 minutes: formatting, `npm run check`, the unit
   tests, the build, and the SEO audit of every page (which also fails while
-  `SITE_URL` is still the placeholder). A commit that fails is marked red on
+  `SITE_URL`, the share image or the icons are still Trix's placeholders). A commit that fails is marked red on
   GitHub.
-- **Every Monday, and by hand** (Actions → CI → **Run workflow**) — every page
+- **Every Monday, with the weekly checks chosen, and by hand** (Actions → CI →
+  **Run workflow**) — every page
   in the three engines every browser is built on: Chromium (Chrome, Edge,
   Brave, Opera, Samsung Internet), Firefox, and WebKit (Safari, and every
   browser on an iPhone). A failure uploads the report. Real **Safari** on
@@ -73,6 +74,10 @@ framework runs. Once the project is on GitHub:
 The dependency audit runs on every push but only warns there: a new advisory
 arrives on its own schedule, not with a push. The Monday run fails until the
 dependency is updated.
+
+The weekly run is the `schedule` in `ci.yml`, one of
+[the owner's choices](/docs/choices). Trix recommends it; a project made
+without a yes to it has no `schedule`, and its browser tests run only by hand.
 
 Run the browser tests by hand before a release, a launch, or a change to a
 component's script — or locally with `npm run test:browsers`.

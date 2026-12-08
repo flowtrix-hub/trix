@@ -8,11 +8,12 @@ node scripts/cms/import.ts csv --file authors.csv --collection authors
 node scripts/cms/import.ts csv --file posts.csv --collection posts --route /blog \
   --refs "Author:authors,Categories:categories" --types "Video:video"
 node scripts/cms/write.ts --input .trix/cms/csv-authors.json
-node scripts/cms/write.ts --input .trix/cms/csv-posts.json --route posts=/blog --scaffold
+node scripts/cms/write.ts --input .trix/cms/csv-posts.json --route posts=/blog
 ```
 
 Write the collections others refer to first; references across runs are
-kept.
+kept. Both `--route`s take the prefix the source used (on Framer, the CMS
+page's path, `/blog/:slug`), so every URL stays.
 
 **Types** are read from the values: true/false, numbers, dates, colors,
 image URLs (a `;`-separated list is a multi-image), file URLs, links,

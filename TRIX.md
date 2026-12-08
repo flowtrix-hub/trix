@@ -1,9 +1,59 @@
 # Building with Trix
 
-Covers the design tokens, breakpoints, layout grid, assets, icons, fonts,
-content, SEO, colour mode, behaviour, CSP, the checks and the two reference
-pages; then pages, components you build, drawings that scale, and the two
-acceptance lists.
+Covers the owner's choices, the design tokens, breakpoints, layout grid,
+assets, icons, fonts, content, SEO, colour mode, behaviour, CSP, the checks and
+the two reference pages; then pages, components you build, drawings that scale,
+and the two acceptance lists.
+
+## The owner's choices
+
+How a site is built is Trix's: components, tokens, plain CSS and the checks in
+this guide. What the site does, how it looks and where it runs belong to its
+owner. Trix recommends its way and asks; it never decides for them.
+
+- **Recommend, then ask.** Name what Trix would do, in a line, and why it is
+  recommended; then what saying no keeps. Ask the owner, one question at a
+  time or as a short list, and wait for the answer.
+- **Only a yes changes anything.** No, or no answer, keeps the owner's way: in
+  a new site the part stays off, in a migration the source stays as it was.
+- **Record it.** The answer, who gave it and the date go into `PROJECT.md`:
+  under Choices for the settings below, under Decisions for the rest. A
+  question nobody could answer (a skill working unattended) goes under Still
+  open, and the part stays off or the source stays as it was.
+- **A migration matches its source.** Its pages, URLs, headings, alt text,
+  metadata, robots rules, motion, colours, spacing, breakpoints, scripts and
+  cookie banner arrive as they are. Where Trix would do better (an empty alt, a
+  skipped heading level, a contrast pair below AA, motion with no reduced-motion
+  version), list it for the owner as a suggestion with Trix's recommendation,
+  and change it only on a yes. A value the checks would reject is kept with its
+  mark: `/* kept from the source — why */` on a px length or a media query,
+  `/* contrast: accepted — why */` on a colour role, and `trix.allow` for a
+  script.
+
+`npm create trix-astro` asks the choices below when a project is made, and
+writes each answer into `src/consts.ts` or the file named, and into
+`PROJECT.md` → Choices. Without a terminal it asks nothing and leaves each
+one off; `--recommended` takes them all. An agent asks whatever is still open.
+
+| Choice           | Where                                   | Trix recommends |
+| ---------------- | --------------------------------------- | --------------- |
+| Colour mode      | `COLOR_MODE`                            | `auto`          |
+| Theme switch     | `THEME_TOGGLE`                          | yes             |
+| Phosphor icons   | `PHOSPHOR_ICONS`                        | yes             |
+| Sticky nav       | `STICKY_NAV`                            | yes             |
+| Skip link        | `SKIP_LINK`                             | yes             |
+| Focus ring       | `FOCUS_RING`                            | yes             |
+| Prefetch         | `PREFETCH`                              | yes             |
+| Pause buttons    | `PAUSE_BUTTONS`                         | yes             |
+| Demo pages       | `DEMO_PAGES`                            | yes             |
+| Security headers | `public/_headers`                       | yes             |
+| Cloudflare       | `wrangler.jsonc`                        | yes             |
+| Cloudflare logs  | `wrangler.jsonc` → `observability`      | yes             |
+| Weekly checks    | `.github/workflows/ci.yml` → `schedule` | yes             |
+
+The same holds past this list: a cookie banner, analytics, structured data,
+visible breadcrumbs, a lightbox, new URLs. Each is recommended and asked,
+never added on Trix's say.
 
 ## Design tokens
 
@@ -82,7 +132,7 @@ or `--card-radius` there and every button, field or card on the site follows.
 
 ## Breakpoints
 
-There are three, and only three:
+There are three:
 
 | Token                 | Value | In px |
 | --------------------- | ----- | ----- |
@@ -93,7 +143,9 @@ There are three, and only three:
 A custom property can't be read inside a media query, so a component types the
 rem value itself, mobile first: `@media (width >= 48rem)`. `npm run check`
 rejects any media query whose width is not one of the three. It reads `width`
-comparisons, `min-width` and `max-width`, in rem, em or px.
+comparisons, `min-width` and `max-width`, in rem, em or px. A source's own
+breakpoint, kept on the owner's word, ends its line with
+`/* kept from the source — why */`.
 
 The layout components take the same steps as props. `Grid` and `Col` accept
 `xsmall`, `small`, `medium` and `large`; on `Col` they mean below 30rem, from
@@ -207,14 +259,17 @@ adds to this page, in the page's own language.
 
 Never start with words naming the medium ("Image of", "Photo of"), never use
 the file name, and never pack it with keywords. In a migration, keep the alt the
-old site had; where it had none, or only a file name, write a proper one.
+old site had, an empty one included. Where it had none, or only a file name,
+suggest one to the owner and write it on a yes.
 
 ## Icons
 
 `<Icon name="…" />` embeds a [Phosphor](https://phosphoricons.com) icon at
 build: no icon font and no request. `weight` is one of thin, light, regular,
-bold, fill or duotone. A project's own SVG goes in `src/assets/icons/` and is
-passed as `src`:
+bold, fill or duotone. Phosphor is the owner's choice: while `PHOSPHOR_ICONS`
+in `src/consts.ts` is `false`, the build stops on any `<Icon name>`, and in a
+migration the source's icons stay. A project's own SVG goes in
+`src/assets/icons/` and is passed as `src`:
 
 ```astro
 ---
@@ -260,7 +315,8 @@ procedure for each platform.
 A page hands `BaseLayout` its `title`, `description`, `image` and `schema`.
 Build the JSON-LD with the helpers in `src/utils/schema.ts`, and breadcrumbs
 with `<Breadcrumbs>`. `npm run seo` audits the built output. In a project's CI,
-add `--production`: it also fails on a placeholder `SITE_URL`. `/trix-seo`
+add `--production`: it also fails on a placeholder `SITE_URL` and on Trix's
+own share image and icons still in `public/`. `/trix-seo`
 covers the per-page rules, the checks that keep a migrated site's rankings, and
 the handoff at go-live.
 
@@ -268,12 +324,14 @@ the handoff at go-live.
 
 `COLOR_MODE` in `src/consts.ts` sets it for the whole site:
 
-- `auto`, the default, follows the visitor's system setting. `ThemeToggle` in
-  the nav overrides it and remembers the pick; choosing the mode the system
-  already shows clears the stored pick. A short script in the head writes the
-  pick on `<html>` as `data-mode` before the first paint.
+- `auto`, which Trix recommends, follows the visitor's system setting.
+  `ThemeToggle` in the nav, while `THEME_TOGGLE` is `true`, overrides it and
+  remembers the pick; choosing the mode the system already shows clears the
+  stored pick. A short script in the head writes the pick on `<html>` as
+  `data-mode` before the first paint.
 - `light` or `dark` pins a site designed in one mode. The build writes that
-  mode into `data-mode`, and the toggle is left out.
+  mode into `data-mode`, and the toggle is left out. A project made without
+  an answer starts in `light`.
 
 The CSS looks at `data-mode` first and at the system setting when it is absent,
 so the modes work without any script: with scripting off, an `auto` site
@@ -390,6 +448,11 @@ CSP on.
    config. A private `--_*` and a `var()` with a fallback are exempt.
 3. **No px:** no `px` length in CSS or in `<style>` blocks. 0 and 1 are
    exempt, and so are comments and the `generated/` folder.
+
+   A media query or px length kept from a migrated source on the owner's word
+   passes 1 and 3 with `/* kept from the source — why */` on its line; it is
+   then listed, not failed.
+
 4. **Contrast:** every theme's text roles meet WCAG AA against what they sit on:
    4.5:1, or 3:1 for `heading-accent`, which is only used in headings. That
    covers `text`, `text-2` and `link-text` on the background, and every
@@ -404,8 +467,10 @@ CSP on.
 
 ## The style guide and components pages
 
-`/style-guide` and `/components` are every project's built-in reference,
-generated from the library with its default settings. Expect them to look
+`/style-guide` and `/components` are the built-in reference, generated from the
+library with its default settings. Their files are in `src/demo/`.
+`astro dev` always serves them; the build includes them, and the nav and footer
+link to them, only while `DEMO_PAGES` in `src/consts.ts` is `true`. Expect them to look
 finished: spacing even, nothing touching. In a section, the parts (title, text,
 buttons, demos) sit one `gap` apart, sections are evenly spaced, and no part
 touches its neighbours.
@@ -488,7 +553,8 @@ patch one with `role="row"` or `role="cell"`: `npm run check` fails on those
 roles anywhere but a table.
 
 **Background video.** A video behind a section goes in `Section`'s `background`
-slot, and it keeps its pause button like any other:
+slot, and it gets a pause button like any other while `PAUSE_BUTTONS` is
+`true`:
 
 ```astro
 <Section theme="dark">

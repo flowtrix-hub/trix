@@ -1,6 +1,6 @@
 ---
 title: Accessibility
-description: What every Trix site gets without anyone remembering to add it, and how it is checked.
+description: What a Trix site gets without anyone remembering to add it, which parts are the owner's choice, and how it is checked.
 order: 12
 ---
 
@@ -9,15 +9,18 @@ order: 12
 - **The right element.** Links are `<a>`, buttons are `<button>`, disclosures
   are `<details>`, dialogs are `<dialog>`. Keyboard and screen-reader behaviour
   come from the browser, and work without JavaScript.
-- **Skip link** to the main content, first in the page.
-- **Visible focus** on everything focusable, from `--focus-width` and
-  `--focus-offset`.
+- **Skip link** to the main content, first in the page, while `SKIP_LINK` is
+  on.
+- **Visible focus** on everything focusable, from `--focus-width`,
+  `--focus-offset` and `--focus-style`. With `FOCUS_RING` off,
+  `--focus-style` is `auto`, and the browser draws its own ring.
 - **Type follows the reader's text-size setting** — every length is in `rem`
   ([Fluid sizing](/docs/system/fluid-sizing)).
 - **Contrast** — every text pair in every theme is measured against WCAG AA by
   `npm run check`.
 - **Motion** — reveals, video and marquees respect reduced motion; moving
-  content can be paused ([Motion](/docs/system/motion)).
+  content can be paused, with a button while `PAUSE_BUTTONS` is on
+  ([Motion](/docs/system/motion)).
 - **Targets** — interactive controls are at least 24 by 24 px.
 - **Headings** — `Heading`'s `tag` keeps the outline right whatever the size.
 - **Tables** — rows and columns of data are a `<table>`, with `<th scope>`
@@ -27,14 +30,19 @@ order: 12
 - **Forms** — every field has a label (visible or not), `required` is marked,
   and inputs carry the right `type` and `autocomplete`.
 
+The skip link, Trix's focus ring and the pause buttons are
+[the owner's choices](/docs/choices), set in `src/consts.ts`. Trix recommends
+each one; a site made with `npm create trix-astro` has them on a yes, and a
+migrated site keeps what its source did unless the owner says otherwise.
+
 ## Checked
 
 `npm run test:browsers` runs [axe](https://github.com/dequelabs/axe-core)
 against WCAG 2.2 AA on every page, at phone, tablet and desktop widths, in
 every installed browser — then drives the skip link, accordion, dropdown,
 tabs, modal, slider, marquee and video with the keyboard. CI runs it in
-every browser engine — Chromium, Firefox and WebKit — every Monday, and by
-hand before a release. See
+every browser engine — Chromium, Firefox and WebKit — every Monday, with the
+weekly checks on, and by hand before a release. See
 [Testing](/docs/guides/testing).
 
 Automated checks find about half of accessibility problems. The rest — reading

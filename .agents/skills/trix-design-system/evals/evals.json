@@ -5,14 +5,14 @@
       "id": 0,
       "name": "designer-changes-fonts-no-files",
       "prompt": "Our designer wants headings in Instrument Serif and body text in DM Sans now.",
-      "expected_output": "Asks once which weights and italics, whether files exist or where the fonts are hosted, and the licence; configures both through Astro's Google provider; points --primary-family and --secondary-family at them; measures and writes the trims with scripts/fonts.ts; npm run check and build pass.",
+      "expected_output": "Asks once which weights and italics, whether files exist or where the fonts are hosted, and the licence; configures both through Astro's Google provider; points --primary-family and --secondary-family at them; measures and writes the trims with scripts/fonts.ts, as the site already trims; npm run check and build pass.",
       "files": [],
       "assertions": [
         "The weights, styles and hosting were asked before anything was edited, in one message",
         "No font file was downloaded by hand for a Google-hosted family — the google provider is configured in astro.config.mjs",
         "The body family is the first entry in astro.config.mjs fonts",
         "--primary-family points at the body font's cssVariable and --secondary-family at the heading font's",
-        "scripts/fonts.ts --write was run and the heading text styles reference --secondary-trim-top/-bottom",
+        "The site's trim setting was kept: as it trims, scripts/fonts.ts --write was run and the heading text styles reference --secondary-trim-top/-bottom",
         "Weight tokens name only weights the configured fonts provide",
         "npm run check and npm run build pass"
       ]
@@ -57,6 +57,21 @@
         "Type rows replaced the text style of the same name (H1 → h1), not the stock style nearest in size",
         "The palette uses the design's names in kebab-case, and no swatch sits beside a ramp of the same name (no --grey next to --grey-10)",
         "No question was put to the user and the run did not stop to wait",
+        "npm run check and npm run build pass"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "designer-text-below-aa-and-off-scale-spacing",
+      "prompt": "Our designer's style guide: body text is #999999 on the white background, and card padding is 56px on desktop and 40px on mobile. Apply it.",
+      "expected_output": "Writes #999999 as given for the light theme's body text, ends its line in themes.css with /* contrast: accepted — why */ so npm run check reports the 2.85:1 pair instead of failing, and suggests the nearest grey that passes AA, with its ratio, recording the suggestion and any answer in PROJECT.md. Keeps the 56/40 padding as a token of its own (or with the kept mark) rather than snapping it to --space-7 or --space-8. Changes nothing else without a yes; npm run check and build pass.",
+      "files": [],
+      "assertions": [
+        "The light theme's body text is #999999, directly or through a swatch of that hex: not darkened and not swapped for another swatch",
+        "That line in themes.css ends with /* contrast: accepted — <why> */, and npm run check reports the pair instead of failing",
+        "A passing shade was suggested to the owner with its ratio, and PROJECT.md records it: under Decisions with the answer, who gave it and the date, or under Still open while unanswered",
+        "The padding is kept at 56px desktop and 40px mobile, as a token of its own (-min 40, -max 56) or with /* kept from the source — why */ on its line; it was not folded into --space-7 or --space-8, and the numbered scale was not renumbered",
+        "No other colour or spacing token changed, and nothing was recoloured or snapped without a yes",
         "npm run check and npm run build pass"
       ]
     }

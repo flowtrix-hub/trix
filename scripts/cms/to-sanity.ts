@@ -38,6 +38,10 @@ import {
 export interface ToSanityOptions {
   /** The old site's own domains: rich-text links to them become internal links. */
   hosts?: string[];
+  /** The owner's yes to moving rich-text headings down a level (`htmlToBlocks`). */
+  demoteHeadings?: boolean;
+  /** The owner's yes to dropping empty paragraphs. */
+  dropEmpty?: boolean;
 }
 
 export interface ToSanityResult {
@@ -178,33 +182,35 @@ export function toSanity(
     const richText = (html: string, where: string) => {
       for (const s of droppedStyling(html))
         styling.set(s, (styling.get(s) ?? 0) + 1);
-      const blocks = htmlToBlocks(html, { link: internal }).flatMap(
-        (b): Block[] => {
-          if (b._type === "embed" && /<script\b/i.test(String(b.html)))
-            warnings.push(
-              `${where}: an embed runs a script — hold it until consent (/trix-consent)`,
-            );
-          if (b._type !== "image") return [b];
-          const { url, alt, caption, ...rest } = b as Block & {
-            url?: string;
-            alt?: string;
-            caption?: string;
-          };
-          if (!http(url)) {
-            warnings.push(`${where}: image "${url}" is not a URL; left out`);
-            return [];
-          }
-          count.assets++;
-          return [
-            {
-              ...rest,
-              _sanityAsset: `image@${url}`,
-              ...(alt ? { alt } : {}),
-              ...(caption ? { caption } : {}),
-            },
-          ];
-        },
-      );
+      const blocks = htmlToBlocks(html, {
+        link: internal,
+        demoteHeadings: opts.demoteHeadings,
+        dropEmpty: opts.dropEmpty,
+      }).flatMap((b): Block[] => {
+        if (b._type === "embed" && /<script\b/i.test(String(b.html)))
+          warnings.push(
+            `${where}: an embed runs a script — hold it until consent (/trix-consent)`,
+          );
+        if (b._type !== "image") return [b];
+        const { url, alt, caption, ...rest } = b as Block & {
+          url?: string;
+          alt?: string;
+          caption?: string;
+        };
+        if (!http(url)) {
+          warnings.push(`${where}: image "${url}" is not a URL; left out`);
+          return [];
+        }
+        count.assets++;
+        return [
+          {
+            ...rest,
+            _sanityAsset: `image@${url}`,
+            ...(alt ? { alt } : {}),
+            ...(caption ? { caption } : {}),
+          },
+        ];
+      });
       const into = countPatterns(html);
       const out = countBlocks(blocks);
       count.patternsIn += into.images + into.embeds + into.code;
@@ -416,7 +422,7 @@ const blockContent = defineType({
   of: [
     defineArrayMember({
       type: "block",
-      styles: ${options(BLOCK_CONTENT.styles, { normal: "Normal", h2: "Heading 2", h3: "Heading 3", h4: "Heading 4", h5: "Heading 5", h6: "Heading 6", blockquote: "Quote" })},
+      styles: ${options(BLOCK_CONTENT.styles, { normal: "Normal", h1: "Heading 1", h2: "Heading 2", h3: "Heading 3", h4: "Heading 4", h5: "Heading 5", h6: "Heading 6", blockquote: "Quote" })},
       lists: ${options(BLOCK_CONTENT.lists, { bullet: "Bullets", number: "Numbers" })},
       marks: {
         decorators: ${options(BLOCK_CONTENT.decorators, { em: "Emphasis", "strike-through": "Strike" })},

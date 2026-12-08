@@ -2,6 +2,7 @@
 import type { HTMLAttributes } from "astro/types";
 import Button from "@/components/Button.astro";
 import { slotContent, topElements, withoutIds } from "@/utils/slots.ts";
+import { PAUSE_BUTTONS } from "@/consts.ts";
 
 type Props = HTMLAttributes<"div"> & {
   /** Set `false` to output nothing. */
@@ -12,6 +13,8 @@ type Props = HTMLAttributes<"div"> & {
   direction?: "forwards" | "backwards";
   /** Stops the strip while the pointer rests on it. Focus inside it and the pause button stop it either way. */
   pauseOnHover?: boolean;
+  /** A play and pause button beside the strip. WCAG 2.2.2 asks for a way to stop anything that moves for more than five seconds. Defaults to `PAUSE_BUTTONS` in `src/consts.ts`. */
+  pauseButton?: boolean;
 };
 
 const {
@@ -19,6 +22,7 @@ const {
   label = "Marquee",
   direction = "forwards",
   pauseOnHover = false,
+  pauseButton = PAUSE_BUTTONS,
   class: utilities,
   ...passed
 } = Astro.props;
@@ -52,13 +56,15 @@ const count = Math.max(topElements(markup).length, 1);
           <div class="marquee_panel" aria-hidden="true" inert set:html={copy} />
         </div>
       </div>
-      <Button
-        variant="play"
-        emphasis="secondary"
-        pressed
-        class="marquee_toggle"
-        data-marquee-toggle
-      />
+      {pauseButton && (
+        <Button
+          variant="play"
+          emphasis="secondary"
+          pressed
+          class="marquee_toggle"
+          data-marquee-toggle
+        />
+      )}
     </div>
   )
 }

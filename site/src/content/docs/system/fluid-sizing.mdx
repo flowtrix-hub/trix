@@ -49,7 +49,10 @@ breakpoints, mobile-first:
 
 Custom properties aren't allowed in a media query's condition, so every
 component spells its breakpoint out literally — `@media (width >= 48rem)` — and
-`npm run check` fails on any other value. `Grid`'s and `Col`'s `small`, `medium`
+`npm run check` fails on any other value. A migrated site may keep its
+source's own breakpoints, on the owner's word: each such query ends its line
+with `/* kept from the source — why */`, and the check lists it instead of
+failing. `Grid`'s and `Col`'s `small`, `medium`
 and `large` props, and the `span-{breakpoint}-N` classes, use the same three.
 
 ## Changing the range

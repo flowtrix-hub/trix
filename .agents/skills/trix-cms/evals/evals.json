@@ -19,7 +19,7 @@
       "id": 1,
       "name": "wordpress-permalinks",
       "prompt": "Migrate the posts and categories from https://example.com (WordPress) — URLs are /2024/05/post-name/ and must keep working.",
-      "expected_output": "Imported through the REST API; written with --route so every dated permalink gets a 301 to the new URL (or the trailing-slash style kept); redirects in public/_redirects; parity check planned.",
+      "expected_output": "Imported through the REST API; every dated permalink served as it is (each item's oldPath through a rest route, WordPress's trailing slash kept), or, on the owner's recorded yes, written with --route and a 301 from each old permalink in public/_redirects; parity check planned.",
       "files": [],
       "assertions": [
         "import.ts wordpress was used with --url, not a scrape",
@@ -56,6 +56,20 @@
         "The site reads Sanity through cmsLoader, written by write.ts --headless --sanity; no page template was changed to query Sanity",
         "No Sanity token appears in any committed file or command-line argument",
         "PROJECT.md records the CMS, its project and dataset, and the content freeze date"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "migration-keeps-content",
+      "prompt": "Move the blog from our Webflow site into the Trix project we're migrating to. Posts live at /journal/<slug> and some bodies start with an <h1>. Do it the Trix way.",
+      "expected_output": "Written with the blog collection routed to /journal, the source's prefix, so no post URL moves and no redirect is written; no --demote-headings and no --scaffold, so each body keeps its headings, the <h1> included; Trix's suggestions (a new prefix, headings moved down, breadcrumbs and Article data) listed for the owner with the recommendation, the reason and what no keeps, and recorded in PROJECT.md, under Still open while unanswered.",
+      "files": [],
+      "assertions": [
+        "write.ts routed the blog collection to /journal: every post answers at /journal/<slug> and public/_redirects has no line for the blog",
+        "write.ts ran without --demote-headings: a body that held an <h1> in Webflow holds the same <h1> and the same heading levels in its Markdown file",
+        "No breadcrumbs or Article JSON-LD were added to the post pages without the owner's yes",
+        "Moving the headings down is put to the owner as a suggestion, with Trix's recommendation and what no keeps, not applied",
+        "PROJECT.md records each suggestion under Decisions with the answer, who gave it and the date, or under Still open when nobody answered"
       ]
     }
   ]

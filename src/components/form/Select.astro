@@ -4,6 +4,7 @@ import { slug } from "@/utils/slug.ts";
 import { uid } from "@/utils/unique-id.ts";
 import Icon from "@/components/media/Icon.astro";
 import arrow from "@/assets/icons/arrow.svg";
+import warning from "@/assets/icons/warning.svg";
 
 type SelectOption = string | { value: string; label: string };
 
@@ -206,7 +207,7 @@ const errorId = error ? `${id}-error` : undefined;
       </span>
       {error && (
         <p id={errorId} class="field-error text-style-small">
-          <Icon name="warning-circle" variant="small" aria-label="Error" />
+          <Icon src={warning} variant="small" aria-label="Error" />
           {error}
         </p>
       )}
@@ -348,7 +349,7 @@ const errorId = error ? `${id}-error` : undefined;
       }
 
       .form-select_field option:focus-visible {
-        outline: var(--focus-width) solid var(--text);
+        outline: var(--focus-width) var(--focus-style) var(--text);
         outline-offset: var(--focus-offset-inner);
       }
 

@@ -4,7 +4,9 @@
  * a component that imports a library, loads a script from another site or
  * keeps a Finsweet attribute fails it; the framework's own imports and a
  * package the owner allowed in `trix.allow` pass. Rule 6: a table built from
- * `div`s with ARIA roles fails, a real `<table>` passes. Runs on a copy of src/.
+ * `div`s with ARIA roles fails, a real `<table>` passes. Rules 1 and 3: a px
+ * length or media query marked `kept from the source` passes. Runs on a copy
+ * of src/.
  *
  * Usage
  *   npm run test:conventions
@@ -130,4 +132,37 @@ assert.equal(
   "the divs and spans only, not the table or the grid",
 );
 
-console.log("The our-own-code and real-table rules hold: 9 cases pass.");
+// Rules 1 and 3: a value kept from the source on purpose passes, and is
+// listed; the same value without the mark still fails.
+writeFileSync(
+  join(root, "src/components/probe/Kept.astro"),
+  `<div class="kept_wrap"></div>
+<style>
+  .kept_wrap { padding: 3px; /* kept from the source — the owner's hairline grid */ }
+  .kept_wrap { margin: 7px; }
+  @media (width >= 90rem) { /* kept from the source — a fourth breakpoint */
+    .kept_wrap { gap: 0; }
+  }
+  @media (width >= 85rem) {
+    .kept_wrap { gap: 0; }
+  }
+</style>
+`,
+);
+({ out } = check());
+assert.match(
+  out,
+  /Kept from the source on purpose:[\s\S]*Kept\.astro:3 {2}3px/,
+);
+assert.match(out, /Kept\.astro:5 {2}media query at 90rem/);
+assert.match(out, /Kept\.astro {2}7px — use rem/, "an unmarked px still fails");
+assert.match(out, /Kept\.astro:8 {2}media query at 85rem — use a breakpoint/);
+assert.doesNotMatch(
+  out,
+  /Kept\.astro {2}3px|90rem — use/,
+  "kept is not failed",
+);
+
+console.log(
+  "The our-own-code, real-table and kept-from-the-source rules hold: 15 cases pass.",
+);

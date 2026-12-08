@@ -54,19 +54,22 @@ block, with the reason:
 /* contrast: accepted — the brand green on white is the client's logo color */
 ```
 
-It is then reported, not failed — the decision is written down.
+It is then reported, not failed — the decision is written down. A migrated
+site's pair below AA is kept this way, as its source had it, until the owner
+agrees to a change.
 
 ## Dark mode
 
-`COLOR_MODE` in `src/consts.ts`:
+`COLOR_MODE` in `src/consts.ts`, one of [the owner's choices](/docs/choices):
 
-- `auto` (default) — the mode tracks the operating system's light or dark
-  preference through CSS alone, so it needs no script and updates the moment
-  the system changes. A
+- `auto`, which Trix recommends — the mode tracks the operating system's light
+  or dark preference through CSS alone, so it needs no script and updates the
+  moment the system changes. A
   [`ThemeToggle`](/docs/components/theme-toggle) choice overrides it, applied
-  before the first paint, so there is no flash. The switch is in the nav.
+  before the first paint, so there is no flash. The switch is in the nav while
+  `THEME_TOGGLE` is `true`; without it, the system decides alone.
 - `light` or `dark` — fixed, for a site designed in one mode only. The switch
-  disappears.
+  disappears. A project made without an answer starts in `light`.
 
 A choice, or a fixed mode, is `data-mode="light"` or `"dark"` on `<html>`;
 while the visitor follows the system there is none. A color that differs by

@@ -112,7 +112,7 @@ const { render = true, chapters, class: className, ...rest } = Astro.props;
   @layer components {
     .style-guide-index_wrap {
       position: sticky;
-      top: var(--style-guide-top, var(--nav-height));
+      top: var(--style-guide-top, var(--nav-offset));
       z-index: 10;
       display: flex;
       justify-content: center;

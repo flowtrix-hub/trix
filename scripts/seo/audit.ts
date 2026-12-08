@@ -14,12 +14,14 @@
  *   node scripts/seo/audit.ts --dir dist                 the built site
  *   node scripts/seo/audit.ts --url https://example.com  a live or staging site
  *   options: --max 500         pages to visit (default 500)
- *            --production      also fail on a placeholder SITE_URL and on
+ *            --production      also fail on a placeholder SITE_URL, on
+ *                              Trix's own OG image and icons, and on
  *                              robots.txt blocking the site
  *
  * Writes .trix/seo-audit.md and .trix/seo-audit.json. Exit code 1 on errors.
  */
 
+import { createHash } from "node:crypto";
 import { args, launch, output, serve } from "../measure/browser.ts";
 
 const opts = args();
@@ -103,6 +105,32 @@ while (queue.length) {
 if (!sitemapUrls.length) warn("/sitemap-index.xml", "no sitemap found");
 if (opts.production && siteHost && /example\./.test(siteHost))
   error("src/consts.ts", `SITE_URL is still a placeholder (${siteHost})`);
+// Trix's own placeholders, until the site has its own: the share image, the
+// icons, and the logo in the Organization JSON-LD (the touch icon). Their
+// SHA-256, which tests/create.ts keeps in step with public/.
+const placeholders: Record<string, string> = {
+  "/og-image.jpg":
+    "8af6893e947147a130098534e6e984ef3d419c88d9160415bcf36348083172d0",
+  "/favicon.ico":
+    "3e220250e318087661f384e735e3e1fb3ab673815b98a8388a5b5d2067e5fcf6",
+  "/favicon.svg":
+    "a4cea9dd83ffa1a28799efb842c34185d729968704682435a258d5aa39c4e220",
+  "/apple-touch-icon.png":
+    "67643b7b068dff21982b96573d7742b2e2969223bfd7c109656f0d5f4cd9b7a5",
+};
+for (const [path, hash] of Object.entries(placeholders)) {
+  const r = await fetch(origin + path).catch(() => undefined);
+  if (!r?.ok) continue;
+  const sha = createHash("sha256")
+    .update(Buffer.from(await r.arrayBuffer()))
+    .digest("hex");
+  if (sha === hash)
+    (opts.production ? error : warn)(
+      path,
+      "is Trix's placeholder — replace it with the site's own (public/)",
+    );
+}
+
 const inSitemap = new Set(
   sitemapUrls.map((u) => pathOf(u)).filter(Boolean) as string[],
 );

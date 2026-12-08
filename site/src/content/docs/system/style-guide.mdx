@@ -9,7 +9,7 @@ import StyleGuideTypography from "@/components/content/StyleGuideTypography.astr
 import StyleGuideColors from "@/components/content/StyleGuideColors.astro";
 import StyleGuideSpacing from "@/components/content/StyleGuideSpacing.astro";
 
-Every Trix site has a style guide at `/style-guide`: its brand, type, colors,
+A Trix site can have a style guide at `/style-guide`: its brand, type, colors,
 themes, spacing, layout grid, motion, icons and components on one page, in
 numbered chapters with a bar that follows you down it. Each sample is labelled
 with the token or class that makes it — click the name to copy it. The sections on this page are
@@ -80,7 +80,7 @@ brand color and its ramp), then one chapter each:
 | Spacing    | the space scale, section space, site margin and gutter, radius                                                                                                                     |
 | Layout     | breakpoints, marking the one your screen is in; the 12 columns at each Figma frame width, `Row` and `Col` patterns, `Grid`, containers, aspect ratios                              |
 | Motion     | the hover, open and reveal timings, each with a demo that plays on hover or Play, and a reveal you can replay                                                                      |
-| Icons      | Phosphor icons and weights, and the project's own SVGs                                                                                                                             |
+| Icons      | the project's own SVGs, and Phosphor's icons and weights while `PHOSPHOR_ICONS` is on                                                                                              |
 | Components | every variant of the buttons, eyebrows, choices, fields, cards and icon sizes, and a link to the rest                                                                              |
 
 ## With Figma
@@ -99,14 +99,19 @@ Open `/style-guide` beside the Figma file at 375 and 1440 and press
 is drawn on. [Designers and Figma](/docs/guides/designers-and-figma) has the
 rest of the handoff.
 
-## Every client site gets its own
+## Every client site can have its own
 
-A project started with `npm create trix-astro` has this page from the first
-`npm run dev`. `/trix-style-guide` (measuring an old site) or
+The style guide and `/components` are Trix's demo pages, one of
+[the owner's choices](/docs/choices): `DEMO_PAGES` in `src/consts.ts`. While it
+is `true`, as Trix recommends, the build includes both pages and the nav and
+footer link to them. Their files are in `src/demo/`. With `false` neither page
+is built or linked, but `npm run dev` still serves them, since the skills
+measure the design system against `/style-guide`. `/trix-style-guide` (measuring an old site) or
 `/trix-design-system` (from a Figma file, or by asking) then replaces the
 tokens with the client's brand: the page is the same, the values are theirs.
 
 There it is `noindex`, with `/components` — `NOINDEX_ROUTES` in
-`src/consts.ts`. It is the working reference for the people building and
-designing the site, not a page for search results. Only Trix's own style guide
-is public.
+`src/consts.ts` — but anyone with the address can open it. It is the working
+reference for the people building and designing the site, not a page for
+search results, so Trix recommends turning the demo pages off before launch.
+Only Trix's own style guide is public.

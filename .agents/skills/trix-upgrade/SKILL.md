@@ -57,16 +57,16 @@ Keep to this order. Each step works on what the one before it left.
 git status --porcelain
 ```
 
-The output must be empty. If anything is listed, stop.
+The output must be empty. If anything is listed, stop and tell the owner:
+those changes are theirs to commit or set aside.
 
-Then mark the starting line:
+Then note the commit the upgrade starts from as `<anchor>`:
 
 ```bash
-git commit --allow-empty -m "Before Trix upgrade"
+git rev-parse HEAD
 ```
 
-Note this commit's SHA as `<anchor>`. At the end, `git diff <anchor>` shows the
-whole upgrade.
+At the end, `git diff <anchor>` shows the whole upgrade.
 
 ### 2. A record of how every page looks now
 
@@ -127,7 +127,7 @@ git ls-remote --tags https://github.com/flowtrix-hub/trix
 
 `<tag>` is the highest `vX.Y.Z` in that list. Its commit is the SHA on the
 tag's `^{}` line when there is one, and on the tag's own line otherwise. Note
-both; step 9 writes them into the stamp. Then:
+both; step 10 writes them into the stamp. Then:
 
 ```bash
 npx degit flowtrix-hub/trix#<tag> .trix-upgrade/latest
@@ -142,7 +142,7 @@ you know what changed before you open a diff. Then settle each path:
 
 | Path                                                                                 | What happens to it                                                                     |
 | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
-| `.agents/skills`                                                                     | Replaced whole by `latest`'s copy. No Trix skill holds project data.                   |
+| `.agents/skills`                                                                     | Merged file by file, by the grid below. The owner's edits to a skill stay.             |
 | `src/styles/generated/`, `design/tokens/`, `docs/tokens.md`                          | Never merged. `npm run tokens` regenerates them from the merged tokens in step 5.      |
 | `src/styles/tokens.css`, `src/styles/themes.css`                                     | Merged one token at a time (step 5).                                                   |
 | Components, layouts, styles, utils, `scripts/`, `tests/`, `.github/workflows/ci.yml` | Merged file by file, by the grid below.                                                |
@@ -150,10 +150,10 @@ you know what changed before you open a diff. Then settle each path:
 
 `PROJECT.md` is the project's record: its migration notes and its design-system
 decisions. Older sites kept that record in a skill file instead, under a
-**This project** section. If a skill you are about to replace has that section
-filled in, copy it unchanged onto the end of `PROJECT.md` first, then swap in
-`latest`'s skill and mention the move in the report. That append is the only
-edit an upgrade is allowed to make to `PROJECT.md`.
+**This project** section. If a skill has that section filled in, copy it
+unchanged onto the end of `PROJECT.md` first, then take `latest`'s skill
+without it and mention the move in the report. That append and the
+**Choices** of step 9 are the only edits an upgrade makes to `PROJECT.md`.
 
 For each remaining file, ask two things: has the site changed it since `base`,
 and has `latest`?
@@ -241,12 +241,24 @@ each of those changes.
 
   Record each answer under Answered.
 
+Across 1.2.0, two more:
+
+- **The demo pages moved.** `style-guide.astro` and `components.astro` left
+  `src/pages/` for `src/demo/`, and `astro.config.mjs` adds their routes only
+  while `DEMO_PAGES` is `true`. Move the site's two files to `src/demo/`:
+  untouched ones take `latest`'s copies, and edited ones keep the owner's
+  edits, merged by the grid. A site that had deleted them gets
+  `DEMO_PAGES = false`, so they stay gone.
+- **No generator tag.** `BaseHead` no longer writes
+  `<meta name="generator">`. Nothing on screen shows it, so the report says
+  so under Taken from latest.
+
 ### 7. A passing check and build
 
 Dependencies and versions:
 
 - [ ] Compare `astro` in the site's dependencies with the version the merged
-      release declares. Bumping is optional.
+      release declares. Bumping is the owner's choice: ask.
 - [ ] Bump Astro and the `@astrojs/*` integrations only with
       `npx @astrojs/upgrade`, never by hand. After a bump, the gate's build
       below must leave the sitemap in `dist/`.
@@ -286,18 +298,47 @@ Before step 9, trace each difference to the file in step 4's grid it came
 from. The owner may accept an upstream fix; anything else is reopened and
 merged again.
 
-### 9. A restamped, committed upgrade
+### 9. The choices new in 1.2.0
+
+Only for an upgrade across 1.2.0. From that release the optional parts of
+Trix are the owner's to choose (`TRIX.md` → The owner's choices). The merge
+brings each new setting in `src/consts.ts` at Trix's value, which is on, so
+the site behaves as it did; the security headers, `wrangler.jsonc` and CI's
+weekly `schedule` stay as the site had them. Nothing changes until the owner
+answers.
+
+1. If `PROJECT.md` has no **Choices** section, copy `latest`'s in before
+   **Sources**, and end each line with "Not asked yet, so as before the
+   upgrade."
+2. Offer each choice to the owner, one at a time or as a short list: Trix's
+   recommendation in a line, why, and what the site does now.
+3. On an answer that differs from what the site does now, change the site to
+   match: the setting's line in `src/consts.ts`, or for a file what the
+   installer writes for that answer (`applyChoices`, then `wrangler.jsonc`
+   and the `wrangler` devDependency in `main()`, in
+   `.trix-upgrade/latest/packages/create-trix-astro/bin/create-trix-astro.js`).
+   A yes to a block the site lacks takes it from `latest`'s `public/_headers`
+   or `.github/workflows/ci.yml`.
+4. Record each answer on its line: `Yes: <who>, <date>.` or
+   `No: <who>, <date>.`, or the colour mode in backticks. A choice left
+   unanswered keeps its line and goes under Still open.
+5. If anything changed, run `npm run check && npm run build` again.
+
+### 10. A restamped upgrade, committed on a yes
 
 In this order:
 
 1. Restamp `package.json`: set `trix.commit` to the commit you noted with
    `<tag>` in step 3, and `trix.version` to the tag's number minus its leading
    `v`. Don't touch `created`.
-2. Commit, with `<commit>` the one you just stamped:
+2. Give the owner the report, and ask whether to commit. Only on a yes, with
+   `<commit>` the one you just stamped:
 
    ```bash
    git add -A && git commit -m "Upgrade Trix to <commit>"
    ```
+
+   Otherwise the upgrade stays in the working tree, and the report says so.
 
 3. Delete `.trix-upgrade/`.
 
@@ -309,7 +350,7 @@ names:
 
 | List               | What goes in it                                                                                                                  |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| Answered           | Each removed prop and what the owner decided.                                                                                    |
+| Answered           | Each removed prop and each choice offered in step 9, and what the owner decided.                                                 |
 | Kept alive         | Components Trix removed that now live on as site copies, each with its successor.                                                |
 | Kept as yours      | Overrides that stayed, and the upstream edits not taken. A **This project** section moved to `PROJECT.md` goes here.             |
 | Merged             | Files changed on both sides and where each part came from, with their conflicts; tokens changed on both sides, with both values. |

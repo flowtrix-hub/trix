@@ -4,6 +4,10 @@
 holds for every Webflow class system: Client-First, Relume, `u-` utilities,
 `cc-` combo classes with their grid, or a hand-built site using none.
 
+The site arrives as its source has it, and anything Trix would do better is a
+suggestion for the owner (`SKILL.md` → The source stays as it was). Every rule
+below works inside that one.
+
 Component paths start from `src/components/`, so `wrapper/Section` means
 `src/components/wrapper/Section.astro`. Every folder there is lowercase;
 `Button.astro` sits at its root.
@@ -124,13 +128,15 @@ on containers (`35em` is 560px); Webflow's extra breakpoints, 1280, 1440 and
 
 The project adopts the source's values; never the reverse. On other values:
 
-1. Set the `--breakpoint-*` tokens to the source's values.
+1. Set the `--breakpoint-*` tokens to the source's values. There are three; a
+   source with more keeps every one, each extra query written at its own value
+   with `/* kept from the source — why */` on its line.
 2. Rewrite the literal in every component `@media` to match. Custom properties
    don't work inside `@media`; the value is written out. List the queries with
    `grep -rn "@media (width >= " src/`. Lines under `src/styles/generated/` come
    from the tokens; never edit those by hand.
 3. Run `npm run check`. `scripts/conventions.ts` flags any media query off the
-   tokens, and must flag none.
+   tokens, and must flag none; it lists the kept ones instead.
 
 On a `u-` site each tier becomes a query. Its `data-<tier>-columns` attribute
 turns into a `Grid` prop of the same name. The last column is the
@@ -284,6 +290,9 @@ the `documents/` folder and the videos moved to `public/video/` stay.
 | the `images/` folder            | `public/images/`                | `url()`s in `site.webflow.css`; inline styles                                                                                                                                                                                                                    | pass 2, after the last rule naming it                                                                                                                                                                              |
 | the `videos/` folder            | `public/videos/`                | a background video's markup attributes and inline styles: its poster and transcodes                                                                                                                                                                              | `public/videos/` through pass 1; when pass 2 rebuilds the background video on `media/Video`, its transcodes and poster move to `public/video/`, each renamed for what it shows, and `src` and `poster` point there |
 | the `documents/` folder, if any | `public/documents/`             | links to the site's uploaded files                                                                                                                                                                                                                               | stays: files served untouched belong in `public/`                                                                                                                                                                  |
+
+The videos' new names change no address the site answered: live served them
+from Webflow's CDN (`SKILL.md` → Images and icons).
 
 Pass-1 relative paths in markup rely on the URL shape `astro.config.mjs` sets
 by default, `trailingSlash: "never"` with `build: { format: "file" }`. A site
@@ -596,16 +605,20 @@ The trigger CSS in the export:
   attribute.
 - Keep the selector on the element that carried `data-trigger`, and aim it at
   the descendant that changes. Hover rules go inside `@media (hover: hover)`.
-- Done when `src/` and `public/` hold no `@container`, `data-state`,
-  `data-trigger` or Webflow `--_*` name: the state grep under
+- Done when `src/` and `public/` hold no `data-state`, `data-trigger` or
+  Webflow `--_*` name: the state grep under
   [Before the second page](#before-the-second-page).
 
 ### Container queries
 
-- The export includes `@container` queries. By default each becomes a media
-  query on the project breakpoints, in the min-width form.
-- The exception is a component laid out by its own box rather than the
-  viewport; it keeps `@container`.
+- The export's `@container` queries stay container queries, at the source's
+  values, in the component they style. Each switches when its container's box
+  does, which a media query can't reproduce. The element they query keeps its
+  `container-type`.
+- `webflow-scan-export.mjs` doesn't list them; find them with
+  `grep -n "@container" public/css/site.webflow.css`.
+- Turning one into a media query on the project breakpoints is a suggestion
+  for the owner.
 - A graphic sized in container units that scales whole goes to
   `/trix-scaling-graphic`.
 
@@ -643,6 +656,9 @@ translating; copied as it is, it turns inside out.
 | `spacer-component` (`cc-sm`, `cc-md`, `cc-lg`)   | `<Spacer size>` at the step matching its measured height                             |
 | `u-border` divider                               | an `<hr>`; the container's gap gives its spacing                                     |
 
+A gap or spacer that no step equals keeps its measured value, as
+[Spacers](#spacers) says.
+
 Overlay the grid (Shift+G, dev builds only) on live at 375, 768 and 1440px, and
 report those three widths. Then this prints nothing:
 
@@ -652,8 +668,11 @@ grep -rnE 'class="([^"]* )?(row|col-|cc-|u-|spacer-component)' src/pages src/com
 
 ### Spacers
 
-- Every spacer becomes `<Spacer size>`, set to the step of its measured height
-  at all widths.
+- Every spacer becomes `<Spacer size>`, set to the step equal to its measured
+  height at all widths. Where no step is equal, the measured height stays, set
+  in the owning component's CSS (a px value with
+  `/* kept from the source — why */` on its line), and the report lists it.
+  Never the nearest step.
 - Kinds: the `cc-` `spacer-component`; Client-First `spacer-small` to
   `spacer-huge`; an empty div spaced by its `padding-bottom`; Relume's spacer
   classes.
@@ -703,8 +722,8 @@ The four `--reveal-*` tokens: `--reveal-duration`, `--reveal-ease`,
 | GSAP + ScrollTrigger, timelines                   | `element.animate`, called from the component script                                        |
 | jQuery                                            | logic kept, rewritten in TypeScript: `$()` → `querySelector`, `.on()` → `addEventListener` |
 | jQuery `.animate()`                               | CSS transitions                                                                            |
-| Lenis, Locomotive                                 | removed, for native scrolling                                                              |
-| Lenis, Locomotive, anchor jumps                   | `scroll-behavior: smooth`, inside `prefers-reduced-motion: no-preference`                  |
+| Lenis, Locomotive                                 | the smoothing rebuilt in the layout's script; native scrolling is a suggestion             |
+| Lenis, Locomotive, anchor jumps                   | `scroll-behavior: smooth`                                                                  |
 | Finsweet Attributes                               | [their own table](#finsweet-attributes)                                                    |
 | Three.js scenes; Lottie files the design supplies | the owner decides                                                                          |
 
@@ -718,22 +737,22 @@ The four `--reveal-*` tokens: `--reveal-duration`, `--reveal-ease`,
 All Finsweet attributes begin `fs-`, and `npm run check` fails on any `fs-`
 attribute in `src/`.
 
-| Family (attributes)                                                            | Rebuilt as                                                                                              |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| CMS Filter, Sort, Load (`fs-cmsfilter`, `fs-cmssort`, `fs-cmsload`, `fs-list`) | `interactive/Filter`, over `FilterItem`s built at build time (`fields` prop)                            |
-| — each filter, search box, range or sort control                               | one `FilterField`                                                                                       |
-| — load-more, infinite, numbered pages                                          | `Filter` `paging`: `more`, `infinite`, `pages`                                                          |
-| — a list too big for `paging`                                                  | category pages made with Astro's `paginate()`                                                           |
-| CMS Nest, Combine (`fs-cmsnest`, `fs-cmscombine`)                              | `reference()` links between collections, resolved in the build with `getCollection`                     |
-| CMS Slider, CMS Tabs                                                           | `interactive/Slider`, `interactive/Tabs`, fed by `getCollection`                                        |
-| Tabs, Modal, Accordion                                                         | `interactive/Tabs`, `interactive/Modal`, `interactive/Accordion`                                        |
-| Table of contents (`fs-toc`)                                                   | a heading list built from `render()`                                                                    |
-| Custom select (`fs-selectcustom`)                                              | `form/Select`, a native select with styling                                                             |
-| Form helpers (`fs-formsubmit`, `fs-inputcounter`)                              | `form/Form`; native `maxlength` and `required`; a component script for the rest                         |
-| Copy to clipboard (`fs-copyclip`)                                              | a component script calling `navigator.clipboard.writeText`, with the status announced to screen readers |
-| Number count (`fs-numbercount`)                                                | a component script on `IntersectionObserver`; under reduced motion it shows the end value at once       |
-| Social share (`fs-socialshare`)                                                | a plain link per network, to its share URL; `navigator.share` where the browser supports it             |
-| Cookie consent (`fs-cc`)                                                       | `/trix-consent`                                                                                         |
+| Family (attributes)                                                            | Rebuilt as                                                                                     |
+| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| CMS Filter, Sort, Load (`fs-cmsfilter`, `fs-cmssort`, `fs-cmsload`, `fs-list`) | `interactive/Filter`, over `FilterItem`s built at build time (`fields` prop)                   |
+| — each filter, search box, range or sort control                               | one `FilterField`                                                                              |
+| — load-more, infinite, numbered pages                                          | `Filter` `paging`: `more`, `infinite`, `pages`                                                 |
+| — a list too big for `paging`                                                  | category pages made with Astro's `paginate()`                                                  |
+| CMS Nest, Combine (`fs-cmsnest`, `fs-cmscombine`)                              | `reference()` links between collections, resolved in the build with `getCollection`            |
+| CMS Slider, CMS Tabs                                                           | `interactive/Slider`, `interactive/Tabs`, fed by `getCollection`                               |
+| Tabs, Modal, Accordion                                                         | `interactive/Tabs`, `interactive/Modal`, `interactive/Accordion`                               |
+| Table of contents (`fs-toc`)                                                   | a heading list built from `render()`                                                           |
+| Custom select (`fs-selectcustom`)                                              | `form/Select`, a native select with styling                                                    |
+| Form helpers (`fs-formsubmit`, `fs-inputcounter`)                              | `form/Form`; native `maxlength` and `required`; a component script for the rest                |
+| Copy to clipboard (`fs-copyclip`)                                              | a component script calling `navigator.clipboard.writeText`, showing the source's success state |
+| Number count (`fs-numbercount`)                                                | a component script on `IntersectionObserver`                                                   |
+| Social share (`fs-socialshare`)                                                | a plain link per network, to its share URL                                                     |
+| Cookie consent (`fs-cc`)                                                       | `/trix-consent`, rebuilding the source's banner and its choices                                |
 
 - Match the source's empty state, item counts, operators, tags and field
   matching.
@@ -750,7 +769,8 @@ attribute in `src/`.
   the layout.
 - jQuery calls become platform APIs; loaded libraries are rebuilt
   ([Libraries](#libraries)).
-- Analytics, chat and other third-party services go through `/trix-consent`.
+- Analytics, chat and other third-party services run as they did on the
+  source, with a consent banner only where it had one (`SKILL.md` → Phase 6).
 - Once the last page's pass 2 has rebuilt every widget, delete `webflow.js`
   and its `<script>` line, together with jQuery's line, the `data-wf-`
   attributes and jQuery's `trix.allow` entry. Capture `after` and run
@@ -809,16 +829,17 @@ Then:
   `errorMessage`) with the fields the scanner's `FORMS` section lists, and give
   it a success state and an error state.
 - `src/components/form/` has no honeypot field.
-- Pick the destination after the form is built. Either a Cloudflare Worker
-  receives the entries and Cloudflare Email Service forwards them, or they go
-  to the client's existing CRM.
+- Once the form is built, ask the owner where its entries go. Trix recommends
+  a Cloudflare Worker that receives them and Cloudflare Email Service to
+  forward them; the client's existing CRM, or any other service, is theirs to
+  choose.
 
 ### Redirects and cutover
 
 | Item                | Rule                                                                                                                     |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | The redirect map    | one map: Webflow's CSV as it is, plus every redirect this migration adds; the two sets cross-checked, each chain one hop |
-| Hosting             | Cloudflare Workers, the recommendation; form email through Cloudflare Email Service                                      |
+| Hosting             | the owner's choice; Trix recommends Cloudflare Workers, and form email through Cloudflare Email Service                  |
 | Domain, DNS and SSL | moved over once the redirects are in place                                                                               |
 | The Webflow site    | kept up until the new site responds                                                                                      |
 
@@ -844,7 +865,7 @@ grep -rnE "u-(section|heading|text|eyebrow|button-wrapper|content-wrapper|rich-t
 # the u- prefix: prints nothing, or only classes the report lists with a reason
 grep -rnE '\bu-[a-z]' src/pages src/components
 # the state grep: prints only Trix's own data-state lines
-grep -rnI --exclude='*webflow.css' --exclude=webflow.js -e "@container" -e "data-state" -e "data-trigger" -e "--_responsive" -e "--_spacing---" -e "--_state" -e "--_theme---" -e "--_trigger" src/ public/
+grep -rnI --exclude='*webflow.css' --exclude=webflow.js -e "data-state" -e "data-trigger" -e "--_responsive" -e "--_spacing---" -e "--_state" -e "--_theme---" -e "--_trigger" src/ public/
 ```
 
 The excludes skip `webflow.css`, `site.webflow.css` and `webflow.js`, which
@@ -852,7 +873,7 @@ pages after the pilot still load in pass 1. The copies under
 [Finishing checks](#finishing-checks) have no excludes.
 
 The state grep's own lines are the `data-state` ones in `form/Form.astro` and
-`interactive/Marquee.astro`. Any other hit is a selector or query copied
+`interactive/Marquee.astro`. Any other hit is a selector or variable copied
 across.
 
 ## Finishing checks
@@ -896,7 +917,7 @@ grep -rnE "u-(section|heading|text|eyebrow|button-wrapper|content-wrapper|rich-t
 # the u- prefix: prints nothing, or only classes the report lists with a reason
 grep -rnE '\bu-[a-z]' src/pages src/components
 # Webflow variable names and state: prints only Trix's own data-state lines
-grep -rnI -e "@container" -e "data-state" -e "data-trigger" -e "--_responsive" -e "--_spacing---" -e "--_state" -e "--_theme---" -e "--_trigger" src/ public/
+grep -rnI -e "data-state" -e "data-trigger" -e "--_responsive" -e "--_spacing---" -e "--_state" -e "--_theme---" -e "--_trigger" src/ public/
 # paths into the export's images/ folder: prints nothing
 grep -rnIE "([\"'(=, ]|&quot;)(\.\./|/)*images/" src/ public/
 # the folder itself: prints gone
@@ -959,6 +980,7 @@ Besides the two [stops](#stop-until-the-owner-answers):
 | a Three.js scene or a supplied Lottie file            | ask for approval                                            |
 | a timeline animation is written up                    | ask them to confirm the values                              |
 | an option is added to a component                     | tell them, in the report                                    |
+| Trix would do something differently from the source   | list it as a suggestion, as `SKILL.md` says                 |
 
 ## `PROJECT.md` entries
 
@@ -966,7 +988,9 @@ Besides the two [stops](#stop-until-the-owner-answers):
 | ----------------------------------- | -------------------------------------------------------------------------------------------- |
 | Sources                             | the five sources, each recorded on arrival; first, the disk paths of the export and the CSVs |
 | Platform IDs                        | site ID and page IDs                                                                         |
-| Decisions                           | library exceptions; what was chosen for CMS, forms and search                                |
+| Choices                             | each setting in `src/consts.ts`: kept from the source, or the owner's answer                 |
+| Decisions                           | library exceptions; what was chosen for CMS, forms and search; each suggestion's answer      |
+| Still open                          | each suggestion not yet answered                                                             |
 | Migration → List filters and sorts  | every list's filter and sort                                                                 |
 | the plan for an unsupported feature | what was agreed                                                                              |
 
@@ -1005,9 +1029,12 @@ node .agents/skills/trix-migrate/scripts/webflow-scan-export.mjs <export-dir> [-
 | `THIRD-PARTY SCRIPTS`     | each `<script src>` with a scheme or a leading `//`, with counts                            |
 
 - `BREAKPOINTS` reads `@media` preludes in the HTML only. Stylesheet files are
-  never read, nor is `@container`. It takes the `max-width:` and `width <`
-  forms: a px `max-width` gains 1px; an em or rem one prints unadjusted.
-  `max-width: 479px` comes out as `30rem` / 480px.
+  never read, nor is `@container`, so list the stylesheet's own queries with
+  `grep -nE "@(media|container)" <css-file>`: each is kept
+  ([Breakpoints](#breakpoints), [Container queries](#container-queries)). It
+  takes the `max-width:` and `width <` forms: a px `max-width` gains 1px; an em
+  or rem one prints unadjusted. `max-width: 479px` comes out as `30rem` /
+  480px.
 - `SITE CHROME` has the columns `BLOCK`, `PAGES`, `SIZE`, `VERSIONS`. A version
   reads `identical` or `N — differs per page`. A block over 80% of its level
   and over 4000 characters is stepped into, twice at most, and labelled
@@ -1032,8 +1059,12 @@ node .agents/skills/trix-migrate/scripts/webflow-scan-export.mjs <export-dir> [-
 | `w-nav`                    | `global/Nav.astro`                                                |
 | `w-form`                   | `form/Form.astro`                                                 |
 | `w-richtext`               | `typography/RichText.astro`                                       |
-| `w-lightbox`               | `— no Trix equivalent: build one or drop it`                      |
+| `w-lightbox`               | `— no Trix equivalent: rebuild it on Modal, as it behaves`        |
 | `w-commerce`, `w-checkout` | `— ecommerce, with no Trix equivalent: scope it before migrating` |
+
+A `w-lightbox` stays: rebuild it as a component of our own on
+`interactive/Modal`, opening the same images the same way. Dropping it, as the
+scanner's line offers, takes the owner's yes.
 
 ### `split-css.mjs`
 

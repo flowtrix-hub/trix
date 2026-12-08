@@ -42,7 +42,7 @@ const { render = true, id, number, title, intro } = Astro.props;
   @layer components {
     .style-guide-chapter_wrap {
       /* Clear the site nav and the chapter index when a link lands here. */
-      scroll-margin-top: calc(var(--style-guide-top, var(--nav-height)) + 3rem);
+      scroll-margin-top: calc(var(--style-guide-top, var(--nav-offset)) + 3rem);
 
       &:focus {
         outline: 0;

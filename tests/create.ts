@@ -11,6 +11,7 @@
 
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   existsSync,
   mkdtempSync,
@@ -32,6 +33,18 @@ const it = async (name: string, fn: () => unknown) => {
   passed++;
   console.log(`ok  ${name}`);
 };
+
+// The yes-or-no choices in src/consts.ts.
+const choices = [
+  "PHOSPHOR_ICONS",
+  "THEME_TOGGLE",
+  "STICKY_NAV",
+  "SKIP_LINK",
+  "FOCUS_RING",
+  "PREFETCH",
+  "PAUSE_BUTTONS",
+  "DEMO_PAGES",
+];
 
 // git archive honours .gitattributes export-ignore, as GitHub's tarballs do,
 // and names the commit in the archive's first header, as GitHub's do. An
@@ -123,6 +136,7 @@ try {
       ".github/workflows/update-astro.yml",
       ".gitattributes",
       ".claude/launch.json",
+      "ROADMAP.md",
     ])
       assert.ok(!existsSync(join(site, path)), path);
   });
@@ -141,6 +155,43 @@ try {
     assert.match(pkg.trix.created, /^\d{4}-\d{2}-\d{2}$/);
     assert.ok(pkg.trix.version);
     assert.equal(pkg.repository, undefined);
+  });
+  await it("Trix's licence stays beside the project's, and the project is never published", () => {
+    assert.match(readFileSync(join(site, "LICENSE-TRIX"), "utf8"), /MIT/);
+    assert.ok(!existsSync(join(site, "LICENSE")));
+    assert.equal(pkg.license, undefined);
+    assert.equal(pkg.private, true);
+  });
+  await it("the agents' guide leaves out the docs site", () => {
+    const agents = readFileSync(join(site, "AGENTS.md"), "utf8");
+    assert.doesNotMatch(agents, /The docs site/);
+    assert.match(agents, /\n\n## Astro's own guides/);
+  });
+  await it("without a terminal nothing is asked, and every choice is off until the owner says yes", () => {
+    const consts = readFileSync(join(site, "src/consts.ts"), "utf8");
+    assert.match(consts, /COLOR_MODE: [^=]+= "light";/);
+    for (const name of choices)
+      assert.match(consts, new RegExp(`${name}: boolean = false;`), name);
+    assert.match(consts, /NOINDEX_ROUTES: string\[\] = \["\/404"\];/);
+    assert.doesNotMatch(
+      readFileSync(join(site, "public/_headers"), "utf8"),
+      /Strict-Transport-Security/,
+    );
+    assert.match(
+      readFileSync(join(site, "public/_headers"), "utf8"),
+      /\/_astro\/\*\n {2}Cache-Control/,
+    );
+    assert.doesNotMatch(
+      readFileSync(join(site, ".github/workflows/ci.yml"), "utf8"),
+      /schedule:|cron:/,
+    );
+    assert.ok(!existsSync(join(site, "wrangler.jsonc")));
+    assert.equal(pkg.devDependencies.wrangler, undefined);
+    const project = readFileSync(join(site, "PROJECT.md"), "utf8");
+    const section = project.split("## Choices")[1].split("\n## ")[0];
+    assert.equal(section.match(/Not asked yet, so off\./g)?.length, 13);
+    assert.doesNotMatch(section, / —\n/);
+    assert.match(result.output, /Left for later, so off for now: Colour mode,/);
   });
   await it("local secrets stay out of git: .env.local, .env.*.local, .dev.vars", () => {
     execFileSync("git", ["init", "-q"], { cwd: site });
@@ -171,19 +222,56 @@ try {
       /^# My Site\n\nBuilt with \[Trix\]/,
     );
   });
-  await it("a Cloudflare config of its own", () => {
+  await it("--recommended takes every Trix recommendation, and says so in PROJECT.md", async () => {
+    const taken = await create("taken", "--recommended");
+    assert.equal(taken.status, 0, taken.output);
+    const dir = join(tmp, "taken");
+    const consts = readFileSync(join(dir, "src/consts.ts"), "utf8");
+    assert.match(consts, /COLOR_MODE: [^=]+= "auto";/);
+    for (const name of choices)
+      assert.match(consts, new RegExp(`${name}: boolean = true;`), name);
+    assert.match(consts, /"\/style-guide", "\/components"\]/);
     assert.match(
-      readFileSync(join(site, "wrangler.jsonc"), "utf8"),
-      /"name": "my-site"/,
+      readFileSync(join(dir, "public/_headers"), "utf8"),
+      /Strict-Transport-Security/,
     );
+    assert.match(
+      readFileSync(join(dir, ".github/workflows/ci.yml"), "utf8"),
+      /schedule:\n {4}- cron:/,
+    );
+    assert.ok(manifest("taken").devDependencies.wrangler);
+    const project = readFileSync(join(dir, "PROJECT.md"), "utf8");
+    assert.match(
+      project,
+      /`auto`: Trix's recommendations, taken with --recommended, \d{4}-\d{2}-\d{2}\./,
+    );
+    assert.doesNotMatch(project, /Not asked yet/);
+    assert.doesNotMatch(taken.output, /Left for later/);
   });
-  await it("a Cloudflare config its pull requests can preview", () => {
+  await it("a Cloudflare config of its own, when the owner wants Cloudflare", () => {
+    const wrangler = readFileSync(join(tmp, "taken", "wrangler.jsonc"), "utf8");
+    assert.match(wrangler, /"name": "taken"/);
     // `wrangler preview`, which Workers Builds runs for every branch but the
     // production one, refuses a config without a previews block.
-    assert.match(
-      readFileSync(join(site, "wrangler.jsonc"), "utf8"),
-      /"previews": \{\}/,
-    );
+    assert.match(wrangler, /"previews": \{\}/);
+    assert.match(wrangler, /"observability": \{\n {4}"enabled": true,/);
+  });
+  await it("the SEO audit knows Trix's placeholders, byte for byte", () => {
+    const audit = readFileSync(join(root, "scripts/seo/audit.ts"), "utf8");
+    for (const file of [
+      "og-image.jpg",
+      "favicon.ico",
+      "favicon.svg",
+      "apple-touch-icon.png",
+    ]) {
+      const sha = createHash("sha256")
+        .update(readFileSync(join(root, "public", file)))
+        .digest("hex");
+      assert.ok(
+        audit.includes(sha),
+        `${file} changed: update scripts/seo/audit.ts`,
+      );
+    }
   });
   await it("components, styles and skills arrive — the skill links included", () => {
     assert.ok(existsSync(join(site, "src/components/wrapper/Row.astro")));

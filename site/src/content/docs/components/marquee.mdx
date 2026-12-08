@@ -22,12 +22,17 @@ rightward on a right-to-left one, and the other way with
 lets the loop run with no visible seam. The second copy is inert and hidden from assistive technology,
 so it is neither read aloud nor reachable with the keyboard.
 
-A pause button is always shown, and screen readers hear it by the action a
-press will take: Pause while the strip plays, Play once it is paused. Keyboard
-focus anywhere in the strip stops it as well, and with `pauseOnHover` so does
-a pointer resting on it. The button stays even then, because not every visitor
-can hover. Under a reduced-motion preference the strip begins at rest, and
-pressing Play is what sets it moving.
+A pause button sits beside the strip while `PAUSE_BUTTONS` in `src/consts.ts`
+is `true`, as Trix recommends; `pauseButton` decides for one strip either way.
+Screen readers hear the button by the action a press will take: Pause while
+the strip plays, Play once it is paused. Keyboard focus anywhere in the strip
+stops it as well, and with `pauseOnHover` so does a pointer resting on it. The
+button stays even then, because not every visitor can hover. Under a
+reduced-motion preference the strip begins at rest, and pressing Play is what
+sets it moving; without the button, it stays at rest.
+
+Without the button, a strip that moves for more than five seconds falls short
+of WCAG 2.2.2, which asks for a way to stop it.
 
 ## Props
 

@@ -2,7 +2,9 @@
 
 Wix, Squarespace, Shopify content pages, Duda, Carrd, a hand-built static
 site, a site whose source nobody has. The method is the same everywhere
-because it depends only on what the browser renders.
+because it depends only on what the browser renders. The site arrives as its
+source has it, and anything Trix would do better is a suggestion for the owner
+(`SKILL.md` → The source stays as it was).
 
 ## The method
 
@@ -17,7 +19,8 @@ because it depends only on what the browser renders.
      page; text copied from the inventory.
    - **Squarespace** — Settings → Import & Export → Export (WordPress WXR:
      blog posts and pages; read it with `references/wordpress.md`'s content
-     steps). Products and events do not export; rebuild or scope out.
+     steps). Products and events do not export; the owner decides whether
+     they are rebuilt or left out.
    - **Shopify** — e-commerce stays on Shopify (headless via the Storefront
      API, or scoped out). Content pages and blog: Admin API
      (`/admin/api/<version>/pages.json`, `blogs/<id>/articles.json`).
@@ -29,8 +32,9 @@ because it depends only on what the browser renders.
    Nothing hotlinked survives the launch.
 5. **Redirects** — the platform's URL rules (Wix: SEO → URL redirect manager;
    Squarespace: Settings → URL mappings, which is plain text — copy it whole).
-   Platform URL shapes (`/blank-1`, `/s/…`, `?format=json`) usually need
-   redirects to clean Trix routes.
+   Every URL keeps its shape, platform ones (`/blank-1`, `/s/…`) included.
+   Clean routes in their place, each with its 301, are a suggestion for the
+   owner.
 6. **Rebuild** with Trix components (main `SKILL.md`, phases 3–5).
 
 ## Hashed or generated markup
@@ -47,6 +51,9 @@ platform's identifier.
 
 ## Clean when
 
-- No platform class prefix, CDN URL, tracking script or runtime remains.
-- Every old URL resolves directly or by redirect.
+- No platform class prefix, CDN URL or runtime remains. The site's own
+  tracking and consent stay as they were (`SKILL.md` → Phase 6); only the
+  platform's own scripts go.
+- Every old URL answers at its own address, or by a redirect the owner agreed
+  to.
 - `verify.ts` and `compare-pages.mjs` both pass.

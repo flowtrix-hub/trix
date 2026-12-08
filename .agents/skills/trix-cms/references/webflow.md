@@ -52,7 +52,8 @@ Three ways, all giving the same result:
 | Draft, or never published                            | left out (or `draft: true` with `--drafts`)    |
 
 Template pages are `/<collection slug>/<item slug>`: give `--route` the same
-prefix to keep every URL, or a new one and the redirects are written.
+prefix and every URL stays. A new prefix is a suggestion for the owner; only
+on a yes does `--route` take it and write the redirects.
 
 ## What the API does not hold
 

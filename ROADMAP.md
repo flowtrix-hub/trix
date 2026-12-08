@@ -42,6 +42,17 @@ third-party code but the bundled font.
 
 - Published from github.com/flowtrix-hub/trix.
 
+## Phase 4 — The owner decides (1.2)
+
+A user's migration came back with Phosphor icons in place of the site's own,
+focus rings and a pause button on a marquee, other design changes and a cookie
+banner, none of them asked for. From 1.2.0 Trix recommends and asks:
+
+- every optional part is a setting in `src/consts.ts`, asked by
+  `npm create trix-astro` and recorded in `PROJECT.md` → Choices;
+- a migration matches its source, with Trix's suggestions put to the owner;
+- the checks keep a source's values that carry a mark.
+
 ## Later
 
 - A published Figma community file mirroring the component library.

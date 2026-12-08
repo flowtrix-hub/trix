@@ -27,7 +27,7 @@ import Footer from "@/components/global/Footer.astro";
 import GridOverlay from "@/components/utility/GridOverlay.astro";
 import Reveal from "@/components/utility/Reveal.astro";
 import type { SeoProps } from "@/types.ts";
-import { COLOR_MODE, SITE_LOCALE } from "@/consts.ts";
+import { COLOR_MODE, FOCUS_RING, SITE_LOCALE, SKIP_LINK } from "@/consts.ts";
 import type { Theme } from "@/styles/generated/tokens.ts";
 
 type Props = SeoProps & {
@@ -74,6 +74,7 @@ const fixedMode = COLOR_MODE === "auto" ? undefined : COLOR_MODE;
   lang={seo.lang ?? SITE_LOCALE}
   class:list={rootTheme}
   data-mode={fixedMode}
+  data-focus-ring={FOCUS_RING ? undefined : "browser"}
 >
   <head>
     <BaseHead {...seo} />
@@ -81,7 +82,7 @@ const fixedMode = COLOR_MODE === "auto" ? undefined : COLOR_MODE;
   </head>
   <body>
     {/* First in the body, so the first Tab press lands on it. */}
-    <SkipLink />
+    {SKIP_LINK && <SkipLink />}
     <Nav overlap={overlap} />
     {/* The skip link's target. The link makes it focusable when used. */}
     <main id="main">
