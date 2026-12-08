@@ -41,6 +41,7 @@ const choices = [
   "STICKY_NAV",
   "SKIP_LINK",
   "FOCUS_RING",
+  "REQUIRED_MARK",
   "PREFETCH",
   "PAUSE_BUTTONS",
   "DEMO_PAGES",
@@ -189,7 +190,7 @@ try {
     assert.equal(pkg.devDependencies.wrangler, undefined);
     const project = readFileSync(join(site, "PROJECT.md"), "utf8");
     const section = project.split("## Choices")[1].split("\n## ")[0];
-    assert.equal(section.match(/Not asked yet, so off\./g)?.length, 13);
+    assert.equal(section.match(/Not asked yet, so off\./g)?.length, 14);
     assert.doesNotMatch(section, / —\n/);
     assert.match(result.output, /Left for later, so off for now: Colour mode,/);
   });

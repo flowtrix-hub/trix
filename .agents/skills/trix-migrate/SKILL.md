@@ -159,6 +159,7 @@ suggestions.
 | `STICKY_NAV`     | `true` if the nav stays at the top while the page scrolls; `false` if it scrolls away                                                      |
 | `SKIP_LINK`      | `true` only if the source has a skip link                                                                                                  |
 | `FOCUS_RING`     | `false`: the browser's own ring, with the source's own focus styles moved across with its CSS                                              |
+| `REQUIRED_MARK`  | `true` only if the source puts an asterisk after a required field's label                                                                  |
 | `PREFETCH`       | `true` only if the source loads a page when a link to it is hovered                                                                        |
 | `PAUSE_BUTTONS`  | `true` only if the source's marquees and autoplaying videos have a pause control; one that differs from the rest sets `pauseButton` itself |
 | `DEMO_PAGES`     | `false` unless the owner says yes; `astro dev` serves `/style-guide`, which `classes.ts` and `variables.ts` measure, either way            |

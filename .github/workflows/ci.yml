@@ -45,7 +45,7 @@ jobs:
       # Read from package.json, so the floor is written in one place.
       - name: Read the oldest supported Node
         id: node
-        run: echo "version=$(jq -er '.engines.node | ltrimstr(">=")' package.json)" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(jq -er '.engines.node | capture("(?<v>[0-9]+[.][0-9]+[.][0-9]+)").v' package.json)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@v7
         with:
@@ -116,7 +116,7 @@ jobs:
 
       - name: Read the oldest supported Node
         id: node
-        run: echo "version=$(jq -er '.engines.node | ltrimstr(">=")' package.json)" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(jq -er '.engines.node | capture("(?<v>[0-9]+[.][0-9]+[.][0-9]+)").v' package.json)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@v7
         with:
@@ -163,7 +163,7 @@ jobs:
 
       - name: Read the oldest supported Node
         id: node
-        run: echo "version=$(jq -er '.engines.node | ltrimstr(">=")' package.json)" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(jq -er '.engines.node | capture("(?<v>[0-9]+[.][0-9]+[.][0-9]+)").v' package.json)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@v7
         with:

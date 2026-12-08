@@ -1,4 +1,5 @@
 ---
+import { REQUIRED_MARK } from "@/consts.ts";
 import type { HTMLAttributes } from "astro/types";
 import { slug } from "@/utils/slug.ts";
 import { uid } from "@/utils/unique-id.ts";
@@ -20,7 +21,7 @@ interface Props extends Omit<HTMLAttributes<"input">, "type" | "value"> {
   unit?: string;
   /** Form-data key for this field. Defaults to a slug of the label. */
   name?: string;
-  /** Puts an asterisk after the label. A range always holds a value, so it never blocks sending. */
+  /** Puts an asterisk after the label while `REQUIRED_MARK` is on. A range always holds a value, so it never blocks sending. */
   required?: boolean;
 }
 
@@ -54,7 +55,7 @@ const inputId = id ?? uid("range");
     >
       <label for={inputId} class="field-label text-style-main">
         <span>{label}</span>
-        {required && (
+        {required && REQUIRED_MARK && (
           <span aria-hidden="true" class="field-star">
             *
           </span>

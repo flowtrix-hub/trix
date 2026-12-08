@@ -43,6 +43,7 @@ one off; `--recommended` takes them all. An agent asks whatever is still open.
 | Sticky nav       | `STICKY_NAV`                            | yes             |
 | Skip link        | `SKIP_LINK`                             | yes             |
 | Focus ring       | `FOCUS_RING`                            | yes             |
+| Required marks   | `REQUIRED_MARK`                         | yes             |
 | Prefetch         | `PREFETCH`                              | yes             |
 | Pause buttons    | `PAUSE_BUTTONS`                         | yes             |
 | Demo pages       | `DEMO_PAGES`                            | yes             |

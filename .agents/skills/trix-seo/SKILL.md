@@ -42,9 +42,12 @@ The owner's choices).
 - `SITE_NAME`, `SITE_DESCRIPTION` (70–160 characters), `SITE_LOCALE` (the
   page `lang` and `og:locale`), `SITE_SOCIALS` (profile URLs for the
   Organization's `sameAs`).
-- `NOINDEX_ROUTES` — pages kept out of search and the sitemap. A migration
-  lists here every page the source kept out of search with its robots tag
-  (`.trix/inventory.json` holds each page's), or sets `noindex` on the page.
+- `NOINDEX_ROUTES` — pages kept out of search and the sitemap. An entry is
+  one route; one ending in `/*` (`/blog/page/*`) is every page below it. A
+  migration lists here every page the source kept out of search with its
+  robots tag (`.trix/inventory.json` holds each page's), or sets `noindex` on
+  the page. Either way the page leaves the sitemap, which reads each built
+  page's robots tag.
 
 `src/pages/robots.txt.ts` writes `robots.txt`: `Allow: /` and the sitemap. A
 migration carries the source's own rules into it as they were, each
@@ -90,6 +93,9 @@ the owner for theirs.
 
 In a migration each page keeps the source's title, description, robots tag,
 headings and alt text, carried over page by page and never written afresh.
+Set `TITLE_TEMPLATE` in `src/consts.ts` to the source's own pattern: `"{title}"`
+where each source title is already whole (Webflow and Framer append nothing),
+so no `| Site name` is added to it.
 Where one breaks the rules above (no description, two h1s, a skipped level, an
 empty alt), list it for the owner (§4). `BaseLayout` writes the page's own URL
 as its canonical. A source page whose canonical pointed at another URL

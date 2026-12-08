@@ -13,6 +13,7 @@ import type { SeoProps } from "@/types.ts";
 import type { Theme } from "@/styles/generated/tokens.ts";
 import {
   SITE_NAME,
+  TITLE_TEMPLATE,
   SITE_DESCRIPTION,
   SITE_LOCALE,
   COLOR_MODE,
@@ -51,9 +52,13 @@ const layerOrder = "@layer base, patterns, components, utilities;";
 const path = pagePath(Astro.url);
 const hidden = noindex ?? isNoindexRoute(path);
 
-// An empty title counts as none, and one equal to the site's name is still
-// suffixed.
-const fullTitle = title ? `${title} | ${SITE_NAME}` : SITE_NAME;
+// TITLE_TEMPLATE writes it. An empty title counts as none, and one equal to
+// the site's name still goes through the template.
+const fullTitle = title
+  ? TITLE_TEMPLATE.replace(/\{(title|site)\}/g, (_, part: string) =>
+      part === "title" ? title : SITE_NAME,
+    )
+  : SITE_NAME;
 
 // Absolute on the site's origin, which astro.config.mjs takes from SITE_URL.
 // A full URL given as `image` passes through as it is.

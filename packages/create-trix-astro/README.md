@@ -24,7 +24,8 @@ go after `--`:
 npm create trix-astro@latest my-site -- --ref main
 ```
 
-Node 22.23.4 or newer.
+Node 22.23.4 or newer on Node 22, 24.15.0 or newer on Node 24, or Node 26 and
+up.
 
 ## What you get
 

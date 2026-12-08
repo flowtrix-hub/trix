@@ -6,17 +6,28 @@ import { NOINDEX_ROUTES } from "../consts.ts";
 /** A route with its slashes evened out: `404`, `/404/` and `//404` → `/404`. */
 const tidy = (route: string) => "/" + route.replace(/^\/+|\/+$/g, "");
 
-const noindexRoutes = new Set(NOINDEX_ROUTES.map(tidy));
+// `/tag/*` is every page below /tag; any other entry is that one route.
+const below = NOINDEX_ROUTES.filter((route) => route.endsWith("/*")).map(
+  (route) => tidy(route.slice(0, -2)).replace(/\/?$/, "/"),
+);
+const noindexRoutes = new Set(
+  NOINDEX_ROUTES.filter((route) => !route.endsWith("/*")).map(tidy),
+);
 
 /**
  * Whether search engines should be kept away from a route. BaseHead asks it
- * when writing the robots tag, and the sitemap filter when choosing what to
- * list. Only an exact entry of `NOINDEX_ROUTES` counts: `/components` leaves
- * `/components/x` and `/Components` alone, and a path still ending in `.html`
- * doesn't match, so pass it through `pagePath` first.
+ * when writing the robots tag; the sitemap reads that tag from each built
+ * page. An entry of `NOINDEX_ROUTES` is one route, matched exactly:
+ * `/components` leaves `/components/x` and `/Components` alone. An entry
+ * ending in `/*` covers every page below it: `/blog/page/*` takes
+ * `/blog/page/2` and on, never `/blog/page` itself. A path still ending in
+ * `.html` doesn't match, so pass it through `pagePath` first.
  */
 export function isNoindexRoute(pathname: string): boolean {
-  return noindexRoutes.has(tidy(pathname));
+  const path = tidy(pathname);
+  return (
+    noindexRoutes.has(path) || below.some((prefix) => path.startsWith(prefix))
+  );
 }
 
 /**

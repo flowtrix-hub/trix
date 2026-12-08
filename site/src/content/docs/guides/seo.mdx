@@ -24,7 +24,9 @@ Pass the page's metadata to the layout; `BaseHead` writes the rest.
 - **Structured data** — from [`@/utils/schema.ts`](/docs/components/json-ld).
 - **Breadcrumbs** — [`<Breadcrumbs>`](/docs/components/breadcrumbs) writes the
   trail and its `BreadcrumbList`.
-- **Sitemap and robots** — generated; `NOINDEX_ROUTES` keeps pages out.
+- **Sitemap and robots** — generated. A page marked `noindex`, by its own
+  prop or by `NOINDEX_ROUTES`, stays out of the sitemap. An entry ending in
+  `/*` (`/blog/page/*`) covers every page below it.
 
 ## The audit
 

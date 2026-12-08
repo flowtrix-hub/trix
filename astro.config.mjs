@@ -1,4 +1,5 @@
 // @ts-check
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig, fontProviders } from "astro/config";
 import sitemap from "@astrojs/sitemap";
@@ -107,6 +108,33 @@ const demoPages = {
   },
 };
 
+// The sitemap lists what search engines may index, so it asks each built
+// page: its robots tag already settles NOINDEX_ROUTES and a page's own
+// `noindex`, either way. A page it can't find falls back to the list.
+/** @type {URL | undefined} */
+let outDir;
+/** @type {import("astro").AstroIntegration} */
+const outDirOf = {
+  name: "trix-out-dir",
+  hooks: {
+    "astro:config:done": ({ config }) => {
+      outDir = config.outDir;
+    },
+  },
+};
+/** @param {string} page */
+function indexable(page) {
+  const path = decodeURIComponent(new URL(page).pathname).replace(/\/$/, "");
+  for (const file of [`.${path || "/index"}.html`, `.${path}/index.html`]) {
+    const built = outDir && new URL(file, outDir);
+    if (built && existsSync(built))
+      return !/<meta\s+name="robots"\s+content="[^"]*noindex/i.test(
+        readFileSync(built, "utf8"),
+      );
+  }
+  return !isNoindexRoute(path || "/");
+}
+
 export default defineConfig({
   site: SITE_URL,
   // PREFETCH in src/consts.ts: every internal link, on hover or focus.
@@ -122,11 +150,7 @@ export default defineConfig({
   trailingSlash: "never",
   build: { format: "file" },
   // Tokens first, so they're regenerated before anything else reads them.
-  integrations: [
-    tokens,
-    demoPages,
-    sitemap({ filter: (page) => !isNoindexRoute(new URL(page).pathname) }),
-  ],
+  integrations: [tokens, demoPages, outDirOf, sitemap({ filter: indexable })],
   fonts: [
     {
       name: "Inter",
