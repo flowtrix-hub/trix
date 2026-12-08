@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import type { HTMLAttributes, SvgComponent } from "astro/types";
+import { PHOSPHOR_ICONS } from "@/consts.ts";
 
 interface IconFields extends HTMLAttributes<"svg"> {
   /** Set `false` to output nothing. */
@@ -20,7 +21,7 @@ type Props = IconFields &
       }
     | {
         src?: never;
-        /** A Phosphor icon, by the name phosphoricons.com gives it (`arrow-right`). Its markup goes into the page at build. */
+        /** A Phosphor icon, by the name phosphoricons.com gives it (`arrow-right`). Its markup goes into the page at build. Only while `PHOSPHOR_ICONS` in `src/consts.ts` is `true`. */
         name: string;
         /** Which of Phosphor's weights to draw it in. */
         weight?: "thin" | "light" | "regular" | "bold" | "fill" | "duotone";
@@ -57,6 +58,12 @@ if (!Own && !name && render && import.meta.env.DEV)
   console.warn("[trix] <Icon>: no `src` and no `name`, so nothing is output.");
 
 function phosphor(icon: string) {
+  // The owner chose the site's own icons only: one from Phosphor is a mistake
+  // to fix, not to ship.
+  if (!PHOSPHOR_ICONS)
+    throw new Error(
+      `[trix] <Icon name="${icon}">: this site uses its own icons only (PHOSPHOR_ICONS in src/consts.ts is false). Put the SVG in src/assets/icons/ and pass it as \`src\`.`,
+    );
   const file = weight === "regular" ? icon : `${icon}-${weight}`;
   let source: string;
   try {

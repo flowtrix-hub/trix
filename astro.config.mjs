@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, fontProviders } from "astro/config";
 import sitemap from "@astrojs/sitemap";
 // Relative, with the extension: no alias exists yet while Astro loads this.
-import { CSP, SITE_URL } from "./src/consts.ts";
+import { CSP, DEMO_PAGES, PREFETCH, SITE_URL } from "./src/consts.ts";
 import { isNoindexRoute } from "./src/utils/seo.ts";
 import { generate } from "./scripts/tokens.ts";
 
@@ -88,14 +88,31 @@ const tokens = {
   },
 };
 
+// DEMO_PAGES in src/consts.ts: Trix's showcase pages, kept in src/demo/ so
+// they are routes only while the owner wants them.
+const demoPages = {
+  name: "trix-demo-pages",
+  hooks: {
+    /** @param {{ injectRoute: (route: { pattern: string; entrypoint: string }) => void }} options */
+    "astro:config:setup": ({ injectRoute }) => {
+      if (!DEMO_PAGES) return;
+      for (const page of ["style-guide", "components"])
+        injectRoute({
+          pattern: `/${page}`,
+          entrypoint: `./src/demo/${page}.astro`,
+        });
+    },
+  },
+};
+
 export default defineConfig({
   site: SITE_URL,
-  // Every internal link, on hover or focus. `prefetch: true` on its own only
-  // covers links that carry data-astro-prefetch. In a browser that can, the
-  // fetched page is prerendered too, so it opens at once; others only fetch
-  // it.
-  prefetch: { prefetchAll: true },
-  experimental: { clientPrerender: true },
+  // PREFETCH in src/consts.ts: every internal link, on hover or focus.
+  // `prefetch: true` on its own only covers links that carry
+  // data-astro-prefetch. In a browser that can, the fetched page is
+  // prerendered too, so it opens at once; others only fetch it.
+  prefetch: PREFETCH && { prefetchAll: true },
+  experimental: { clientPrerender: PREFETCH },
   // /about, served from about.html: the shape most site builders give their
   // URLs, so a migrated site's links keep working with no redirect. Moving a
   // site whose URLs end in a slash? Use trailingSlash: "always" together with
@@ -105,6 +122,7 @@ export default defineConfig({
   // Tokens first, so they're regenerated before anything else reads them.
   integrations: [
     tokens,
+    demoPages,
     sitemap({ filter: (page) => !isNoindexRoute(new URL(page).pathname) }),
   ],
   fonts: [

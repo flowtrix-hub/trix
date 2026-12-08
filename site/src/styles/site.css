@@ -11,6 +11,9 @@
     /* /style-guide sticks its chapter bar this far down, clear of the
        docs header. */
     --style-guide-top: var(--site-header-height);
+    /* What the framework's sticky parts stay clear of, as its own sticky nav
+       would set it. */
+    --nav-offset: var(--site-header-height);
     /* The code themes paint the same two greys (site/src/code-theme.ts). */
     --code-background: var(--neutral-100);
   }

@@ -1,6 +1,7 @@
 ---
 import type { HTMLAttributes } from "astro/types";
 import Icon from "@/components/media/Icon.astro";
+import warning from "@/assets/icons/warning.svg";
 import { slug } from "@/utils/slug.ts";
 import { uid } from "@/utils/unique-id.ts";
 
@@ -121,7 +122,7 @@ if (import.meta.env.DEV && render && labelHidden)
       />
       {error && (
         <p id={errorId} class="field-error text-style-small">
-          <Icon name="warning-circle" variant="small" aria-label="Error" />
+          <Icon src={warning} variant="small" aria-label="Error" />
           {error}
         </p>
       )}

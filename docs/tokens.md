@@ -357,6 +357,12 @@ Fluid values interpolate between **Mobile** (320px viewport) and **Desktop** (14
 | --- | --- |
 | `--border-width` | `0.0625rem` |
 | `--focus-width` | `0.125rem` |
+
+## `auto` draws the browser's own ring: FOCUS_RING in src/consts.ts.
+
+| Token | Value |
+| --- | --- |
+| `--focus-style` | `solid` |
 | `--focus-offset` | `0.1827rem` |
 | `--focus-offset-inner` | `calc(var(--focus-width) * -1)` |
 

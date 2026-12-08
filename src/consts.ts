@@ -36,6 +36,23 @@ export const SITE_SOCIALS: string[] = [];
 export const NOINDEX_ROUTES: string[] = ["/404", "/style-guide", "/components"];
 
 /**
+ * Puts a Content Security Policy on every page. Before turning it on, give
+ * `security.csp` in `astro.config.mjs` a `scriptDirective` whose `resources`
+ * hold `'self'` and each third-party script's origin. Astro's
+ * `<ClientRouter />` stops working under it.
+ */
+export const CSP: boolean = false;
+
+/*
+ * The owner's choices. Each is a part of Trix that some sites want and others
+ * don't, so it is asked, never assumed: `npm create trix-astro` asks each one
+ * and writes the answer here, and an agent asks whatever is left. Every value
+ * below is Trix's recommendation, which is how Trix itself is set up; a
+ * project made by the installer starts with each one the owner did not say
+ * yes to turned off. `PROJECT.md` → Choices records who chose what, and when.
+ */
+
+/**
  * `light` or `dark` holds the whole site in that mode. `auto` follows the
  * visitor's system, remembers what they pick with `ThemeToggle`, and sets it
  * from a small inline script before the page first paints.
@@ -43,9 +60,55 @@ export const NOINDEX_ROUTES: string[] = ["/404", "/style-guide", "/components"];
 export const COLOR_MODE: "light" | "dark" | "auto" = "auto";
 
 /**
- * Puts a Content Security Policy on every page. Before turning it on, give
- * `security.csp` in `astro.config.mjs` a `scriptDirective` whose `resources`
- * hold `'self'` and each third-party script's origin. Astro's
- * `<ClientRouter />` stops working under it.
+ * Icons from Phosphor (phosphoricons.com) through `<Icon name>`, drawn into the
+ * page at build: about half a kilobyte each, with no font or script. `false`
+ * keeps to the site's own SVG files in `src/assets/icons/` (`<Icon src>`), and
+ * the build stops on any `<Icon name>`.
  */
-export const CSP: boolean = false;
+export const PHOSPHOR_ICONS: boolean = true;
+
+/**
+ * Nav's light and dark switch. It shows only while `COLOR_MODE` is `auto`;
+ * `false` leaves it out, and the site still follows the visitor's system.
+ */
+export const THEME_TOGGLE: boolean = true;
+
+/**
+ * The nav stays at the top of the window while the page scrolls. `false` lets
+ * it scroll away with the page, and links to a heading no longer leave room
+ * for it.
+ */
+export const STICKY_NAV: boolean = true;
+
+/**
+ * A "Skip to content" link, out of sight until the first Tab press, so
+ * keyboard and screen reader visitors can pass the nav.
+ */
+export const SKIP_LINK: boolean = true;
+
+/**
+ * Trix's keyboard focus ring, drawn from `--focus-width` and
+ * `--focus-offset` in the text colour. `false` leaves the browser's own ring.
+ */
+export const FOCUS_RING: boolean = true;
+
+/**
+ * A page starts loading when a link to it is hovered or focused, and in
+ * Chromium it is prerendered, so it opens at once. Prerendering runs the page,
+ * so an analytics script counts a visit the moment it does.
+ */
+export const PREFETCH: boolean = true;
+
+/**
+ * A play and pause button on `Marquee` and on an autoplaying `Video`, unless
+ * one says otherwise with `pauseButton`. WCAG 2.2.2 asks for a way to stop
+ * anything that moves for more than five seconds.
+ */
+export const PAUSE_BUTTONS: boolean = true;
+
+/**
+ * Trix's showcase pages, `/style-guide` and `/components` (`src/demo/`), built
+ * and linked from the nav and footer. They are `noindex`, but anyone with the
+ * address can open them.
+ */
+export const DEMO_PAGES: boolean = true;

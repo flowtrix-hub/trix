@@ -1,6 +1,8 @@
 ---
 import Button from "@/components/Button.astro";
 import Icon from "@/components/media/Icon.astro";
+import check from "@/assets/icons/check.svg";
+import close from "@/assets/icons/close.svg";
 import Select from "@/components/form/Select.astro";
 import StyleGuideGroup from "@/components/content/StyleGuideGroup.astro";
 import StyleGuideToken from "@/components/content/StyleGuideToken.astro";
@@ -166,8 +168,8 @@ const title = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
             <ul class="style-guide-contrast_levels" role="list">
               {levels.map(({ name, min }) => (
                 <li data-min={min} data-pass={ratio >= min || undefined}>
-                  <Icon name="check" class="style-guide-contrast_pass" />
-                  <Icon name="x" class="style-guide-contrast_fail" />
+                  <Icon src={check} class="style-guide-contrast_pass" />
+                  <Icon src={close} class="style-guide-contrast_fail" />
                   <span>{name}</span>
                   <span class="style-guide-contrast_verdict">
                     {ratio >= min ? "Pass" : "Fail"}

@@ -48,6 +48,7 @@ import play from "@/assets/icons/play.svg";
 import close from "@/assets/icons/close.svg";
 import check from "@/assets/icons/check.svg";
 import { sample } from "@/utils/style-guide.ts";
+import { PHOSPHOR_ICONS } from "@/consts.ts";
 
 interface Props {
   /** Set `false` to output nothing. */
@@ -457,7 +458,7 @@ const questions = [
         <Row animate rowGap="8">
           {features.map(([name, title]) => (
             <Col span={3}>
-              <Icon name={name} variant="large" />
+              {PHOSPHOR_ICONS && <Icon name={name} variant="large" />}
               <Heading tag="h3" variant="h6">
                 {title}
               </Heading>

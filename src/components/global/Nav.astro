@@ -3,7 +3,7 @@ import Icon from "@/components/media/Icon.astro";
 import NavLink from "@/components/global/NavLink.astro";
 import ThemeToggle from "@/components/interactive/ThemeToggle.astro";
 import logo from "@/assets/logo/logo.svg";
-import { SITE_NAME } from "@/consts.ts";
+import { DEMO_PAGES, SITE_NAME, STICKY_NAV, THEME_TOGGLE } from "@/consts.ts";
 
 interface Props {
   /** Set `false` to output nothing. */
@@ -17,7 +17,9 @@ const { render = true, overlap = false } = Astro.props;
 
 {
   render && (
-    <header class:list={["nav_wrap", overlap && "overlap"]}>
+    <header
+      class:list={["nav_wrap", STICKY_NAV && "sticky", overlap && "overlap"]}
+    >
       <div class="nav_inner">
         <a class="nav_logo" href="/" aria-label={SITE_NAME}>
           <Icon src={logo} variant="full-width" />
@@ -36,10 +38,14 @@ const { render = true, overlap = false } = Astro.props;
           <div class="nav_menu" id="nav-menu" popover="auto">
             <ul class="nav_links">
               <NavLink href="/">Home</NavLink>
-              <NavLink href="/style-guide">Style Guide</NavLink>
-              <NavLink href="/components">Components</NavLink>
+              {DEMO_PAGES && (
+                <>
+                  <NavLink href="/style-guide">Style Guide</NavLink>
+                  <NavLink href="/components">Components</NavLink>
+                </>
+              )}
             </ul>
-            <ThemeToggle class="nav_theme" />
+            {THEME_TOGGLE && <ThemeToggle class="nav_theme" />}
           </div>
         </nav>
       </div>
@@ -88,8 +94,7 @@ const { render = true, overlap = false } = Astro.props;
     .nav_wrap {
       /* The phone menu and a mega Dropdown hang from the bar's lower edge. */
       anchor-name: --nav;
-      position: sticky;
-      top: 0;
+      position: relative;
       z-index: 100;
       display: flex;
       justify-content: center;
@@ -98,9 +103,20 @@ const { render = true, overlap = false } = Astro.props;
       color: var(--text);
       border-bottom: var(--border-width) solid var(--border);
 
+      /* STICKY_NAV in src/consts.ts. */
+      &.sticky {
+        position: sticky;
+        top: 0;
+      }
+
+      /* Over the first section: fixed while sticky, else it scrolls away. */
       &.overlap {
-        position: fixed;
+        position: absolute;
         inset-inline: 0;
+      }
+
+      &.overlap.sticky {
+        position: fixed;
       }
     }
 
