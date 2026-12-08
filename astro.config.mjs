@@ -93,9 +93,11 @@ const tokens = {
 const demoPages = {
   name: "trix-demo-pages",
   hooks: {
-    /** @param {{ injectRoute: (route: { pattern: string; entrypoint: string }) => void }} options */
-    "astro:config:setup": ({ injectRoute }) => {
-      if (!DEMO_PAGES) return;
+    /** @param {{ command: string, injectRoute: (route: { pattern: string; entrypoint: string }) => void }} options */
+    "astro:config:setup": ({ command, injectRoute }) => {
+      // `astro dev` always serves them: the skills measure the design system
+      // against /style-guide. Only a yes builds them into the site.
+      if (!DEMO_PAGES && command !== "dev") return;
       for (const page of ["style-guide", "components"])
         injectRoute({
           pattern: `/${page}`,

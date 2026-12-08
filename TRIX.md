@@ -468,9 +468,9 @@ CSP on.
 ## The style guide and components pages
 
 `/style-guide` and `/components` are the built-in reference, generated from the
-library with its default settings, while `DEMO_PAGES` in `src/consts.ts` is
-`true`. Their files are in `src/demo/`, and `astro.config.mjs` adds the routes
-only then. Expect them to look
+library with its default settings. Their files are in `src/demo/`.
+`astro dev` always serves them; the build includes them, and the nav and footer
+link to them, only while `DEMO_PAGES` in `src/consts.ts` is `true`. Expect them to look
 finished: spacing even, nothing touching. In a section, the parts (title, text,
 buttons, demos) sit one `gap` apart, sections are evenly spaced, and no part
 touches its neighbours.

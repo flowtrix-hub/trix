@@ -109,6 +109,7 @@ export const PAUSE_BUTTONS: boolean = true;
 /**
  * Trix's showcase pages, `/style-guide` and `/components` (`src/demo/`), built
  * and linked from the nav and footer. They are `noindex`, but anyone with the
- * address can open them.
+ * address can open them. `false` keeps them out of the build and the nav;
+ * `astro dev` still serves them, as the skills measure against them.
  */
 export const DEMO_PAGES: boolean = true;

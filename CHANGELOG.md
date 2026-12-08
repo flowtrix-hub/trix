@@ -29,10 +29,10 @@ it runs are the owner's, and nothing optional is on without their yes.
   `src/assets/icons/` instead.
 - **`Marquee` takes `pauseButton`**, as `Video` does; both default to
   `PAUSE_BUTTONS`.
-- **The demo pages moved** from `src/pages/` to `src/demo/`, and
-  `astro.config.mjs` adds `/style-guide` and `/components` only while
-  `DEMO_PAGES` is `true`. A site that edited them keeps its edits through
-  `/trix-upgrade`, which moves them.
+- **The demo pages moved** from `src/pages/` to `src/demo/`. `astro dev`
+  always serves `/style-guide` and `/components`, which the skills measure
+  against; the build includes them only while `DEMO_PAGES` is `true`. A site
+  that edited them keeps its edits through `/trix-upgrade`, which moves them.
 - **Focus ring:** `--focus-style` is a new token, `solid`; with `FOCUS_RING`
   `false` it is `auto`, the browser's own ring. Components draw their rings
   with it.
@@ -40,6 +40,11 @@ it runs are the owner's, and nothing optional is on without their yes.
   nav (anchors, sticky columns, the style guide's index); it is `0rem` when the
   nav doesn't stick.
 - `BaseHead` no longer writes `<meta name="generator">`.
+- **Sanity and EmDash imports keep rich text as written.** `htmlToBlocks()`
+  no longer moves every heading down a level when a body has an h1, nor drops
+  empty paragraphs; `convert.ts sanity` does each only with
+  `--demote-headings` or `--drop-empty`, the owner's yes. `h1` joins the
+  block content's styles.
 - `npm run check` keeps a migrated source's px lengths and breakpoints when the
   line says `/* kept from the source — why */`, and lists them, as it does a
   contrast pair marked `contrast: accepted`.
