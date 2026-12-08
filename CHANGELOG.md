@@ -1,7 +1,23 @@
 # Changelog
 
-## Unreleased
+## 1.1.3 — 2026-12-08
 
+- `Form` with no `action` stops the build. It used to show its sent note on a
+  live site while nothing was sent, so every message was lost without anyone
+  noticing; the warning came only from the dev server. While you build it
+  still warns and shows the note. A form that is only on show, as in a style
+  guide or the docs, says so with the new `demo` prop. A GET form with no
+  `action` (a search on its own page) is not affected, and now loads the page
+  with its fields in the address instead of showing the sent note.
+- Paragraphs follow `--text-main-text-wrap`. A `p { text-wrap: pretty }` rule
+  in `base.css` overrode the token, so changing it never reached a paragraph.
+  The rule is gone, and the token is now `pretty`, so paragraphs look as they
+  did. A site that set the token itself now sees its own value in paragraphs.
+- `npm run check` reports a Finsweet `fs-` attribute only where it is an
+  attribute. A class such as `fs-lg`, a value or prose that names one used to
+  fail the check. A site that keeps Finsweet on purpose allows
+  `@finsweet/attributes` in `package.json` → `trix.allow`, as any other
+  library.
 - `StyleGuideIndex` styles the chapter in view by its `aria-current` alone,
   which the script now keeps in step with the browser's `:target-current`
   while the page scrolls, not only once it stops. The CSS no longer names
