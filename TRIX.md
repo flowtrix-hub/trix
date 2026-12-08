@@ -43,6 +43,7 @@ one off; `--recommended` takes them all. An agent asks whatever is still open.
 | Sticky nav       | `STICKY_NAV`                            | yes             |
 | Skip link        | `SKIP_LINK`                             | yes             |
 | Focus ring       | `FOCUS_RING`                            | yes             |
+| Required marks   | `REQUIRED_MARK`                         | yes             |
 | Prefetch         | `PREFETCH`                              | yes             |
 | Pause buttons    | `PAUSE_BUTTONS`                         | yes             |
 | Demo pages       | `DEMO_PAGES`                            | yes             |
@@ -464,6 +465,9 @@ CSP on.
 6. **Real tables:** no `role="table"`, `"row"`, `"cell"`, `"rowgroup"`,
    `"columnheader"` or `"rowheader"` on anything but a table element, as in
    [Building a page](#building-a-page).
+7. **Notices:** each folder in `src/assets/fonts/` holds its licence file and
+   has its section in `THIRD-PARTY-NOTICES.md`, and every file the notices
+   point at exists.
 
 ## The style guide and components pages
 
@@ -732,6 +736,9 @@ audit from the `trix-audit-props` skill.
       and `Img` show the pattern.
 - [ ] Restyling a library component means adding to it, a variant or a prop,
       rather than making a copy.
+- [ ] A heading, paragraph or `text-style-*` element the component lays out
+      as flex or grid switches its trim boxes off in its own rule:
+      `&::before, &::after { content: none; }`.
 - [ ] Copy a shared prop's tooltip from a component that already has it
       (`render`'s is the same everywhere); change it only where this
       component's prop does something else.

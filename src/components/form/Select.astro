@@ -1,4 +1,5 @@
 ---
+import { REQUIRED_MARK } from "@/consts.ts";
 import type { HTMLAttributes } from "astro/types";
 import { slug } from "@/utils/slug.ts";
 import { uid } from "@/utils/unique-id.ts";
@@ -21,7 +22,7 @@ type SelectShared = {
   placeholder?: string;
   /** Message shown under the field once the visitor leaves it without a valid choice. */
   error?: string;
-  /** Blocks sending until it has an answer, and puts an asterisk after the label. */
+  /** Blocks sending until it has an answer, and, while `REQUIRED_MARK` is on, puts an asterisk after the label. */
   required?: boolean;
   /** Hides the label from view; screen readers still read it. */
   labelHidden?: boolean;
@@ -179,7 +180,7 @@ const errorId = error ? `${id}-error` : undefined;
         ]}
       >
         <span>{caption}</span>
-        {required && (
+        {required && REQUIRED_MARK && (
           <span aria-hidden="true" class="field-star">
             *
           </span>

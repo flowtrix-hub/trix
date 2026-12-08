@@ -41,6 +41,7 @@ const choices = [
   "STICKY_NAV",
   "SKIP_LINK",
   "FOCUS_RING",
+  "REQUIRED_MARK",
   "PREFETCH",
   "PAUSE_BUTTONS",
   "DEMO_PAGES",
@@ -159,6 +160,10 @@ try {
   await it("Trix's licence stays beside the project's, and the project is never published", () => {
     assert.match(readFileSync(join(site, "LICENSE-TRIX"), "utf8"), /MIT/);
     assert.ok(!existsSync(join(site, "LICENSE")));
+    assert.match(
+      readFileSync(join(site, "THIRD-PARTY-NOTICES.md"), "utf8"),
+      /\[LICENSE-TRIX\]\(LICENSE-TRIX\)/,
+    );
     assert.equal(pkg.license, undefined);
     assert.equal(pkg.private, true);
   });
@@ -189,7 +194,7 @@ try {
     assert.equal(pkg.devDependencies.wrangler, undefined);
     const project = readFileSync(join(site, "PROJECT.md"), "utf8");
     const section = project.split("## Choices")[1].split("\n## ")[0];
-    assert.equal(section.match(/Not asked yet, so off\./g)?.length, 13);
+    assert.equal(section.match(/Not asked yet, so off\./g)?.length, 14);
     assert.doesNotMatch(section, / —\n/);
     assert.match(result.output, /Left for later, so off for now: Colour mode,/);
   });

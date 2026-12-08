@@ -53,7 +53,14 @@ banner, none of them asked for. From 1.2.0 Trix recommends and asks:
 - a migration matches its source, with Trix's suggestions put to the owner;
 - the checks keep a source's values that carry a mark.
 
+1.2.1 fixes what a review of two sites built on Trix found still wrong on 1.2.0,
+and makes the title pattern and the required-field asterisk the owner's too.
+
 ## Later
+
+- Raised by that review, not decided: hybrid rendering with CMS preview, site
+  search, a form backend, an i18n starter, visual-regression and Lighthouse
+  budgets in CI, Dependabot, serving from a sub-path, embedded video.
 
 - A published Figma community file mirroring the component library.
 - More headless sources for `cmsLoader`: Contentful, Storyblok, Ghost (files

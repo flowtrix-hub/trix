@@ -43,9 +43,10 @@ at the ends, where an arrow that turns off hands focus to the other one.
 
 With `playback="auto"` the slider moves on by one slide every six seconds,
 starting over after the last, and adds a pause button. Rotation holds while
-focus is inside a slide, while the slider is out of view, and for anyone who
-asks for reduced motion; pressing Play releases none of these holds — unlike
-`Tabs`, where Play overrides both reduced motion and focus.
+focus is inside a slide and while the slider is out of view. For anyone who
+asks for reduced motion it starts still, the button offering Start, until they
+press it: their own choice outranks their system's, as in `Tabs`. Play
+releases neither of the other holds, where `Tabs` lets it override focus too.
 
 ```astro live stage="block"
 <Slider label="Clients" small={2} medium={3} playback="auto">

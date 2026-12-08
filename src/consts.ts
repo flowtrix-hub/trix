@@ -7,6 +7,14 @@
  */
 export const SITE_NAME = "Trix Framework";
 
+/**
+ * How a page's title is written: `{title}` is the page's own, `{site}` is
+ * `SITE_NAME`. `"{title}"` adds nothing, for a site whose every page title is
+ * already whole, as a Webflow or Framer one is. A page with no title of its
+ * own gets `SITE_NAME` alone.
+ */
+export const TITLE_TEMPLATE = "{title} | {site}";
+
 /** What a page says about itself when it gives no description of its own. */
 export const SITE_DESCRIPTION =
   "Trix is a design-ready Astro framework: one token system shared by designers in Figma and developers in code.";
@@ -29,9 +37,10 @@ export const SITE_LOCALE = "en-US";
 export const SITE_SOCIALS: string[] = [];
 
 /**
- * BaseHead marks these routes `noindex, nofollow`, and the sitemap filter in
- * `astro.config.mjs` leaves them out; `seo.ts` evens out the slashes at both
- * ends of each entry before comparing.
+ * BaseHead marks these routes `noindex, nofollow`, and the sitemap leaves out
+ * every page so marked, here or by its own `noindex`. An entry is one route;
+ * one ending in `/*` (`/blog/page/*`) is every page below it. `seo.ts`
+ * evens out the slashes at both ends of each entry before comparing.
  */
 export const NOINDEX_ROUTES: string[] = ["/404", "/style-guide", "/components"];
 
@@ -91,6 +100,12 @@ export const SKIP_LINK: boolean = true;
  * `--focus-offset` in the text colour. `false` leaves the browser's own ring.
  */
 export const FOCUS_RING: boolean = true;
+
+/**
+ * An asterisk after the label of each required form field. `false` leaves
+ * the label as written; the field is still required, and announced so.
+ */
+export const REQUIRED_MARK: boolean = true;
 
 /**
  * A page starts loading when a link to it is hovered or focused, and in

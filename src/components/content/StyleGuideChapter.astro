@@ -68,6 +68,12 @@ const { render = true, id, number, title, intro } = Astro.props;
       gap: var(--space-3);
       margin: 0;
 
+      /* Flex text: no trim boxes as items of their own (base.css). */
+      &::before,
+      &::after {
+        content: none;
+      }
+
       @media (width >= 62rem) {
         grid-column: span 6;
       }

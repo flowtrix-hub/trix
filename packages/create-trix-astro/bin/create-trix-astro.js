@@ -78,6 +78,11 @@ const CHOICES = [
     ask: "Trix's keyboard focus ring? No keeps the browser's own.",
   },
   {
+    key: "REQUIRED_MARK",
+    label: "Required marks",
+    ask: "An asterisk after the label of each required form field?",
+  },
+  {
     key: "PREFETCH",
     label: "Prefetch",
     ask: "Load a page as soon as a link to it is hovered, so it opens at once?",
@@ -157,19 +162,31 @@ function run(command, args, dir) {
 }
 
 function requireNode(requirement) {
-  const required = /^>=(\d+)\.(\d+)\.(\d+)$/
-    .exec(requirement ?? "")
-    ?.slice(1)
-    .map(Number);
-  if (!required) return;
+  // `^22.23.4 || ^24.15.0 || >=26.0.0`: a caret part holds its major line, a
+  // `>=` part everything above. Any other form is left to npm.
+  const parts = (requirement ?? "")
+    .split("||")
+    .map((part) => /^\s*(\^|>=)(\d+)\.(\d+)\.(\d+)\s*$/.exec(part));
+  if (!parts.length || parts.some((part) => !part)) return;
   const current = process.versions.node.split(".").map(Number);
-  for (let i = 0; i < 3; i++) {
-    if (current[i] > required[i]) return;
-    if (current[i] < required[i])
-      die(
-        `Trix needs Node ${required.join(".")} or newer; this is ${process.versions.node}.`,
-      );
-  }
+  const atLeast = (version) => {
+    for (let i = 0; i < 3; i++)
+      if (current[i] !== version[i]) return current[i] > version[i];
+    return true;
+  };
+  const fits = ([, op, ...version]) => {
+    const v = version.map(Number);
+    return atLeast(v) && (op === ">=" || current[0] === v[0]);
+  };
+  if (parts.some(fits)) return;
+  const named = parts.map(([, op, ...v]) =>
+    op === ">="
+      ? `${v.join(".")} or newer`
+      : `${v.join(".")} or newer on ${v[0]}`,
+  );
+  die(
+    `Trix needs Node ${named.join(", or ")}; this is ${process.versions.node}.`,
+  );
 }
 
 /**
@@ -510,6 +527,15 @@ async function main() {
   // stays, under a name that leaves LICENSE free for the owner's own.
   if (existsSync(join(dir, "LICENSE")))
     await rename(join(dir, "LICENSE"), join(dir, "LICENSE-TRIX"));
+  const notices = join(dir, "THIRD-PARTY-NOTICES.md");
+  if (existsSync(notices))
+    await writeFile(
+      notices,
+      (await readFile(notices, "utf8")).replace(
+        "[LICENSE](LICENSE)",
+        "[LICENSE-TRIX](LICENSE-TRIX)",
+      ),
+    );
   // The agents' guide describes the docs site, which stayed behind.
   const agents = join(dir, "AGENTS.md");
   if (existsSync(agents))

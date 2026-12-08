@@ -18,7 +18,7 @@ component: utility/BaseHead
 
 | It writes                        | From                                                                 |
 | -------------------------------- | -------------------------------------------------------------------- |
-| `<title>` — `About \| Site name` | `title`, and `SITE_NAME`                                             |
+| `<title>` — `About \| Site name` | `title` through `TITLE_TEMPLATE`, with `SITE_NAME`                   |
 | meta description                 | `description`, or `SITE_DESCRIPTION`                                 |
 | canonical URL                    | the page's path on `SITE_URL`, without `.html` or a trailing slash   |
 | `noindex`                        | `noindex`, or a route in `NOINDEX_ROUTES`                            |

@@ -60,6 +60,27 @@ in a real browser, and writes `--primary-trim-top` and `--primary-trim-bottom`
 (and `--<family>-trim-*` for every other family in a different font). Run it
 after any font change.
 
+The trim is two empty pseudo-elements, `::before` and `::after`, on each
+heading, paragraph and `text-style-*` element. Lay that element itself out as
+a row or a grid and they would become items of their own, each with a gap
+beside it. Trix's flex and grid classes (`flex-horizontal-wrap`,
+`flex-horizontal-nowrap`, `flex-vertical-wrap`, `flex-vertical-nowrap`,
+`grid-autofit`, `grid-autofill`, `display-inline-flex`, `display-inline-grid`)
+switch them off. A class of your own that does the same switches them off in
+its own rule:
+
+```css
+.price_line {
+  display: flex;
+  gap: var(--space-2);
+
+  &::before,
+  &::after {
+    content: none;
+  }
+}
+```
+
 ## Fonts
 
 Families are declared in `astro.config.mjs` → `fonts`. Every provider is

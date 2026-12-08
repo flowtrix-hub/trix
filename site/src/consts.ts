@@ -4,6 +4,7 @@
  * components render this site with its name, URL and color mode.
  */
 export const SITE_NAME = "Trix";
+export const TITLE_TEMPLATE = "{title} | {site}";
 export const SITE_DESCRIPTION =
   "A design-ready Astro framework: accessible components, a 12-column grid, tokens shared with Figma, and agent skills that move sites in.";
 /** The docs' address — change it here when a custom domain is added. */
@@ -22,6 +23,7 @@ export const THEME_TOGGLE: boolean = true;
 export const STICKY_NAV: boolean = true;
 export const SKIP_LINK: boolean = true;
 export const FOCUS_RING: boolean = true;
+export const REQUIRED_MARK: boolean = true;
 export const PREFETCH: boolean = true;
 export const PAUSE_BUTTONS: boolean = true;
 export const DEMO_PAGES: boolean = true;

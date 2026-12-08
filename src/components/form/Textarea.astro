@@ -1,4 +1,5 @@
 ---
+import { REQUIRED_MARK } from "@/consts.ts";
 import type { HTMLAttributes } from "astro/types";
 import Icon from "@/components/media/Icon.astro";
 import warning from "@/assets/icons/warning.svg";
@@ -22,7 +23,7 @@ interface Props extends Omit<HTMLAttributes<"textarea">, "rows"> {
   minLines?: number;
   /** Most lines shown before the box starts scrolling. Defaults to `12`. @min 1 @int */
   maxLines?: number;
-  /** Blocks sending until it has an answer, and puts an asterisk after the label. */
+  /** Blocks sending until it has an answer, and, while `REQUIRED_MARK` is on, puts an asterisk after the label. */
   required?: boolean;
 }
 
@@ -53,7 +54,7 @@ const errorId = error ? `${id}-error` : undefined;
     <div style={lines} class:list={["field form-textarea", className]}>
       <label for={id} class="field-label text-style-main">
         <span>{label}</span>
-        {required && (
+        {required && REQUIRED_MARK && (
           <span aria-hidden="true" class="field-star">
             *
           </span>

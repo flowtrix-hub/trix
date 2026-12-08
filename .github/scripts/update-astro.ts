@@ -50,14 +50,16 @@ const newer = (a: string, b: string) => {
   for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i];
   return false;
 };
-// ponytail: only the plain ">=x.y.z" form counts; any other range is left to
-// `npm ci --engine-strict` in the workflow, which fails on a mismatch.
+// The floor is a range's first version: `^22.23.4 || ^24.15.0 || >=26.0.0`
+// starts at 22.23.4. ponytail: only that first version moves; a later line a
+// package stops supporting is left to `npm ci --engine-strict` in the
+// workflow, which fails on the mismatch.
 const floorOf = (range: string | undefined) =>
-  /^>=\s*(\d+\.\d+\.\d+)$/.exec(range?.trim() ?? "")?.[1];
+  /(\d+\.\d+\.\d+)/.exec(range ?? "")?.[1];
 
 const before = locked();
 const oldFloor = floorOf(readJson("package.json").engines?.node);
-if (!oldFloor) throw new Error("package.json → engines.node must be >=x.y.z");
+if (!oldFloor) throw new Error("package.json → engines.node names no version");
 
 npm("install", ...MANAGED.map((name) => `${name}@latest`));
 
@@ -70,7 +72,10 @@ for (const name of MANAGED) {
 }
 if (floor !== oldFloor) {
   const pkg = readJson("package.json");
-  pkg.engines = { ...pkg.engines, node: `>=${floor}` };
+  pkg.engines = {
+    ...pkg.engines,
+    node: pkg.engines.node.replace(oldFloor, floor),
+  };
   writeFileSync("package.json", `${JSON.stringify(pkg, null, 2)}\n`);
   for (const path of FLOOR_MENTIONS)
     writeFileSync(path, readFileSync(path, "utf8").replaceAll(oldFloor, floor));
@@ -92,7 +97,7 @@ const review = moved.some((name) => {
 });
 const changes = [
   ...moved.map((name) => `${name} ${before[name]} → ${after[name]}`),
-  ...(floor !== oldFloor ? [`Node >=${oldFloor} → >=${floor}`] : []),
+  ...(floor !== oldFloor ? [`Node ${oldFloor} → ${floor}`] : []),
 ];
 const outputs = {
   summary: changes.join(", ") || "npm audit fixes",

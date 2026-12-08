@@ -44,6 +44,8 @@ the date. The setting each one turns on is named in brackets, in
   screen reader visitors? Trix recommends yes. —
 - **Focus ring** (`FOCUS_RING`) — Trix's keyboard focus ring, or the browser's
   own? Trix recommends its own. —
+- **Required marks** (`REQUIRED_MARK`) — An asterisk after the label of each
+  required form field? Trix recommends yes. —
 - **Prefetch** (`PREFETCH`) — Pages load as soon as a link to them is hovered,
   so they open at once? Trix recommends yes. —
 - **Pause buttons** (`PAUSE_BUTTONS`) — A pause button on moving media, as WCAG

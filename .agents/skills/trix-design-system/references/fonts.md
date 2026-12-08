@@ -46,6 +46,14 @@ weight and style. A site matched to a source takes the files the source
 serves; a variable file in place of its static ones is a suggestion, since
 its metrics can differ.
 
+Files in `src/assets/fonts/<family>/` keep their licence beside them (`OFL.txt`
+or `LICENSE`; for a Google font, the family's `OFL.txt` from
+github.com/google/fonts) and get a section in `THIRD-PARTY-NOTICES.md` naming
+the font, its licence and that file. A font the site stops using leaves with
+its folder and its section, as Inter does when another family replaces it.
+`npm run check` fails on a font folder without either, and on a notice that
+points at a file that is gone.
+
 ## 3. Configure `astro.config.mjs`
 
 Each family is one entry in `fonts`. The `cssVariable` is how tokens refer

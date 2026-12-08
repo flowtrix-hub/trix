@@ -36,7 +36,7 @@ type Props = HTMLAttributes<"div"> & {
   large?: number;
   /** Lets the arrow at either end carry on round to the far end, once there are three slides or more. Set `false` to stop at the ends. */
   loop?: boolean;
-  /** With `auto` the row advances a step every 6 seconds, wrapping round at the end, and a pause button joins the arrows. */
+  /** With `auto` the row advances a step every 6 seconds, wrapping round at the end, and a pause button joins the arrows. Under reduced motion the row waits until that button is pressed. */
   playback?: "manual" | "auto";
   /** Where the arrows and dots sit. At `top` they share the first row with the `header` slot. */
   controls?: "bottom" | "top";
@@ -132,12 +132,13 @@ const modifiers = {
             data-step="1"
           />
         </div>
+        {/* Start until the script sets the row going: nothing moves before
+            it, nor under reduced motion until the visitor asks. */}
         {playback === "auto" && (
           <Button
             variant="play"
             emphasis="secondary"
-            label="Pause automatic rotation"
-            pressed
+            label="Start automatic rotation"
             data-toggle
           />
         )}
@@ -413,7 +414,8 @@ const modifiers = {
     );
 
     // Any one of these holds rotation: reduced motion, focus in the row, the
-    // row off screen, or the visitor's own Pause. Play lifts only the last.
+    // row off screen, or the visitor's own Pause. Start lifts the first and
+    // the last: it is the visitor's own choice, and outranks their system's.
     const holds = {
       system: calm.matches,
       focused: false,
@@ -438,15 +440,17 @@ const modifiers = {
       });
 
     if (rotates) {
-      // The button shows the visitor's own choice; the other holds wait
-      // on their own.
+      // The button shows what the visitor's choice and their system leave:
+      // Start while either holds the row. Focus and scrolling away pass on
+      // their own, so they leave it as it is.
       const apply = () => {
         const still = resting();
+        const wanted = !holds.system && !holds.stopped;
         host.classList.toggle("is-paused", still);
-        playButton?.toggleAttribute("data-playing", !holds.stopped);
+        playButton?.toggleAttribute("data-playing", wanted);
         playButton?.setAttribute(
           "aria-label",
-          `${holds.stopped ? "Start" : "Pause"} automatic rotation`,
+          `${wanted ? "Pause" : "Start"} automatic rotation`,
         );
         // Announced, every automatic step would talk over the page.
         status?.setAttribute("aria-live", still ? "polite" : "off");
@@ -456,9 +460,12 @@ const modifiers = {
         holds[key] = on;
         apply();
       };
-      playButton?.addEventListener("click", () =>
-        hold("stopped", !holds.stopped),
-      );
+      playButton?.addEventListener("click", () => {
+        const start = holds.system || holds.stopped;
+        // Pressing Start asks for this row to move, reduced motion or not.
+        holds.system = false;
+        hold("stopped", !start);
+      });
       calm.addEventListener("change", (e) => hold("system", e.matches), {
         signal,
       });

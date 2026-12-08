@@ -90,10 +90,11 @@ const side = variant === "side";
               emphasis="secondary"
             />
           </div>
+          {/* Start until the script sets the tabs going: nothing turns
+              before it, nor under reduced motion until the visitor asks. */}
           <Button
-            label="Pause automatic rotation"
+            label="Start automatic rotation"
             data-toggle
-            pressed
             variant="play"
             emphasis="secondary"
           />

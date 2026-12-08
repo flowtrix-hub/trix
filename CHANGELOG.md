@@ -1,5 +1,51 @@
 # Changelog
 
+## 1.2.1 — 2026-12-08
+
+Fixes from a review of two sites built on Trix, each checked again on 1.2.0
+before it was changed.
+
+- **`Filter`** shows "Nothing matches" once. The count line also showed it,
+  so it appeared twice; it is now read out by screen readers only. Clear all,
+  a field's own clear and removing the last tag move focus to the first field
+  without jumping the page, and never leave it under the sticky nav.
+- **`Slider` under reduced motion** offers Start, not Pause: the row stands
+  still until the visitor presses it, and then it plays. Before, the button
+  said Pause over a row that wasn't moving, and pressing it did nothing. Its
+  markup, and `Tabs`'s, says Start until the script sets rotation going.
+- **`animate` no longer costs the LCP.** Content waiting to reveal sits at 1%
+  opacity, not 0: Chrome never counts a fully transparent element as the
+  Largest Contentful Paint, so a hero image in an `animate` section handed it
+  to the skip link.
+- **Text laid out as flex or grid** with Trix's flex and grid classes loses its
+  leading-trim boxes, which had become items with a gap each. A class of your
+  own does the same with `&::before, &::after { content: none; }`.
+- **`Modal`**: a picture or video is never taller than the modal shows at
+  once, so a `Slider` of photos keeps its arrows and dots on screen. A taller
+  one shows whole, letterboxed.
+- **The sitemap reads each built page's robots tag**, so a page's own
+  `noindex` keeps it out, as `NOINDEX_ROUTES` did. An entry ending in `/*`
+  (`/blog/page/*`) covers every page below it.
+- **`TITLE_TEMPLATE`** in `src/consts.ts` writes each title, `{title} | {site}`
+  as before. A migration whose source titles are already whole sets
+  `"{title}"`, and nothing is added.
+- **`REQUIRED_MARK`**, a new choice: the asterisk after a required field's
+  label. On in Trix, so upgraded sites look as they did; the installer asks.
+- **Node:** `^22.23.4 || ^24.15.0 || >=26.0.0`, the versions every dependency
+  runs on. `>=22.23.4` let Node 23, 24.0–24.14 and 25 through, where
+  `npm ci --engine-strict` failed on jsdom. The installer, CI and the Astro
+  update read the new range.
+- **`tests/cms.ts`** leaves a site's own collections, routes and redirects out
+  of its copy; a site with its own `posts` collection failed it.
+- **`compare-pages.mjs`** counts what a visitor sees: words and form fields
+  inside `<main>` when both pages have one, nothing `hidden` or in a closed
+  dialog, and no `<option>` text. Cookie banners and select menus no longer
+  read as missing content.
+- **Font licences:** `npm run check` fails on a font folder without its
+  licence file or its section in `THIRD-PARTY-NOTICES.md`, and on a notice
+  pointing at a file that is gone. New projects' notice points at
+  `LICENSE-TRIX`.
+
 ## 1.2.0 — 2026-12-08
 
 Trix recommends and asks; the owner decides. How a site is built stays

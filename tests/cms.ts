@@ -606,6 +606,16 @@ try {
   ])
     if (existsSync(join(root, p)))
       cpSync(join(root, p), join(tmp, p), { recursive: true });
+  // A site's own collections, routes and redirects stay out of the copy, so
+  // the fixture's are the only ones the checks below find.
+  for (const p of [
+    "src/content",
+    "src/content.config.ts",
+    "src/pages/blog",
+    "src/pages/fr",
+    "public/_redirects",
+  ])
+    rmSync(join(tmp, p), { recursive: true, force: true });
   symlinkSync(join(root, "node_modules"), join(tmp, "node_modules"));
   const run = (args: string[]) =>
     execFileSync("node", args, {

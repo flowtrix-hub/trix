@@ -2,13 +2,15 @@
 /**
  * Components where /components never shows them, each one a bug once: tab
  * labels and field labels in any script, two Tabs on one page, a component
- * inside a Marquee, theme-invert inside nested themes, and Astro's ClientRouter swapping pages without
+ * inside a Marquee, theme-invert inside nested themes, an autoplaying Slider
+ * under reduced motion, photos in a Modal, text laid out as a row, a reveal
+ * around the hero, and Astro's ClientRouter swapping pages without
  * reloading them — then the whole site under the CSP that `CSP` in
  * src/consts.ts turns on. Also the slot helpers (src/utils/slots.ts), checked
  * against how a browser reads the same HTML.
  *
- * A scratch copy of the framework with the pages in tests/fixtures/pages,
- * ClientRouter in the layout and the color mode on its default, auto, built and driven in
+ * A scratch copy of the framework with the pages in tests/fixtures/pages and
+ * those in `pages` below, ClientRouter in the layout and the color mode on its default, auto, built and driven in
  * Chrome; then rebuilt with the CSP on and ClientRouter out. Framework only:
  * projects don't get it.
  *
@@ -17,7 +19,7 @@
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdtempSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { launch, serve } from "../scripts/measure/browser.ts";
@@ -118,6 +120,67 @@ const sample = () =>
     () => pieces[Math.floor(random() * pieces.length)],
   ).join("");
 
+// Test pages beside tests/fixtures/pages, each with what its checks measure.
+const picture = (width: number, height: number) =>
+  `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="gray"/></svg>`,
+  )}`;
+const pages: Record<string, string> = {
+  "slider-auto.astro": `---
+import Layout from "@/layouts/BaseLayout.astro";
+import Slider from "@/components/interactive/Slider.astro";
+---
+<Layout title="Slider auto">
+  <Slider label="Auto" playback="auto">
+    {[1, 2, 3, 4].map((n) => <p>Slide {n}</p>)}
+  </Slider>
+</Layout>`,
+  "modal-photos.astro": `---
+import Layout from "@/layouts/BaseLayout.astro";
+import Button from "@/components/Button.astro";
+import Modal from "@/components/interactive/Modal.astro";
+import Slider from "@/components/interactive/Slider.astro";
+---
+<Layout title="Modal photos">
+  <Button data-modal-open="small">Small</Button>
+  <Button data-modal-open="full">Full screen</Button>
+  <Modal id="small" label="Photos">
+    <Slider label="Photos">
+      <img src="${picture(800, 2400)}" width="800" height="2400" alt="Tall" />
+      <img src="${picture(2400, 800)}" width="2400" height="800" alt="Wide" />
+    </Slider>
+  </Modal>
+  <Modal id="full" label="Photos" variant="full-screen">
+    <Slider label="Photos">
+      <img src="${picture(800, 2400)}" width="800" height="2400" alt="Tall" />
+      <img src="${picture(2400, 800)}" width="2400" height="800" alt="Wide" />
+    </Slider>
+  </Modal>
+</Layout>`,
+  "text-rows.astro": `---
+import Layout from "@/layouts/BaseLayout.astro";
+import Icon from "@/components/media/Icon.astro";
+---
+<Layout title="Text rows">
+  <div>
+  <p id="row" class="text-style-small flex-horizontal-nowrap" style="gap: 1rem"><Icon name="check" /><span>Row</span></p>
+  <span id="inline" class="text-style-small display-inline-flex" style="gap: 1rem"><Icon name="check" /><span>Inline</span></span>
+  <p id="grid" class="text-style-small grid-autofit"><span>One</span><span>Two</span></p>
+  <p id="block" class="text-style-main">Block text keeps its trim.</p>
+  </div>
+</Layout>`,
+  "reveal-hero.astro": `---
+import Layout from "@/layouts/BaseLayout.astro";
+import Section from "@/components/wrapper/Section.astro";
+---
+<Layout title="Reveal hero">
+  <Section animate>
+    <p>Hello</p>
+    <img id="hero" src="/og-image.jpg" width="1200" height="630" alt="" fetchpriority="high" />
+  </Section>
+</Layout>`,
+};
+
 const root = resolve(import.meta.dirname, "..");
 const tmp = mkdtempSync(join(tmpdir(), "trix-components-"));
 const site = join(tmp, "site");
@@ -145,6 +208,8 @@ try {
   cpSync(join(root, "tests/fixtures/pages"), join(site, "src/pages/test"), {
     recursive: true,
   });
+  for (const [name, text] of Object.entries(pages))
+    writeFileSync(join(site, "src/pages/test", name), text);
   edit(
     "src/layouts/BaseLayout.astro",
     'import Reveal from "@/components/utility/Reveal.astro";',
@@ -764,6 +829,280 @@ try {
       );
       // Kept, so a reload comes back with the same items and the same scroll.
       assert.match(page.url(), /feed-page=2/);
+    });
+    await it("Filter: with nothing found, the empty state shows once and the count line says it to screen readers", async () => {
+      await page.goto(`${origin}/test/filter`);
+      await filter.getByRole("searchbox").fill("zzzz");
+      await page.waitForFunction(
+        () => !document.querySelector<HTMLElement>(".filter_empty")?.hidden,
+      );
+      const words = "Nothing matches. Remove a filter or try another search.";
+      // On screen: an element holding the words that takes up room.
+      const seen = await filter.evaluate(
+        (wrap, words) =>
+          [...wrap.querySelectorAll<HTMLElement>("*")]
+            .filter(
+              (el) =>
+                [...el.childNodes].some(
+                  (node) =>
+                    node.nodeType === Node.TEXT_NODE &&
+                    node.textContent?.includes(words),
+                ) &&
+                el.checkVisibility() &&
+                el.getBoundingClientRect().width > 1,
+            )
+            .map((el) => el.classList[0]),
+        words,
+      );
+      assert.deepEqual(seen, ["filter_empty"]);
+      assert.equal(await count(), words);
+    });
+    await it("Filter: Clear all focuses the first field with no jump, clear of the sticky nav", async () => {
+      // The field's box, the nav's lower edge and the scroll, at a moment.
+      const where = () =>
+        page.evaluate(() => {
+          const field = document.querySelector<HTMLElement>(
+            ".filter_wrap input[type=search]",
+          )!;
+          const { top, bottom } = field.getBoundingClientRect();
+          const nav = document.querySelector(".nav_wrap")!;
+          return {
+            top,
+            bottom,
+            below: nav.getBoundingClientRect().bottom,
+            y: scrollY,
+            focused: document.activeElement === field,
+          };
+        });
+      try {
+        // Beside the results the field is in view; above them, on a phone,
+        // it is a long way up.
+        for (const [width, height] of [
+          [1280, 800],
+          [390, 844],
+        ]) {
+          await page.setViewportSize({ width, height });
+          await page.goto(`${origin}/test/filter`);
+          await choice("furniture").click();
+          await filter
+            .locator(".filter_clear")
+            .evaluate((button) => button.scrollIntoView({ block: "center" }));
+          const before = await where();
+          const inView = before.top >= before.below && before.bottom <= height;
+          await filter.locator(".filter_clear").click();
+          // A smooth scroll arrives in its own time.
+          await page.waitForFunction(
+            () => {
+              const field = document.activeElement;
+              if (!(field instanceof HTMLInputElement)) return false;
+              const { top, bottom } = field.getBoundingClientRect();
+              const nav = document.querySelector(".nav_wrap")!;
+              return (
+                field.type === "search" &&
+                top >= nav.getBoundingClientRect().bottom &&
+                bottom <= innerHeight
+              );
+            },
+            null,
+            { timeout: 3000 },
+          );
+          const after = await where();
+          assert.ok(after.focused);
+          if (inView)
+            assert.equal(after.y, before.y, `${width}: the page stays put`);
+          else
+            assert.ok(
+              after.top - after.below < 48,
+              `${width}: the page moves only far enough to show the field, which sits ${after.top - after.below} below the nav`,
+            );
+        }
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
+    });
+    await it("auto Slider: Pause on show; under reduced motion it waits, offering Start, which sets it going", async () => {
+      const html = await (await fetch(`${origin}/test/slider-auto`)).text();
+      assert.match(
+        html,
+        /aria-label="Start automatic rotation"/,
+        "before its script the row is still, and says so",
+      );
+      assert.doesNotMatch(html, /data-playing/);
+      const ready = () =>
+        document.querySelector(".slider_wrap")?.classList.contains("is-ready");
+      await page.goto(`${origin}/test/slider-auto`);
+      await page.waitForFunction(ready);
+      assert.equal(
+        await page
+          .locator(".slider_wrap [data-toggle]")
+          .getAttribute("aria-label"),
+        "Pause automatic rotation",
+      );
+      const calm = await browser.newPage({
+        viewport: { width: 1280, height: 800 },
+        reducedMotion: "reduce",
+      });
+      calm.on("pageerror", (error) => errors.push(error.message));
+      try {
+        await calm.goto(`${origin}/test/slider-auto`);
+        await calm.waitForFunction(ready);
+        const slider = calm.locator(".slider_wrap");
+        const toggle = slider.locator("[data-toggle]");
+        const paused = () =>
+          slider.evaluate((wrap) => wrap.classList.contains("is-paused"));
+        assert.equal(
+          await toggle.getAttribute("aria-label"),
+          "Start automatic rotation",
+        );
+        assert.equal(await toggle.getAttribute("data-playing"), null);
+        assert.equal(await paused(), true);
+        const at = await slider
+          .locator(".slider_list")
+          .evaluate((list) => list.scrollLeft);
+        await toggle.click();
+        assert.equal(
+          await toggle.getAttribute("aria-label"),
+          "Pause automatic rotation",
+        );
+        assert.equal(await paused(), false);
+        // The first automatic step comes six seconds on.
+        await calm.waitForFunction(
+          (at) => document.querySelector(".slider_list")!.scrollLeft !== at,
+          at,
+          { timeout: 8000 },
+        );
+        await toggle.click();
+        assert.equal(
+          await toggle.getAttribute("aria-label"),
+          "Start automatic rotation",
+        );
+        assert.equal(await paused(), true);
+      } finally {
+        await calm.close();
+      }
+    });
+    await it("Modal: a tall photo stops at the screen, its Slider's arrows and dots in view; a wide one keeps its size", async () => {
+      try {
+        for (const [width, height] of [
+          [1440, 900],
+          [1440, 700],
+          [390, 844],
+        ])
+          for (const id of ["small", "full"]) {
+            await page.setViewportSize({ width, height });
+            await page.goto(`${origin}/test/modal-photos`);
+            await page.locator(`[data-modal-open="${id}"]`).click();
+            // Measured once the opening transition has run.
+            await page.waitForFunction(
+              (id) =>
+                (document.getElementById(id) as HTMLDialogElement).open &&
+                document
+                  .getAnimations()
+                  .every((animation) => animation.playState !== "running"),
+              id,
+            );
+            const seen = await page.evaluate((id) => {
+              const dialog = document.getElementById(id)!;
+              const [tall, wide] = dialog.querySelectorAll("img");
+              const controls = [
+                ...dialog.querySelectorAll(
+                  ".slider_steps [data-step], .slider_marker",
+                ),
+              ];
+              // In the window and the topmost thing where it is.
+              const reachable = (control: Element) => {
+                const box = control.getBoundingClientRect();
+                const hit = document.elementFromPoint(
+                  box.x + box.width / 2,
+                  box.y + box.height / 2,
+                );
+                return (
+                  box.top >= 0 &&
+                  box.bottom <= innerHeight &&
+                  control.contains(hit)
+                );
+              };
+              const { width, height } = wide.getBoundingClientRect();
+              return {
+                tall: Math.round(tall.getBoundingClientRect().bottom),
+                ratio: width / height,
+                controls: controls.length,
+                reachable: controls.filter(reachable).length,
+              };
+            }, id);
+            const at = `${id} at ${width}×${height}`;
+            assert.ok(
+              seen.tall <= height,
+              `${at}: the tall photo runs to ${seen.tall}`,
+            );
+            assert.ok(seen.controls > 0, `${at}: the Slider has controls`);
+            assert.equal(seen.reachable, seen.controls, `${at}: controls`);
+            assert.ok(Math.abs(seen.ratio - 3) < 0.02, `${at}: wide photo`);
+          }
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
+    });
+    await it("text laid out as a row or a grid by Trix's classes has no gap from its trim; block text keeps the trim", async () => {
+      await page.goto(`${origin}/test/text-rows`);
+      const seen = await page.evaluate(() => {
+        const edges = (id: string) => {
+          const box = document.getElementById(id)!.getBoundingClientRect();
+          const cells = [...document.getElementById(id)!.children].map(
+            (child) => child.getBoundingClientRect(),
+          );
+          return {
+            start: Math.round(cells[0].left - box.left),
+            end: Math.round(box.right - cells.at(-1)!.right),
+            oneRow: cells.every(
+              (cell) => Math.abs(cell.top - cells[0].top) < 1,
+            ),
+          };
+        };
+        return {
+          row: edges("row"),
+          inline: edges("inline"),
+          grid: edges("grid"),
+          block: getComputedStyle(document.getElementById("block")!, "::before")
+            .content,
+        };
+      });
+      assert.equal(seen.row.start, 0, "the row starts with its icon");
+      assert.deepEqual(
+        [seen.inline.start, seen.inline.end],
+        [0, 0],
+        "nothing either side of the inline row",
+      );
+      assert.ok(
+        seen.grid.start === 0 && seen.grid.oneRow,
+        "the grid's cells hold its own children",
+      );
+      assert.equal(seen.block, '""', "block text keeps its trim");
+    });
+    await it("Reveal: a hero image in an animate block is still the Largest Contentful Paint", async () => {
+      const fresh = await browser.newPage({
+        viewport: { width: 1280, height: 800 },
+      });
+      fresh.on("pageerror", (error) => errors.push(error.message));
+      try {
+        await fresh.addInitScript(() => {
+          const largest: string[] = [];
+          Reflect.set(window, "largest", largest);
+          new PerformanceObserver((list) => {
+            for (const entry of list.getEntries() as LargestContentfulPaint[])
+              largest.push(entry.element?.id ?? "");
+          }).observe({ type: "largest-contentful-paint", buffered: true });
+        });
+        await fresh.goto(`${origin}/test/reveal-hero`);
+        // Chrome passes over an element first painted at opacity 0.
+        await fresh.waitForFunction(
+          () => (Reflect.get(window, "largest") as string[]).includes("hero"),
+          null,
+          { timeout: 5000 },
+        );
+      } finally {
+        await fresh.close();
+      }
     });
 
     // /components → /style-guide → /components, swapped in place.

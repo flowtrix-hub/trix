@@ -183,6 +183,8 @@ if (
       --_backdrop: color-mix(in lab, black 60%, transparent);
       /* Keeps the first lines of the body clear of the close button. */
       --_close: calc(2.75em + var(--space-4) * 2);
+      /* The height the content can take: the screen, less the padding. */
+      --_room: calc(100dvh - var(--site-margin) * 2);
       width: 100%;
       max-width: none;
       height: 100%;
@@ -252,6 +254,7 @@ if (
     .modal_wrap.side-panel {
       --_panel: 28rem;
       --_from: var(--_panel) 0;
+      --_room: 100dvh;
       padding: 0;
       align-items: stretch;
       justify-content: end;
@@ -260,6 +263,7 @@ if (
     .modal_wrap.full-screen {
       --_from: 0 0;
       --_body: 0 2rem;
+      --_room: 100dvh;
       padding: 0;
       align-items: stretch;
     }
@@ -324,6 +328,15 @@ if (
 
     .modal_body {
       padding: var(--_close) var(--space-6) var(--space-7);
+    }
+
+    /* A picture or video is never taller than the body shows at once, less
+       one row the close button's height beneath it for what goes with it: a
+       Slider's arrows and dots, or a caption. A taller one shows whole,
+       letterboxed, since a picture opened large is opened to be seen. */
+    .modal_body :is(img, video) {
+      max-height: calc(var(--_room) - var(--_close) * 2 - var(--space-7));
+      object-fit: contain;
     }
 
     .modal_wrap.full-screen .modal_body {

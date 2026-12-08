@@ -5,7 +5,9 @@
  * keeps a Finsweet attribute fails it; the framework's own imports and a
  * package the owner allowed in `trix.allow` pass. Rule 6: a table built from
  * `div`s with ARIA roles fails, a real `<table>` passes. Rules 1 and 3: a px
- * length or media query marked `kept from the source` passes. Runs on a copy
+ * length or media query marked `kept from the source` passes. Rule 7: a font
+ * folder without its licence file or its section in THIRD-PARTY-NOTICES.md
+ * fails, and so does a notice pointing at a file that is gone. Runs on a copy
  * of src/.
  *
  * Usage
@@ -19,6 +21,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -28,7 +31,12 @@ const root = mkdtempSync(join(tmpdir(), "trix-conventions-"));
 cpSync("src", join(root, "src"), { recursive: true });
 mkdirSync(join(root, "scripts"));
 cpSync("scripts/conventions.ts", join(root, "scripts/conventions.ts"));
-for (const file of ["astro.config.mjs", "package.json"])
+for (const file of [
+  "astro.config.mjs",
+  "package.json",
+  "LICENSE",
+  "THIRD-PARTY-NOTICES.md",
+])
   cpSync(file, join(root, file));
 
 const check = () => {
@@ -163,6 +171,36 @@ assert.doesNotMatch(
   "kept is not failed",
 );
 
+// Rule 7: a font's licence and its notice travel with its files.
+mkdirSync(join(root, "src/assets/fonts/onest"));
+writeFileSync(join(root, "src/assets/fonts/onest/onest.woff2"), "");
+({ out } = check());
+assert.match(out, /fonts\/onest\/ {2}holds no licence file/);
+assert.match(
+  out,
+  /fonts\/onest\/ {2}has no section in THIRD-PARTY-NOTICES\.md/,
+);
+writeFileSync(join(root, "src/assets/fonts/onest/OFL.txt"), "");
+const notices = join(root, "THIRD-PARTY-NOTICES.md");
+writeFileSync(
+  notices,
+  readFileSync(notices, "utf8") +
+    "\n## Onest\n\nIn `src/assets/fonts/onest/`, [OFL](src/assets/fonts/onest/OFL.txt).\n",
+);
+({ out } = check());
+assert.doesNotMatch(
+  out,
+  /fonts\/onest\//,
+  "a font with its licence and notice passes",
+);
+rmSync(join(root, "src/assets/fonts/inter"), { recursive: true });
+({ out } = check());
+assert.match(
+  out,
+  /THIRD-PARTY-NOTICES\.md:\d+ {2}points at src\/assets\/fonts\/inter\/LICENSE, which doesn't exist/,
+  "a notice for a font that left fails",
+);
+
 console.log(
-  "The our-own-code, real-table and kept-from-the-source rules hold: 15 cases pass.",
+  "The our-own-code, real-table, kept-from-the-source and notices rules hold: 19 cases pass.",
 );
