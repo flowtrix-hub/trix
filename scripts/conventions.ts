@@ -213,10 +213,20 @@ for (const { path, text } of sources) {
       `${path}:${lineOf(text, m.index)}  loads ${m[1]} — a service goes through /trix-consent, or its host is allowed in package.json → trix.allow with the reason; behaviour is our own code (TRIX.md → Behaviour: our own code)`,
     );
   }
-  for (const m of text.matchAll(/\s(fs-[a-z][\w-]*)(?=[\s=>/])/g))
-    problems.push(
-      `${path}:${lineOf(text, m.index)}  ${m[1]} is a Finsweet attribute — rebuild it in the component (TRIX.md → Behaviour: our own code)`,
+  // An owner who keeps Finsweet allows its package, as any other library.
+  if (allowed5.has("@finsweet/attributes")) continue;
+  // Attribute names only: a value (`class="fs-lg"`), an expression or prose
+  // that names one is not Finsweet running. Values are blanked to equal
+  // length so each match keeps its line.
+  for (const tag of text.matchAll(/<[A-Za-z][^>]*>/g)) {
+    const names = tag[0].replace(/"[^"]*"|'[^']*'|\{[^{}]*\}/g, (v) =>
+      " ".repeat(v.length),
     );
+    for (const m of names.matchAll(/\s(fs-[a-z][\w-]*)(?=[\s=>/])/g))
+      problems.push(
+        `${path}:${lineOf(text, tag.index + m.index)}  ${m[1]} is a Finsweet attribute — rebuild it in the component, or allow @finsweet/attributes in package.json → trix.allow with the reason (TRIX.md → Behaviour: our own code)`,
+      );
+  }
 }
 
 // 6. Real tables (TRIX.md → Building a page). A `div` dressed as a table with

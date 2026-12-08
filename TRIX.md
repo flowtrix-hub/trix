@@ -363,7 +363,8 @@ and imports from `astro:`, `astro/` and Node built-ins (`node:`).
 
 `npm run check` fails on:
 
-- an `fs-` Finsweet attribute in an `.astro` file;
+- an `fs-` Finsweet attribute on an element in an `.astro` file, unless
+  `trix.allow` names `@finsweet/attributes`;
 - an import in `src/` of a package that is neither exempt nor in `trix.allow`;
 - a `<script src>` to a host not in `trix.allow`.
 
