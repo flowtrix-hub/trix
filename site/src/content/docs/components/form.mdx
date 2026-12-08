@@ -6,7 +6,7 @@ component: form/Form
 ---
 
 ```astro live stage="stack"
-<Form name="docs-contact">
+<Form name="docs-contact" demo>
   <Fieldset legend="Contact" variant="columns">
     <Input variant="first-name" required />
     <Input variant="last-name" />
@@ -47,8 +47,10 @@ page, with the fields written into its address, much as following a link would.
 
 Leave `action` off while you build and try out the form, before a backend is
 picked. Then nothing is sent: the form runs its checks and shows
-`successMessage`. The dev server prints a warning about the missing endpoint,
-so a form that isn't connected doesn't reach launch unnoticed.
+`successMessage`, and the dev server prints a warning about the missing
+endpoint. The build stops on it, so a form that only looks as if it sends never
+reaches a live site. A form that is only on show, like the one above, says so
+with `demo`.
 
 ## Props
 
