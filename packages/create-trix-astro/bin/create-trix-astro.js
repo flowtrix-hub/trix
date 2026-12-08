@@ -269,7 +269,7 @@ async function askChoices(rl) {
     if (c.when && !c.when(answers)) continue;
     const value = await pick(
       rl,
-      `\n${bold(c.label)}: ${c.ask} ${dim(`Trix recommends ${c.recommended}.`)}\n`,
+      `\n${bold(c.label)}: ${c.ask}\n  Trix recommends ${bold(c.recommended)}.`,
       c.options,
     );
     if (value) answers[c.key] = { value, by: "the owner" };
