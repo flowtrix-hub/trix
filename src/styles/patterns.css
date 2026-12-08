@@ -301,17 +301,22 @@
   The Reveal script indexes each child of a data-animate element and adds
   is-revealed once the element scrolls into view, which starts the staggered
   entrance. A page that has data-animate but not the script keeps it hidden.
+
+  Hidden is 1% opaque, not 0: Chrome never counts an element painted fully
+  transparent as the Largest Contentful Paint, even once it fades in, so a
+  hero image in an animate block would hand LCP to some small text. 1% looks
+  the same as nothing.
 */
 @keyframes reveal {
   from {
     translate: 0 var(--reveal-distance);
-    opacity: 0;
+    opacity: 0.01;
   }
 }
 
 @media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   [data-animate]:not(.is-revealed) > * {
-    opacity: 0;
+    opacity: 0.01;
   }
 
   [data-animate].is-revealed > * {

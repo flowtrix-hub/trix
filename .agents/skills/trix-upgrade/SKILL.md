@@ -298,9 +298,10 @@ Before step 9, trace each difference to the file in step 4's grid it came
 from. The owner may accept an upstream fix; anything else is reopened and
 merged again.
 
-### 9. The choices new in 1.2.0
+### 9. The choices new in 1.2.0 and since
 
-Only for an upgrade across 1.2.0. From that release the optional parts of
+Only for an upgrade across 1.2.0 or a later release that adds a choice
+(`REQUIRED_MARK` in 1.2.1). From 1.2.0 the optional parts of
 Trix are the owner's to choose (`TRIX.md` → The owner's choices). The merge
 brings each new setting in `src/consts.ts` at Trix's value, which is on, so
 the site behaves as it did; the security headers, `wrangler.jsonc` and CI's
@@ -309,7 +310,7 @@ answers.
 
 1. If `PROJECT.md` has no **Choices** section, copy `latest`'s in before
    **Sources**, and end each line with "Not asked yet, so as before the
-   upgrade."
+   upgrade." If it has one, add the lines it lacks the same way.
 2. Offer each choice to the owner, one at a time or as a short list: Trix's
    recommendation in a line, why, and what the site does now.
 3. On an answer that differs from what the site does now, change the site to

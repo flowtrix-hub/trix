@@ -736,6 +736,9 @@ audit from the `trix-audit-props` skill.
       and `Img` show the pattern.
 - [ ] Restyling a library component means adding to it, a variant or a prop,
       rather than making a copy.
+- [ ] A heading, paragraph or `text-style-*` element the component lays out
+      as flex or grid switches its trim boxes off in its own rule:
+      `&::before, &::after { content: none; }`.
 - [ ] Copy a shared prop's tooltip from a component that already has it
       (`render`'s is the same everywhere); change it only where this
       component's prop does something else.

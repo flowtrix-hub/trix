@@ -495,8 +495,18 @@ const stepped = paging === "more" || paging === "infinite";
       clearName(`${is.key}-to`);
     };
 
-    const focusFirst = (within: ParentNode) =>
-      within.querySelector<HTMLElement>("input, select")?.focus();
+    // Focus alone scrolls the field to wherever the browser likes: far from
+    // where the visitor was, or under a sticky nav. The page moves only when
+    // the field is out of sight, and only as far as its scroll margin, which
+    // keeps it clear of the nav.
+    const focusFirst = (within: ParentNode) => {
+      const field = within.querySelector<HTMLElement>("input, select");
+      field?.focus({ preventScroll: true });
+      field?.scrollIntoView({
+        block: "nearest",
+        behavior: reduce.matches ? "auto" : "smooth",
+      });
+    };
 
     const makeTag = (text: string, remove: () => void) => {
       const item = document.createElement("li");
@@ -678,11 +688,21 @@ const stepped = paging === "more" || paging === "infinite";
         to: end,
       };
       empty.hidden = found.length > 0;
-      status.textContent = found.length
-        ? countText.replace(/\{(\w+)\}/g, (token, name: string) =>
+      if (found.length)
+        status.textContent = countText.replace(
+          /\{(\w+)\}/g,
+          (token, name: string) =>
             Object.hasOwn(tokens, name) ? count.format(tokens[name]) : token,
-          )
-        : (empty.textContent ?? "").trim();
+        );
+      else {
+        // The empty state already shows these words, and it is no live
+        // region: the count line says them to screen readers alone, so
+        // they are seen once and heard once.
+        const heard = document.createElement("span");
+        heard.className = "sr-only";
+        heard.textContent = (empty.textContent ?? "").trim();
+        status.replaceChildren(heard);
+      }
       // A new order is heard, not seen: the sort control already shows it.
       if (sorted) {
         const said = document.createElement("span");
@@ -847,6 +867,13 @@ const stepped = paging === "more" || paging === "infinite";
 
     .filter_form > .filter-field {
       flex: 1 1 14rem;
+    }
+
+    /* Clear all and a field's own clear bring the field they focus into
+       view this far inside the window, below a sticky nav. */
+    .filter_form :is(input, select) {
+      scroll-margin-block: calc(var(--nav-offset) + var(--space-4))
+        var(--space-4);
     }
 
     @media (width >= 48rem) {

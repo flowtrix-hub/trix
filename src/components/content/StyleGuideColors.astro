@@ -278,6 +278,12 @@ const title = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
       flex-direction: column;
       gap: var(--space-1);
       margin: 0;
+
+      /* Flex text: no trim boxes as items of their own (base.css). */
+      &::before,
+      &::after {
+        content: none;
+      }
       font-variant-numeric: tabular-nums;
       > .text-style-small {
         color: var(--text-2);

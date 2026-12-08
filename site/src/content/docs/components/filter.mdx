@@ -174,8 +174,11 @@ Above the results, the count is announced to screen readers as it changes,
 and a new sort with it: "Sorted by Price, low to high, Showing 1–12 of 40".
 `countText` sets its words: `{results}` matching, `{total}` in all, `{shown}`
 on screen, `{from}` and `{to}` on this page. Each choice gets a tag that
-removes it, and "Clear all" clears every choice but the sort. The `empty` slot
-shows when nothing matches.
+removes it, and "Clear all" clears every choice but the sort and puts focus on
+the first field; the page moves only if that field is out of sight, and then
+only far enough to show it below the nav. The `empty` slot shows when nothing
+matches, and the count line gives its words to screen readers alone, so they
+are seen once and heard once.
 
 The choice is kept in the URL — `?category=design&sort=date-desc&page=2` — so
 a shared, reloaded or bookmarked link opens the same results. A `Filter` with

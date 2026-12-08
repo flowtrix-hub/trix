@@ -23,7 +23,10 @@ component, which `BaseLayout` includes — a custom layout must include it too.
 
 The content is never hidden from anyone who can't see it animate: visitors who
 prefer reduced motion, printed pages, and browsers without JavaScript see it
-straight away.
+straight away. Until it reveals, it is 1% opaque rather than fully
+transparent: that looks the same, and Chrome still counts a hero image inside
+an `animate` block as the page's Largest Contentful Paint, which it never does
+for an element first painted at 0.
 
 ## Hover and open
 

@@ -42,6 +42,22 @@ Give it an `id`, without which it renders nothing. Then any of these opens it:
 - on a link, an `href` of `#<id>`;
 - in the page's address, `?modal=<id>`, which suits a link sent by email.
 
+## Pictures and video
+
+Content longer than the screen scrolls inside the modal. A picture or video
+never does: it stops at the height the modal shows at once, less a row for
+what goes beneath it, so a `Slider` of photos keeps its arrows and dots on
+screen. A taller picture shows whole, letterboxed, never cropped.
+
+```astro
+<Modal id="photos" label="Photos" variant="full-screen">
+  <Slider label="Photos">
+    <Img src={tall} alt="…" />
+    <Img src={wide} alt="…" />
+  </Slider>
+</Modal>
+```
+
 ## Opening on load
 
 `openOnLoad` brings the dialog up by itself when the page loads, for a

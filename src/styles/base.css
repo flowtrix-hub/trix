@@ -179,6 +179,20 @@ select:has(option[value=""]:checked) {
 }
 
 /*
+  Text whose own element is laid out as flex or grid would make those two
+  pseudo-elements items of their own, each with a gap beside it, or a grid
+  cell each. Trix's flex and grid classes turn them off. A class of your own
+  that lays text out that way does it in its own rule, as .field-error does:
+  &::before, &::after { content: none; }
+*/
+:is(h1, h2, h3, h4, h5, h6, p, [class*="text-style-"]):is(.flex-horizontal-wrap, .flex-horizontal-nowrap, .flex-vertical-wrap, .flex-vertical-nowrap, .grid-autofit, .grid-autofill, .display-inline-flex, .display-inline-grid) {
+  &::before,
+  &::after {
+    content: none;
+  }
+}
+
+/*
   A list item's opening heading, paragraph or text style drops the empty box
   above its text: an outside marker would sit on that box's line, alone above
   the words. The top trim becomes a negative margin on the block itself (lh
