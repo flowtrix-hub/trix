@@ -114,10 +114,6 @@ h6 {
   overflow-wrap: anywhere;
 }
 
-p {
-  text-wrap: pretty;
-}
-
 label {
   font-weight: inherit;
 }
