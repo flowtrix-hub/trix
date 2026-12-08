@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 — 2026-12-08
 
 Trix recommends and asks; the owner decides. How a site is built stays
 Trix's: components, tokens, plain CSS. What it does, how it looks and where
