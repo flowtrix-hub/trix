@@ -28,8 +28,8 @@ When the trees disagree and the merge can't settle it, ask the owner.
 - `CHANGELOG.md` says what every release changed. Read it in step 4, before you
   look at any diff.
 - Trix records its version twice: in `CHANGELOG.md`, and as `trix.version` in
-  `package.json`.
-- This skill: version `1.2.0`.
+  `package.json`. This skill has no version of its own: it is the one in the
+  release you fetched it from.
 
 ## The starting point
 
