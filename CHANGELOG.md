@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.2.2 — 2026-12-09
+
+Two fixes found since 1.2.1, one of them by the first site upgraded to it,
+and a Wrangler security fix.
 
 - `/trix-upgrade` no longer says it is version 1.2.0. That line was never
   changed after Trix 1.0.0, so it disagreed with every release since; the
@@ -11,6 +14,10 @@
   every page. Each typed node now counts; a node without `@type`, or a block
   without `@context`, is still invalid. `npm run test:seo` covers it.
   ([#30](https://github.com/flowtrix-hub/trix/issues/30))
+- Wrangler 4.172.1. `wrangler dev --remote` now refuses browser requests from
+  other origins, so a website open in the same browser can't use a running
+  remote preview with your Cloudflare credentials. Wrangler 4.172 also
+  installs `@cloudflare/workers-types` itself.
 
 ## 1.2.1 — 2026-12-08
 
