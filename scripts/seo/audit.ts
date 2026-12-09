@@ -202,8 +202,16 @@ const visit = async (page: import("playwright-core").Page, path: string) => {
         try {
           const j = JSON.parse(s.textContent ?? "");
           for (const item of Array.isArray(j) ? j : [j]) {
-            if (!item["@context"] || !item["@type"]) invalid++;
-            else types.push(String(item["@type"]));
+            // A @graph block keeps its types on the nodes, which share its
+            // @context.
+            const nodes = Array.isArray(item["@graph"])
+              ? item["@graph"]
+              : [item];
+            for (const node of nodes) {
+              if (!(node["@context"] ?? item["@context"]) || !node["@type"])
+                invalid++;
+              else types.push(String(node["@type"]));
+            }
           }
         } catch {
           invalid++;
