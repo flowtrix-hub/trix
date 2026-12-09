@@ -58,9 +58,30 @@ and makes the title pattern and the required-field asterisk the owner's too.
 
 ## Later
 
-- Raised by that review, not decided: hybrid rendering with CMS preview, site
-  search, a form backend, an i18n starter, visual-regression and Lighthouse
-  budgets in CI, Dependabot, serving from a sub-path, embedded video.
+- Raised by that review, not decided:
+  - Sites: hybrid rendering with CMS preview, site search, a form backend, an
+    i18n starter, embedded video, an image CDN, and build times measured at
+    thousands of pages.
+  - Components: Pagination, Table, Toast, Gallery, DatePicker and thumbnails
+    for `Slider`; Counter, Lightbox and LogoMarquee; a fill mode for `Nav`; a
+    pill `Button` that lifts on hover; `Form` sending JSON, underlined fields
+    and an `--error` colour role; load-more, dropdown and prompt options for
+    `Filter`; an interval and controls over the slides for `Slider`; one
+    switch that keeps a site out of search engines until launch.
+  - Migrations: components that take the source's class names and CSS as
+    their look; a token map built one to one from the source's variables; a
+    single switch for consent, and keeping a consent tool the site already
+    has.
+  - Security and delivery: the CSP sent as a header, so `ClientRouter` works
+    under it; redirects that match query strings; serving from a sub-path; a
+    smaller consent script; web vitals and error reporting.
+  - CI and tooling: visual regression against the source and Lighthouse
+    budgets, Dependabot, the dev server's address read from
+    `npx astro dev status` rather than assumed, and notes that several agents
+    can keep without colliding.
+  - Distribution: Trix as a versioned npm package with a long-term-support
+    line, a monorepo template for a family of sites, and Figma variables
+    synced both ways.
 
 - A published Figma community file mirroring the component library.
 - More headless sources for `cmsLoader`: Contentful, Storyblok, Ghost (files
