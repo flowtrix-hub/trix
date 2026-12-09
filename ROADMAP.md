@@ -55,6 +55,8 @@ banner, none of them asked for. From 1.2.0 Trix recommends and asks:
 
 1.2.1 fixes what a review of two sites built on Trix found still wrong on 1.2.0,
 and makes the title pattern and the required-field asterisk the owner's too.
+1.2.2 fixes the SEO audit for JSON-LD written as a `@graph`, found by the
+first site upgraded to 1.2.1.
 
 ## Later
 
