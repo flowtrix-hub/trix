@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `/trix-upgrade` no longer says it is version 1.2.0. That line was never
+  changed after Trix 1.0.0, so it disagreed with every release since; the
+  skill's version is the release it comes from.
+
 ## 1.2.1 — 2026-12-08
 
 Fixes from a review of two sites built on Trix, each checked again on 1.2.0

@@ -76,9 +76,9 @@ and makes the title pattern and the required-field asterisk the owner's too.
     under it; redirects that match query strings; serving from a sub-path; a
     smaller consent script; web vitals and error reporting.
   - CI and tooling: visual regression against the source and Lighthouse
-    budgets, Dependabot, the dev server's address read from
-    `npx astro dev status` rather than assumed, and notes that several agents
-    can keep without colliding.
+    budgets, Dependabot, actions pinned to a commit rather than a tag, the
+    dev server's address read from `npx astro dev status` rather than assumed,
+    and notes that several agents can keep without colliding.
   - Distribution: Trix as a versioned npm package with a long-term-support
     line, a monorepo template for a family of sites, and Figma variables
     synced both ways.
