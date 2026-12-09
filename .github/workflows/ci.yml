@@ -71,6 +71,8 @@ jobs:
 
       - run: npm run test:import-figma
 
+      - run: npm run test:seo
+
       - name: The installer (framework only)
         if: hashFiles('packages/create-trix-astro/package.json') != ''
         run: npm run test:create

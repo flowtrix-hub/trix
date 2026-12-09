@@ -5,6 +5,12 @@
 - `/trix-upgrade` no longer says it is version 1.2.0. That line was never
   changed after Trix 1.0.0, so it disagreed with every release since; the
   skill's version is the release it comes from.
+- `npm run seo` reads a JSON-LD block that keeps its nodes in `@graph`.
+  It counted every such block as invalid and left its types out of the report,
+  so a site that writes its Organization and WebSite data that way failed on
+  every page. Each typed node now counts; a node without `@type`, or a block
+  without `@context`, is still invalid. `npm run test:seo` covers it.
+  ([#30](https://github.com/flowtrix-hub/trix/issues/30))
 
 ## 1.2.1 — 2026-12-08
 
