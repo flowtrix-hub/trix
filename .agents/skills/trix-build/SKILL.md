@@ -123,8 +123,10 @@ npm run seo     # what search engines read, page by page
 ```
 
 Read the `CMS-ready warnings` block `npm run check` prints before calling a
-section done: hardcoded copy, repeated CSS, and a prop with no doc comment each
-mean the section is not yet a content block (`TRIX.md` → CMS-ready).
+section done (`TRIX.md` → CMS-ready). Clear hardcoded copy, a prop with no doc
+comment and a `set:html` that takes a prop. A repeated-CSS line means compare
+the rules: fold true copies into one component with a variant; a look-alike
+stays as it is. Never rename a class to silence the line.
 
 Then look at it: 390px and 1440px, every theme the page uses, the grid
 overlay (Shift+G) against the design, and with reduced motion on. A change

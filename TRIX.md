@@ -477,7 +477,8 @@ CSP on.
 10. **No repeated CSS:** the same declarations in three components, or the same
     class role in three content or section components. Warning.
 11. **Prop docs:** every prop of a content, section or chrome component has a
-    one-line doc comment.
+    one-line doc comment, and so does every field of its types, item types
+    included. `class` is the exception.
 
 Rules 8 and 11 are warnings while `CMS_READY` is `false`; 9 and 10 always are.
 Warnings print under `CMS-ready warnings (N):` and never fail the run.
@@ -697,17 +698,23 @@ on its own, a `Modal` or a framework island, goes inside a content block, so
 ([Checks](#checks), rules 8 to 11). **No HTML props** fails a `set:html` that
 takes a prop's value, however the prop is renamed on the way; HTML from a slot
 is fine, and so is `RichText`. **Prop docs** fails a prop of a content,
-section or chrome component with no one-line doc comment. While `CMS_READY` is
+section or chrome component with no one-line doc comment, and a field of its
+types, item types included (`links?: { label: string; href: string }[]`),
+because the CMS import guide lists them; `class` explains itself and is
+excepted. While `CMS_READY` is
 `false`, or when `src/consts.ts` doesn't set it, both are warnings. Two more
 only ever warn. **Hardcoded copy** is a text node of three or more words in a
-content, section or chrome component, outside `aria-hidden` and `role="img"`:
-make it a prop whose default is that text. **Repeated CSS** is the same block
+content, section or chrome component, outside `aria-hidden` and `role="img"`,
+inside a `{render && (…)}` or a `.map(…)` as much as beside them: make it a prop
+whose default is that text. **Repeated CSS** is the same block
 of three or more declarations in three components, or the same class role
 (`_badge` in `price_badge`) in three content or section components: share it
 as a component or a variant, or compare the rules and keep a look-alike. A
 shared class name alone is not a copy. Warnings print under `CMS-ready
 warnings (N):` and never fail the run. A new project prints none. The demo's
-own components are not CMS content, so the copy and class checks skip them.
+own components are not CMS content, so the copy, class and repeated-CSS checks
+skip them; repeated CSS also leaves out `@property` bodies and `@keyframes`
+steps.
 
 **Proving a refactor.** `npm run snapshot` saves the build; after the change,
 `npm run snapshot:diff` builds again and names every file that differs. Moving

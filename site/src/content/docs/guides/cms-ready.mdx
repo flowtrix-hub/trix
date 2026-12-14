@@ -62,10 +62,13 @@ keeps something a check rejects, such as two h1s from a migrated source.
 - **No HTML props** fails a `set:html` that takes a prop's value, however the
   prop is renamed on the way. HTML from a slot is fine, and so is `RichText`.
 - **Prop docs** fails a prop of a content, section or chrome component with no
-  one-line doc comment. The CMS import guide reads them.
+  one-line doc comment, and a field of its types, item types included
+  (`links?: { label: string; href: string }[]`). The CMS import guide reads
+  them. `class` explains itself and takes none.
 - **Hardcoded copy** warns on a text node of three or more words in a
   content, section or chrome component, outside `aria-hidden` and
-  `role="img"`. Make it a prop whose default is that text.
+  `role="img"`, inside a `{render && (…)}` or a `.map(…)` as much as beside
+  them. Make it a prop whose default is that text.
 - **Repeated CSS** warns on the same block of three or more declarations in
   three components, or the same class role (`_badge`) in three content or
   section components. Share it as a component or a variant, or compare the
@@ -73,7 +76,10 @@ keeps something a check rejects, such as two h1s from a migrated source.
 
 The first two are warnings while `CMS_READY` is `false`, like the `seo`
 findings. The other two are always warnings. They print under `CMS-ready
-warnings`, never fail the run, and a new project prints none.
+warnings`, never fail the run, and a new project prints none. The demo's own
+components are not CMS content, so the copy, class and repeated-CSS checks
+skip them; repeated CSS also leaves out `@property` bodies and `@keyframes`
+steps.
 
 ## Proving a refactor
 
