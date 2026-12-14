@@ -357,6 +357,42 @@ try {
         /Acme/,
       );
     });
+    await it("the theme switch sits in the bar: left of the menu button on a phone, after the links when wide", async () => {
+      const box = (selector: string) =>
+        page.locator(selector).first().boundingBox();
+      try {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto(`${origin}/test/img-alt`);
+        const theme = await box(".nav_theme");
+        const toggle = await box(".nav_toggle");
+        assert.ok(theme && toggle, "both show without opening the menu");
+        assert.ok(
+          theme.x + theme.width <= toggle.x,
+          "the switch is left of the button",
+        );
+        assert.ok(
+          Math.abs(
+            theme.y + theme.height / 2 - (toggle.y + toggle.height / 2),
+          ) < 2,
+          "and centred on the same line",
+        );
+        assert.equal(
+          await page.locator(".nav_menu .nav_theme").count(),
+          0,
+          "not inside the menu",
+        );
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.goto(`${origin}/test/img-alt`);
+        const wide = await box(".nav_theme");
+        const last = await page.locator(".nav_links a").last().boundingBox();
+        assert.ok(
+          wide && last && wide.x > last.x + last.width,
+          "after the links",
+        );
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
+    });
     await it("a Nav with no links still builds", async () => {
       await page.goto(`${origin}/test/chrome-empty`);
       assert.equal(await page.locator(".nav_wrap").count(), 1);

@@ -38,7 +38,7 @@ const {
         <a class="nav_logo" href="/" aria-label={SITE_NAME}>
           <Icon src={logo} variant="full-width" />
         </a>
-        <nav aria-label="Main">
+        <nav class="nav_main" aria-label="Main">
           <button
             class="nav_toggle"
             type="button"
@@ -60,8 +60,8 @@ const {
                 {cta.label}
               </Button>
             )}
-            {THEME_TOGGLE && <ThemeToggle class="nav_theme" />}
           </div>
+          {THEME_TOGGLE && <ThemeToggle class="nav_theme" />}
         </nav>
       </div>
     </header>
@@ -343,9 +343,19 @@ const {
       padding-block: var(--space-2);
     }
 
-    .nav_cta,
-    .nav_theme {
+    .nav_main {
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+    }
+
+    .nav_cta {
       margin: 0 var(--site-margin) var(--space-4);
+    }
+
+    /* On a phone the switch stays in the bar, before the menu button. */
+    .nav_theme {
+      order: -1;
     }
 
     /* From 48rem the menu is a row in the bar. Nothing in it may clip what
@@ -413,9 +423,12 @@ const {
         padding-block: 0;
       }
 
-      .nav_cta,
-      .nav_theme {
+      .nav_cta {
         margin: 0;
+      }
+
+      .nav_theme {
+        order: 0;
       }
     }
   }
