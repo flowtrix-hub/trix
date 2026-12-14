@@ -287,6 +287,11 @@ Across 1.3.0, which makes every site CMS-ready (`TRIX.md` → CMS-ready):
   takes a prop. While `CMS_READY` is `false`, none of them fails the run. List
   them in the report under Still open, for `/trix-cms-ready`, and fix none
   here.
+- **The CMS scaffold writes a content block.** `write.ts --scaffold` now
+  writes `src/components/content/<Name>Entry.astro` and a page that holds only
+  that block. Pages the site scaffolded before stay as they are and keep
+  working. Deleting such a page and running the scaffold again writes the
+  block and the slimmer page.
 
 Across 1.2.0, two more:
 

@@ -12,6 +12,7 @@
  *   src/content.config.ts                  created, or given the CMS collections
  *   public/_redirects                      301s for items whose URL changed
  *   src/pages/<route>/[slug].astro         with --scaffold, where missing
+ *   src/components/content/<Name>Entry.astro   with --scaffold, where missing: the page's one section
  *
  * Every image and file is downloaded — nothing is left on the old CMS's CDN.
  * Run it again after the CMS changes (a content freeze): items that are gone
@@ -583,16 +584,52 @@ if (opts.scaffold)
         f.type === "text" && /summary|excerpt|description|intro/i.test(f.key),
     );
     const at = (k: string) =>
-      `entry.data.${/^[A-Za-z_]\w*$/.test(k) ? k : `[${JSON.stringify(k)}]`}`;
+      `entry.data${/^[A-Za-z_]\w*$/.test(k) ? `.${k}` : `[${JSON.stringify(k)}]`}`;
+    // The page computes; the block (src/components/content/) is the design,
+    // so the page's layout holds only it (TRIX.md → CMS-ready, rule 5).
+    const name = `${key
+      .split(/[^A-Za-z0-9]+/)
+      .filter(Boolean)
+      .map((w) => w[0].toUpperCase() + w.slice(1))
+      .join("")}Entry`;
+    const blockPath = `src/components/content/${name}.astro`;
+    if (!existsSync(blockPath))
+      write(
+        blockPath,
+        `---
+/** One ${source?.label ?? key} entry's page: breadcrumbs, the title${image ? ", the picture" : ""} and the body. */
+import type { ComponentProps } from "astro/types";
+import Section from "@/components/wrapper/Section.astro";
+import Breadcrumbs from "@/components/global/Breadcrumbs.astro";
+import Heading from "@/components/typography/Heading.astro";
+${image ? 'import Img from "@/components/media/Img.astro";\n' : ""}import RichText from "@/components/typography/RichText.astro";
+
+type Props = Pick<
+  ComponentProps<typeof Section>,
+  "render" | "theme" | "paddingTop" | "paddingBottom"
+> & {
+  /** The entry's title, the page's h1. */
+  heading: string;
+${image ? '  /** The entry\'s picture, under the title. Leave it out for none. */\n  image?: { src: ComponentProps<typeof Img>["src"]; alt: string };\n' : ""}  /** The path to this page, as breadcrumbs. */
+  trail: ComponentProps<typeof Breadcrumbs>["items"];
+};
+
+const { heading, ${image ? "image, " : ""}trail, ...rest } = Astro.props;
+---
+
+<Section {...rest}>
+  <Breadcrumbs items={trail} />
+  <Heading tag="h1">{heading}</Heading>
+${image ? "  {image && <Img src={image.src} alt={image.alt} />}\n" : ""}  <RichText><slot /></RichText>
+</Section>
+`,
+      );
     write(
       page,
       `---
 import { getCollection, render } from "astro:content";
 import Layout from "@/layouts/BaseLayout.astro";
-import Section from "@/components/wrapper/Section.astro";
-import Heading from "@/components/typography/Heading.astro";
-import RichText from "@/components/typography/RichText.astro";
-${image ? 'import Img from "@/components/media/Img.astro";\n' : ""}import Breadcrumbs from "@/components/global/Breadcrumbs.astro";
+import ${name} from "@/components/content/${name}.astro";
 import { article, breadcrumbTrail } from "@/utils/schema.ts";
 
 export async function getStaticPaths() {
@@ -625,11 +662,9 @@ const trail = [{ label: "Home", href: "/" }, { label: entry.data.title }];
     breadcrumbTrail(trail, Astro.url),
   ]}
 >
-  <Section>
-    <Breadcrumbs items={trail} />
-    <Heading tag="h1">{entry.data.title}</Heading>
-${image ? `    {${at(image.key)} && (\n      <Img src={${at(image.key)}.src} alt={${at(image.key)}.alt} />\n    )}\n` : ""}    <RichText><Content /></RichText>
-  </Section>
+  <${name} heading={entry.data.title}${image ? ` image={${at(image.key)}}` : ""} trail={trail}>
+    <Content />
+  </${name}>
 </Layout>
 `,
     );

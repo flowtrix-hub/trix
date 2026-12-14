@@ -47,6 +47,14 @@ Every Trix site is ready for a CMS from its first section.
   `trix-build` maps the design to existing components and variants before a
   page is built, lists only the misses as new, and writes each section with
   its copy as props, checked against the CMS-ready list before it is done.
+- **The CMS scaffold writes a content block.** `scripts/cms/write.ts
+--scaffold` writes `src/components/content/<Name>Entry.astro` for each
+  routed collection, where missing, and a `[slug].astro` whose layout holds
+  only that block, so a scaffolded page follows rule 5. The block's props
+  (`heading`, `image`, `trail`) are documented. A page scaffolded earlier
+  stays as it is.
+- **The scaffold's page now reads a field named with spaces** (`"hero image"`)
+  as `entry.data["hero image"]`; it wrote `entry.data.["hero image"]` before.
 
 ## 1.2.4 — 2026-12-14
 

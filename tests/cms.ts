@@ -19,6 +19,7 @@ import {
   rmSync,
   symlinkSync,
   existsSync,
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -679,7 +680,14 @@ try {
   it("write: the scaffold's breadcrumb trail goes in the head with the article", () => {
     const page = readFileSync(join(tmp, "src/pages/blog/[slug].astro"), "utf8");
     assert.match(page, /breadcrumbTrail\(trail, Astro\.url\)/);
-    assert.match(page, /<Breadcrumbs items=\{trail\} \/>/);
+    assert.match(page, /trail=\{trail\}/);
+    assert.match(
+      readFileSync(
+        join(tmp, "src/components/content/PostsEntry.astro"),
+        "utf8",
+      ),
+      /<Breadcrumbs items=\{trail\} \/>/,
+    );
   });
 
   run([
@@ -741,6 +749,89 @@ try {
   it("astro sync accepts every generated schema and file", () => {
     rmSync(join(root, "node_modules/.astro"), { recursive: true, force: true });
     execFileSync("npx", ["astro", "sync"], { cwd: tmp, stdio: "pipe" });
+  });
+
+  // The scaffold's page holds only a content block; the block is the part the
+  // owner's design replaces, so a second run must not overwrite it.
+  const custom = (key: string, fields: object[]) => ({
+    key,
+    folder: key,
+    label: key,
+    source: "test",
+    fields,
+    items: [{ id: "a", slug: "a", title: "A", draft: false, data: {} }],
+  });
+  writeFileSync(
+    join(tmp, ".trix/cms/custom.json"),
+    JSON.stringify({
+      source: "test",
+      collections: [
+        custom("blog", [
+          {
+            key: "hero image",
+            label: "Hero image",
+            source: "h",
+            type: "image",
+          },
+        ]),
+        custom("caseStudies", []),
+      ],
+      warnings: [],
+    }),
+  );
+  const scaffold = () =>
+    run([
+      "scripts/cms/write.ts",
+      "--input",
+      ".trix/cms/custom.json",
+      "--no-assets",
+      "--route",
+      "blog=/news,caseStudies=/cases",
+      "--scaffold",
+    ]);
+  scaffold();
+  const blockPath = join(tmp, "src/components/content/BlogEntry.astro");
+  const pagePath = join(tmp, "src/pages/news/[slug].astro");
+  it("write: the scaffold writes a content block, and the page's layout holds only it", () => {
+    assert.ok(existsSync(blockPath));
+    assert.ok(
+      existsSync(join(tmp, "src/components/content/CaseStudiesEntry.astro")),
+    );
+    const layout = readFileSync(pagePath, "utf8").split("<Layout")[1];
+    assert.match(layout, /<BlogEntry\b/);
+    for (const tag of ["Section", "Breadcrumbs", "Heading", "Img", "RichText"])
+      assert.ok(!layout.includes(`<${tag}`), tag);
+    assert.ok(layout.includes('image={entry.data["hero image"]}'), layout);
+  });
+  it("write: the block's props heading, image and trail each have a doc comment", () => {
+    const block = readFileSync(blockPath, "utf8");
+    for (const prop of ["heading", "image\\?", "trail"])
+      assert.match(
+        block,
+        new RegExp(`/\\*\\*[^\\n]+\\*/\\n\\s+${prop}:`),
+        prop,
+      );
+    assert.match(block, /ComponentProps<typeof Img>\["src"\]/);
+    assert.match(block, /ComponentProps<typeof Breadcrumbs>\["items"\]/);
+  });
+  it("write: a collection with no image field gets a block without image", () => {
+    const block = readFileSync(
+      join(tmp, "src/components/content/CaseStudiesEntry.astro"),
+      "utf8",
+    );
+    assert.ok(!/image|Img/.test(block));
+    assert.ok(
+      !readFileSync(join(tmp, "src/pages/cases/[slug].astro"), "utf8").includes(
+        "image=",
+      ),
+    );
+  });
+  it("write: a second run keeps an edited block, and writes the page again", () => {
+    writeFileSync(blockPath, "// the owner's own block\n");
+    rmSync(pagePath);
+    scaffold();
+    assert.equal(readFileSync(blockPath, "utf8"), "// the owner's own block\n");
+    assert.ok(existsSync(pagePath));
   });
 
   run([

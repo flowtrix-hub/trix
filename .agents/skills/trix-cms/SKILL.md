@@ -116,14 +116,14 @@ node scripts/cms/write.ts --input .trix/cms/webflow.json \
   --route blog=/blog,technology=/technology --host old-domain.com
 ```
 
-| Option                     | Does                                                                                                                                                                                                    |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--route key=/prefix`      | the URL prefix of each collection that has pages; an item whose old URL differs gets a 301 in `public/_redirects`, and rich-text links to it are rewritten to the new path                              |
-| `--scaffold`               | creates `src/pages/<prefix>/[slug].astro` (title, SEO, Article and breadcrumb data, image, body) for each routed collection that has none — a start for a new site, which the page design then replaces |
-| `--demote-headings`        | in bodies that contain an `<h1>`, every heading moves down one: the page's title is its h1                                                                                                              |
-| `--host domain`            | also downloads files the rich text and link fields point at on the old site's own domain (PDFs, documents)                                                                                              |
-| `--only a,b`               | a subset of collections                                                                                                                                                                                 |
-| `--headless` (`--offline`) | no files: collections read the CMS at build through `cmsLoader` (or the saved export)                                                                                                                   |
+| Option                     | Does                                                                                                                                                                                                                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--route key=/prefix`      | the URL prefix of each collection that has pages; an item whose old URL differs gets a 301 in `public/_redirects`, and rich-text links to it are rewritten to the new path                                                                                               |
+| `--scaffold`               | creates `src/pages/<prefix>/[slug].astro` and its content block `src/components/content/<Name>Entry.astro` (title, SEO, Article and breadcrumb data, image, body) for each routed collection that has none — a start for a new site, which the page design then replaces |
+| `--demote-headings`        | in bodies that contain an `<h1>`, every heading moves down one: the page's title is its h1                                                                                                                                                                               |
+| `--host domain`            | also downloads files the rich text and link fields point at on the old site's own domain (PDFs, documents)                                                                                                                                                               |
+| `--only a,b`               | a subset of collections                                                                                                                                                                                                                                                  |
+| `--headless` (`--offline`) | no files: collections read the CMS at build through `cmsLoader` (or the saved export)                                                                                                                                                                                    |
 
 In a migration, `--route` takes each collection's old prefix, so every URL
 stays. A new prefix, `--demote-headings` and `--scaffold` each wait for the
@@ -165,10 +165,20 @@ b) => +(b.data.date ?? 0) - +(a.data.date ?? 0)) .slice(0, 3);
 ```
 
 References resolve with `getEntry(entry.data.author)` or
-`getEntries(entry.data.topics)`. The body renders with
-`const { Content } = await render(entry)` inside `<RichText>`. Structured
-data and breadcrumbs, where the source page had them or the owner said yes,
-come from `@/utils/schema.ts` and `<Breadcrumbs>` (`/trix-seo`).
+`getEntries(entry.data.topics)`. Structured data and breadcrumbs, where the
+source page had them or the owner said yes, come from `@/utils/schema.ts` and
+`<Breadcrumbs>` (`/trix-seo`).
+
+A page writes only section components (`TRIX.md` → CMS-ready, rule 5). The
+page keeps what it computes (the paths, the description, the schema, the
+trail) and its layout holds one content block:
+`<BlogEntry heading={entry.data.title} trail={trail}><Content /></BlogEntry>`.
+The block, in `src/components/content/`, holds the `Section`, the
+breadcrumbs, the h1, the picture and the body in `<RichText>`. `--scaffold`
+writes both, and writes the block only where it is missing, so a block the
+owner has edited stays. A site's own labels (a "Back to blog" link, a "Share"
+line) go into the block as props with their text as the default, never as
+words in the markup.
 
 ## 5. Verify
 
