@@ -690,7 +690,9 @@ site, a migration included.
 variant of one component; different content is a component of its own. A part
 used in three or more places becomes shared. A variant changes only the look,
 never the content's shape, and bespoke CSS is only for what is truly unique to
-one section.
+one section. The library already holds the parts sites copy most: `Badge` and
+`Tag` for a small label and a keyword, `SectionHeader` for a section's title
+block with its action. Use them rather than writing the look again.
 
 **Take inventory before building a page.** Before writing a section, map each
 element of the design or source to a component in `src/components/` or one of
