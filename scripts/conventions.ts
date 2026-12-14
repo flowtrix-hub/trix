@@ -630,17 +630,22 @@ for (const [role, paths] of cssRoles)
       `${role} in ${list(paths)} — compare their rules; a shared part becomes a library component or a variant, a look-alike stays`,
     );
 
-// 11. Prop docs (TRIX.md → CMS-ready). A prop with no doc comment tells the CMS
-// import guide nothing about what it holds; `class` explains itself, as it does
-// to audit-props.
+// 11. Prop docs (TRIX.md → CMS-ready). A prop or item field with no doc comment
+// tells the CMS import guide nothing about what it holds; `class` explains
+// itself, as it does to audit-props.
+const noDoc =
+  "has no doc comment — one line on what it holds; the CMS import guide reads it";
 for (const { path } of sources) {
   if (!/^src\/components\/(content|section|global)\/.*\.astro$/.test(path))
     continue;
-  for (const { name, doc } of readComponent(join(root, path)).props)
+  const { props, items } = readComponent(join(root, path));
+  for (const { name, doc } of props)
     if (doc === null && name !== "class")
-      cmsProblem(
-        `${path}  prop "${name}" has no doc comment — one line on what it holds; the CMS import guide reads it`,
-      );
+      cmsProblem(`${path}  prop "${name}" ${noDoc}`);
+  for (const item of items)
+    for (const { name, doc } of item.fields)
+      if (doc === null)
+        cmsProblem(`${path}  field "${name}" of ${item.name} ${noDoc}`);
 }
 
 if (notes.length)

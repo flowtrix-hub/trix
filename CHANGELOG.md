@@ -94,6 +94,14 @@ Every Trix site is ready for a CMS from its first section.
   slot content, a constant or JSON, and every component renders one root.
   `Tabs`' `<noscript>` now prints inside its root, and only with it: nothing
   prints when `render` is `false`.
+- **The prop reader keeps an item type's fields apart from the props.** The
+  CMS import guide gives each item type its own Item fields table, headed
+  with the type's name, an imported one such as `NavItem` included, and a
+  field named like a prop no longer takes over that prop's doc. The prop-docs
+  check reads item fields too, naming the type of a field with no doc
+  comment. An inline `import { type X }` no longer reads as a
+  declaration, so `trix-audit-props` now compares `Nav`, `Footer` and
+  `FilterItem`.
 
 ## 1.2.4 — 2026-12-14
 
