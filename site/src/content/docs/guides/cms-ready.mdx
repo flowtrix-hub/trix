@@ -111,3 +111,24 @@ npm run snapshot:diff
 ```
 
 `snapshot:diff` builds again and names every file that differs.
+
+## A site built before 1.3.0
+
+Such a site has its copy written into the markup. Run `/trix-cms-ready`: it
+moves each section's copy into props that default to the live copy, proves with
+the snapshot diff that the build is unchanged, turns `CMS_READY` on and writes
+the import guide. Where the owner keeps something a check rejects, `CMS_READY`
+stays `false` and `PROJECT.md` records why.
+
+## The import guide
+
+```bash
+npm run cms:guide
+```
+
+writes `docs/cms-import.md`, the site's own map for an import: every route
+with its sections in order, each section's props and its items' fields with
+their doc comments, `Nav` and `Footer`, the shared parts with their variants,
+and the known limits. Run it again after the sections change. Everything above
+`## Notes` is rewritten, as the site's Prettier formats it, and the notes are
+kept; a hand-written file with no `## Notes` heading is left alone.

@@ -14,6 +14,15 @@ Every Trix site is ready for a CMS from its first section.
   makes them warnings, and `/trix-upgrade` brings a site in at `false`.
 - **`npm run snapshot` and `npm run snapshot:diff`** save the build and name
   every file a change altered, to prove a refactor changed nothing.
+- **`/trix-cms-ready`** makes a site built before 1.3.0 CMS-ready: its copy
+  becomes props that default to the live copy, the build is proved unchanged
+  with the snapshot diff, `CMS_READY` is switched on once the checks pass, and
+  the import guide is written.
+- **`npm run cms:guide`** writes the site's own `docs/cms-import.md`: every
+  route with its sections in order, each section's props with their docs, its
+  items' fields in a table of their own, and the shared parts, for an import
+  to read, formatted as the site's Prettier formats it. Its `## Notes` are
+  kept on rerun.
 - **`Nav` and `Footer` take their copy as props**: `links`, a `cta` and
   `menuLabel` on Nav; `links`, `legal` and `copyright` on Footer. Without
   them, both render as before.
@@ -65,6 +74,9 @@ Every Trix site is ready for a CMS from its first section.
   stays as it is.
 - **The scaffold's page now reads a field named with spaces** (`"hero image"`)
   as `entry.data["hero image"]`; it wrote `entry.data.["hero image"]` before.
+- **A site's `test:props` no longer checks the template's home hero.** It
+  checked `HeroHome`'s exact props in every site, so a site that changed or
+  removed it failed CI; that check now runs only in the Trix repository.
 
 ## 1.2.4 — 2026-12-14
 

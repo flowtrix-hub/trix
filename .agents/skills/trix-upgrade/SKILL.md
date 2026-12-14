@@ -249,7 +249,7 @@ Across 1.3.0, which makes every site CMS-ready (`TRIX.md` → CMS-ready):
   checks then only warn. It is how the site is built, not an owner's choice,
   so it never goes under **Choices** in `PROJECT.md`. Say so in the report,
   under Still open, and point to `/trix-cms-ready`, which converts the site
-  and sets it to `true`.
+  and sets it to `true` once the checks pass.
 - **`Breadcrumbs` lost its `schema` prop**, and its JSON-LD moved to the
   head. This one is the exception to the rule above: it doesn't go to the
   owner, since search reads the same data from the head. Drop `schema` from
@@ -303,10 +303,10 @@ Across 1.3.0, which makes every site CMS-ready (`TRIX.md` → CMS-ready):
 - **The CMS scaffold writes a content block.** `write.ts --scaffold` now
   writes `src/components/content/<Name>Entry.astro` and a page that holds only
   that block. Pages the site scaffolded before stay as they are and keep
-  working. For a page the site never edited, delete it and run the scaffold
+  working. `/trix-cms-ready` converts such a page into a content block. For
+  a page the site never edited, you can instead delete it and run the scaffold
   again: it writes the block and the slimmer page, and re-imports the
-  collection. For an edited page, move its markup into a content block by
-  hand.
+  collection.
 
 Across 1.2.0, two more:
 

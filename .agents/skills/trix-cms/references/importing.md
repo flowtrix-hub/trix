@@ -3,6 +3,8 @@
 A Trix site is built so a CMS can take it over: every page becomes a page in
 the CMS, and every section on it becomes a block an editor can fill, move or
 remove. This is how the site maps onto a CMS. The CMS's own steps are its docs.
+Run `npm run cms:guide` to write the site's own `docs/cms-import.md`: its
+pages, sections and props.
 
 ## What makes a site importable
 

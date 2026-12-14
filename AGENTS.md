@@ -94,6 +94,9 @@ apart in `scripts/measure/`.
 - `trix-import-figma`: a Figma file turned into pages, tokens or both;
 - `trix-cms`: bringing in a CMS (Webflow, WordPress, Framer, CSV or any API) as
   content collections, or keeping it headless;
+- `trix-cms-ready`: making a site built before 1.3.0 CMS-ready, its copy
+  turned into props with the output proved unchanged, and its import guide
+  written;
 - `trix-seo`: page metadata, JSON-LD, the SEO audit, migration checks that keep
   rankings, and the launch handoff;
 - `trix-consent`: cookie consent, meaning the banner, gated scripts, and where

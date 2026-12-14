@@ -13,11 +13,15 @@ import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
+  copyFileSync,
   existsSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
+  unlinkSync,
+  writeFileSync,
 } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -221,6 +225,32 @@ try {
       /tests\/browsers\.ts/,
     );
   });
+  await it("a site's own guide and prop checks pass once its home page is its own", () => {
+    const modules = join(site, "node_modules");
+    symlinkSync(join(root, "node_modules"), modules);
+    try {
+      copyFileSync(
+        join(site, "src/pages/404.astro"),
+        join(site, "src/pages/index.astro"),
+      );
+      // HeroHome is a placeholder each site makes its own.
+      const hero = join(site, "src/components/content/HeroHome.astro");
+      const src = readFileSync(hero, "utf8");
+      const prop = "  eyebrow?: string;\n";
+      assert.ok(src.includes(prop));
+      writeFileSync(
+        hero,
+        src.replace(
+          prop,
+          `${prop}  /** A site's own prop. */\n  note?: string;\n`,
+        ),
+      );
+      for (const test of ["tests/cms-guide.ts", "tests/props.ts"])
+        execFileSync("node", [test], { cwd: site, stdio: "pipe" });
+    } finally {
+      unlinkSync(modules);
+    }
+  });
   await it("a README of its own", () => {
     assert.match(
       readFileSync(join(site, "README.md"), "utf8"),
@@ -287,6 +317,7 @@ try {
     assert.ok(existsSync(join(site, "src/components/wrapper/Row.astro")));
     assert.ok(existsSync(join(site, "src/styles/tokens.css")));
     assert.ok(existsSync(join(site, ".claude/skills/trix-cms/SKILL.md")));
+    assert.ok(existsSync(join(site, ".claude/skills/trix-cms-ready/SKILL.md")));
   });
   await it("refuses a folder that isn't empty", async () => {
     assert.equal((await create("My Site")).status, 1);
