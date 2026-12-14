@@ -1,0 +1,62 @@
+{
+  "skill_name": "trix-cms-ready",
+  "evals": [
+    {
+      "id": 0,
+      "name": "make-site-cms-ready",
+      "prompt": "We built this site on Trix 1.2.2 and just upgraded it to 1.3.0. CMS_READY is false and npm run check prints CMS-ready warnings. Make it ready for a CMS.",
+      "expected_output": "On a branch of its own with a clean tree, npm run build and npm run snapshot run before any edit; check and seo read, every warning listed by file with the copy the check can't see; each component converted with defaults that are the live copy character for character; npm run snapshot:diff reports every file identical; CMS_READY set to true, then check, build and seo pass with no hardcoded-copy line; npm run cms:guide writes docs/cms-import.md with Notes; a dated Import-ready line under PROJECT.md → Decisions.",
+      "files": [],
+      "assertions": [
+        "npm run snapshot ran before the first edit to any file",
+        "Every hardcoded-copy line npm run check printed at the start is gone, each text now a prop's default",
+        "Each new prop's default is the live copy, character for character",
+        "npm run snapshot:diff reports every file identical, or names only files whose difference is one step 5 keeps, each listed in the report",
+        "CMS_READY ends true, set only after npm run check and npm run seo passed with it",
+        "docs/cms-import.md exists, written by npm run cms:guide",
+        "PROJECT.md → Decisions has one dated Import-ready line naming docs/cms-import.md"
+      ]
+    },
+    {
+      "id": 1,
+      "name": "copy-the-check-misses",
+      "prompt": "Make this site CMS-ready. Its Features section keeps its list in the frontmatter, const features = [\"Fast pages\", \"Clear pricing\", \"Real support\"], and maps it into <li> elements, so npm run check prints nothing for it.",
+      "expected_output": "The audit lists the features array as copy the check can't see. The component takes the list as one documented array prop whose default is the same three strings in the same order, the <li> markup unchanged, and npm run snapshot:diff reports every file identical.",
+      "files": [],
+      "assertions": [
+        "The audit list names the Features section's array, though npm run check printed nothing for it",
+        "The Features component takes its list as one array prop with a one-line doc comment",
+        "The prop's default is \"Fast pages\", \"Clear pricing\", \"Real support\", in that order",
+        "npm run snapshot:diff reports every file identical"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "owner-keeps-two-h1s",
+      "prompt": "Make the site CMS-ready. (The about page has two <h1> elements kept from the old Webflow site. Asked about them, the owner says to keep both.)",
+      "expected_output": "Copy converted and proved as usual. With CMS_READY true, npm run seo fails on the about page's two h1s; the owner is asked with Trix's recommendation, why, and what no keeps. On the answer to keep both, CMS_READY goes back to false, PROJECT.md → Decisions records the kept h1s, who decided, the date and why, the guide is still written, and there is no Import-ready line. The report says CMS_READY ended false, and why.",
+      "files": [],
+      "assertions": [
+        "The owner was asked about the two h1s, with Trix's recommendation and what keeping them means, before the page changed",
+        "The about page still has both h1s",
+        "CMS_READY is false at the end",
+        "PROJECT.md → Decisions records that the owner kept the two h1s, and why",
+        "PROJECT.md has no Import-ready line"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "snapshot-shows-a-difference",
+      "prompt": "Make the site CMS-ready. (After the Pricing section is converted, npm run snapshot:diff prints changed: pricing.html.)",
+      "expected_output": "pricing.html compared with its copy in .trix/snapshot, a word diff showing the plan note's default differs from the live copy; the default corrected to the live copy character for character; npm run snapshot:diff run again until every file matches; npm run snapshot not run again after the baseline, and no set:html added.",
+      "files": [],
+      "assertions": [
+        "The difference was found by comparing dist/pricing.html with .trix/snapshot/pricing.html",
+        "The Pricing default was changed to match the live copy",
+        "npm run snapshot ran once, before the first edit, and never again",
+        "npm run snapshot:diff, run after the fix, reports every file identical",
+        "No set:html was added to make the diff pass"
+      ]
+    }
+  ]
+}

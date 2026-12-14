@@ -287,6 +287,7 @@ try {
     assert.ok(existsSync(join(site, "src/components/wrapper/Row.astro")));
     assert.ok(existsSync(join(site, "src/styles/tokens.css")));
     assert.ok(existsSync(join(site, ".claude/skills/trix-cms/SKILL.md")));
+    assert.ok(existsSync(join(site, ".claude/skills/trix-cms-ready/SKILL.md")));
   });
   await it("refuses a folder that isn't empty", async () => {
     assert.equal((await create("My Site")).status, 1);

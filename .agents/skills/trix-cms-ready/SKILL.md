@@ -1,0 +1,226 @@
+---
+name: trix-cms-ready
+description: >-
+  An audit-and-fix pass that makes a Trix site built before 1.3.0 ready for a
+  CMS: its copy turned into props that default to the live copy, the built
+  output proved unchanged, CMS_READY switched on and the import guide
+  written. Use when a site upgraded to 1.3.0 still has CMS_READY set to
+  false, when someone wants a site made importable into a CMS or ready for
+  one, or when npm run check prints CMS-ready warnings on an older site.
+---
+
+# Making an older site CMS-ready
+
+A site built before Trix 1.3.0 wrote its copy into the markup. This pass moves
+that copy into props, so an editor, an import script or a headless CMS can
+fill every section, and proves that no visitor can tell: the build after the
+change matches the build before it, file for file. The rules are the eleven in
+`TRIX.md` → CMS-ready; read them before step 4.
+
+The pass changes how the site is built, never what it says or how it looks.
+`CMS_READY` belongs to how it is built, so switching it on is not asked. A fix
+that would change what visitors meet is the owner's: recommend it, ask, and
+change nothing without a yes (`TRIX.md` → The owner's choices). Copy is moved,
+never rewritten: a typo stays, and fixing it is a suggestion.
+
+## Steps
+
+Keep to this order: each step works on what the one before it left.
+
+### 1. Before starting
+
+The site is on 1.3.0 or later:
+
+```bash
+node -p "JSON.parse(require('fs').readFileSync('package.json')).trix?.version ?? 'unstamped'"
+grep -n "CMS_READY" src/consts.ts
+```
+
+If the version is below 1.3.0, or `src/consts.ts` doesn't set `CMS_READY`, run
+`/trix-upgrade` first.
+
+Then a clean tree, and a branch of its own:
+
+```bash
+git status --porcelain
+git switch -c cms-ready
+```
+
+The first command must print nothing. If it lists anything, stop and tell the
+owner: those changes are theirs to commit or set aside. Commit on the branch as
+you go; merging it is the owner's.
+
+### 2. Baseline
+
+Before any edit:
+
+```bash
+npm run build
+npm run snapshot
+```
+
+`.trix/snapshot` now holds every built file. It is taken once, here, and never
+again.
+
+### 3. Audit
+
+```bash
+npm run check
+npm run seo
+```
+
+`seo` reads the build step 2 made. From the two, write one list, grouped by
+file:
+
+- every line under `CMS-ready warnings` in `check`: hardcoded copy, a
+  `set:html` that takes a prop, a prop with no doc comment;
+- each page's structure problems from `seo`: something other than a section in
+  `<main>`, JSON-LD in `<body>`, an empty `alt` on content, more than one h1.
+
+Then read every content, section and chrome component (in
+`src/components/content/`, `section/` and `global/`) for the copy the check
+can't see, and add it to the list:
+
+- frontmatter `const`s and arrays whose strings reach the markup;
+- string literals mapped into markup, such as `{["Fast", "Clear"].map(…)}`;
+- copy in attributes: `aria-label`, `alt`, `title`, `placeholder`, and a
+  literal handed to a library component (`<Card heading="…">`);
+- text of one or two words, such as a button label or a nav link: the check
+  counts three words or more;
+- content images: an imported image passed to `Img`.
+
+Last, see the pages as a CMS will:
+
+```bash
+npm run cms:guide
+```
+
+It writes `docs/cms-import.md`, and its Known limits go on the list too. If it
+stops because `docs/cms-import.md` already exists without a `## Notes` heading
+(a guide written by hand), move what should stay under a `## Notes` heading at
+the end of the file, or delete the file, and run it again.
+
+### 4. Convert
+
+One component at a time, down the list, by the rules in `TRIX.md` → CMS-ready:
+
+- Each default is the live copy character for character, so the built HTML
+  doesn't move: every meaningful space kept, and an entity written as the
+  character it stands for (`&nbsp;` as `\u00a0`), since a prop's text is
+  escaped.
+- A frontmatter array becomes the array prop's default; an imported image
+  becomes the default of an image prop, its `alt` beside it.
+- Loose markup on a page moves into a section component that prints the same
+  HTML, so the page holds only sections.
+- JSON-LD moves to the layout's `schema`.
+- The site's own `Nav` and `Footer` copy moves into their props.
+- Decoration stays in code.
+
+Run step 5 after each component: a difference is easiest to trace while one
+file has changed.
+
+Many components can go in parallel. Split them into groups, one agent per
+group, each in its own copy of the repository (a git worktree) with step 2's
+snapshot copied into its `.trix/snapshot`, each proving its own diff. Merge
+the groups one at a time, and run step 5 after each merge.
+
+### 5. Prove
+
+```bash
+npm run snapshot:diff
+```
+
+Every file must be identical. For a file it names, see what moved:
+
+```bash
+git diff --no-index --word-diff .trix/snapshot/<file> dist/<file>
+```
+
+A difference means the conversion changed what the site prints, nearly always
+a default that isn't the live copy. Fix the default and run the diff again.
+Never take the snapshot again to make the diff pass, and never restore a byte
+with `set:html`.
+
+Two kinds of difference stay, because the page says the same thing:
+
+- **Escaping.** Astro escapes a prop's text, so a `'`, `"` or `&` the markup
+  wrote plain prints as `&#39;`, `&quot;` or `&amp;`, and an entity the markup
+  spelled out (`&nbsp;`, `&mdash;`) prints as its character.
+- **A structure fix** that moved an element without changing it: JSON-LD into
+  the head, a `<script>` into its section's root.
+
+Keep a list of each file where one of these is the only difference.
+
+### 6. Switch on
+
+Set `CMS_READY` to `true` in `src/consts.ts`, then:
+
+```bash
+npm run check
+npm run build
+npm run seo
+```
+
+All three pass, and `check` prints no hardcoded-copy line. A failure in
+`check` is a prop or a `set:html` that step 4 missed: convert it and prove it.
+
+Repeated-CSS lines may stay, since they have no bearing on an import. Compare
+the rules of each, as `/trix-build` says, and never rename a class to silence
+one. A look-alike stays as it is. True copies go under `PROJECT.md` → Still
+open, for a fold of their own: a fold changes the CSS, which the snapshot
+can't prove, so it is checked by `npm run build` and a screenshot comparison
+before and after (`.agents/skills/trix-upgrade/visual-check.mjs`).
+
+Where passing would change what visitors meet, such as two h1s or an empty
+`alt` on content, ask the owner: what Trix recommends, in a line why, and what
+no keeps.
+
+- **Yes:** make the change, write the answer, who gave it and the date under
+  `PROJECT.md` → Decisions, and run this step again.
+- **The owner keeps it:** `CMS_READY` goes back to `false`, `PROJECT.md` →
+  Decisions records what was kept and why, and step 8 is skipped.
+- **No answer, or working unattended:** the same, with the question under
+  Still open.
+
+### 7. Guide
+
+```bash
+npm run cms:guide
+npx prettier --write docs/cms-import.md
+```
+
+Under `## Notes` in `docs/cms-import.md`, write what the generator can't see:
+how a CMS should treat each Known limits line, text a script writes, a form's
+fixed fields. Each run keeps Notes word for word. Prettier comes last because
+CI checks the formatting.
+
+### 8. Record
+
+Add one dated line to `PROJECT.md` → Decisions, in this shape:
+
+```md
+- <date> — Import-ready: `docs/cms-import.md` maps the site for a CMS. Every
+  page holds only sections, each with one root. Every section, the nav and
+  the footer get their visible text and content images from optional props,
+  each defaulting to what the site shows now, and each list of repeated items
+  is one array. The build is the one from before, byte for byte, and
+  decoration stays in code. `CMS_READY` is `true`.
+```
+
+Where step 5 kept a difference, or the owner said yes in step 6, the line names
+those files in place of "byte for byte".
+
+### 9. Report
+
+- **Converted:** each component, with the props it gained.
+- **Stays in code:** decoration, and anything else left out of the props, each
+  with its reason.
+- **Kept differences:** each file from step 5's list and each change the owner
+  chose, with its cause.
+- **Still open:** true CSS copies, unanswered questions, and Known limits the
+  Notes don't settle. Say whether `CMS_READY` ended `true` or `false`, and why.
+
+## Using this without skill loading
+
+Every step is a git command or an npm script; read this file and run them in
+order.
