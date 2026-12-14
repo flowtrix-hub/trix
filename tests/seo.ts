@@ -165,8 +165,8 @@ const on = cmsFindings("export const CMS_READY: boolean = true;");
 assert.equal(find(on, between)?.level, "error", "a div between sections");
 assert.match(find(on, between)!.issue, /div\.x/);
 assert.ok(
-  !on.some((f) => between.test(f.issue) && /script/.test(f.issue)),
-  "a script renders nothing, so it is not a stray block",
+  on.some((f) => /<main> holds script between/.test(f.issue)),
+  "a loose script between sections is flagged too: it belongs inside its section",
 );
 assert.equal(find(on, inBody)?.level, "error", "JSON-LD in the body");
 assert.equal(find(on, emptyAlt)?.level, "error", "a content image, alt empty");

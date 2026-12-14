@@ -259,11 +259,13 @@ const visit = async (page: import("playwright-core").Page, path: string) => {
           (i) =>
             (i as HTMLImageElement).currentSrc || i.getAttribute("src") || "",
         ),
-        // Elements that render nothing are not blocks between sections.
+        // Anything but a section, a loose script or style included. JSON-LD
+        // has a check of its own.
         mainChildren: [...(q("main")?.children ?? [])]
           .filter(
             (el) =>
-              !/^(SECTION|SCRIPT|STYLE|TEMPLATE|LINK|META)$/.test(el.tagName),
+              el.tagName !== "SECTION" &&
+              !el.matches('script[type="application/ld+json"]'),
           )
           .map((el) =>
             [el.tagName.toLowerCase(), el.classList[0]]
