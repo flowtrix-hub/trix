@@ -27,8 +27,9 @@ export type Prop = {
 /**
  * An object type a prop line names (`X`, `X[]`, `Array<X>`, `X | undefined`),
  * such as the type of a list's items: its fields are its own, never props.
- * No fields means the reader could not read it: written on one line, or
- * imported from a path it could not follow.
+ * No fields means the reader could not read it: written on one line, written
+ * inline on the prop line (named `prop: { … }`), or imported from a path it
+ * could not follow.
  */
 export type Item = { name: string; fields: Prop[] };
 
@@ -124,12 +125,31 @@ function entries(line: string): string[] {
 const skipped = (name: string, type: string) =>
   type === "never" || (name === "type" && /^"[^"]*"$/.test(type));
 
+// An object type written on the prop line itself, as `{ … }[]` or
+// `Array<{ … }>`, not named.
+const inline = /^(?:Array<\s*)?\{/;
+
 /** Adds a declaration's prop lines to `byName`; true if one was new. */
 function addTo(byName: Map<string, Prop>, text: string) {
   let added = false;
+  let skipTo = 0;
   for (const m of text.matchAll(propLine)) {
+    if (m.index < skipTo) continue;
     const [, raw, name, mark, first, rest] = m;
-    const type = typeText(first, rest);
+    let type = typeText(first, rest);
+    // An inline type's own lines are its fields, never props: the type runs to
+    // the end of the line its brace closes on, tooltips left out.
+    if (inline.test(type)) {
+      const from = m.index + m[0].length - first.length - rest.length;
+      const brace = text.indexOf("{", from);
+      const close = brace + declaration(text, brace, true).length - 2;
+      const end = text.indexOf("\n", close);
+      skipTo = end < 0 ? text.length : end;
+      type = typeText(
+        text.slice(from, skipTo).replace(/\/\*\*[\s\S]*?\*\//g, ""),
+        "",
+      );
+    }
     if (skipped(name, type)) continue;
     const doc = tooltip(raw);
     const known = byName.get(name);
@@ -163,14 +183,22 @@ function fieldsAt(text: string, open: RegExpExecArray) {
   return fields.size || body.includes("{") ? [...fields.values()] : undefined;
 }
 
-/** The type names a prop's type points at: `X`, `X[]`, `Array<X>`, per branch. */
+// An inline type has no name of its own, so it goes by its prop's.
+const unnamed = (p: Prop) => `${p.name}: { … }`;
+
+/**
+ * The type names a prop's type points at: `X`, `X[]`, `Array<X>`, per
+ * branch, or the name an inline type goes by.
+ */
 const named = (p: Prop) =>
-  p.types.flatMap((t) =>
-    t.split("|").flatMap((branch) => {
-      const m = /^(?:Array<(\w+)>|(\w+)(?:\[\])?)$/.exec(branch.trim());
-      return m ? [m[1] ?? m[2]] : [];
-    }),
-  );
+  inline.test(p.type)
+    ? [unnamed(p)]
+    : p.types.flatMap((t) =>
+        t.split("|").flatMap((branch) => {
+          const m = /^(?:Array<(\w+)>|(\w+)(?:\[\])?)$/.exec(branch.trim());
+          return m ? [m[1] ?? m[2]] : [];
+        }),
+      );
 
 /**
  * Reads one source. `outside` gives the fields of a type declared elsewhere,
@@ -212,12 +240,16 @@ export function parseProps(
       introducing++;
   }
 
-  // The item types the props point at, then those their fields point at.
+  // The item types the props point at, then those their fields point at. An
+  // inline type has no name to export it by: its fields are not read.
   const items: Item[] = [];
   const queue = [...byName.values()].flatMap(named);
   for (const name of queue) {
     if (items.some((i) => i.name === name)) continue;
-    const fields = itemTypes.get(name) ?? outside(name);
+    const fields =
+      itemTypes.get(name) ??
+      outside(name) ??
+      (name.endsWith("{ … }") ? [] : undefined);
     if (!fields) continue;
     items.push({ name, fields });
     queue.push(...fields.flatMap(named));

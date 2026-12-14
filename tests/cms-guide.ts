@@ -224,6 +224,11 @@ interface Props {
   items?: Feature[];
   /** Notes below the features. */
   notes?: Note[];
+  /** Links under the features. */
+  links?: {
+    /** A link's words. */
+    label: string;
+  }[];
 }
 
 const { heading, items = [] } = Astro.props;
@@ -272,6 +277,12 @@ const { heading, items = [] } = Astro.props;
       block,
       /#### Item fields: `Note`\n\nIts fields could not be read; `npm run check` says why\./,
     );
+    // Nor can one typed inline, and its fields are no props.
+    assert.match(
+      block,
+      /#### Item fields: `links: \{ … \}`\n\nIts fields could not be read; `npm run check` says why\./,
+    );
+    assert.ok(!own.includes("`label`"), own);
     prettier(join(items, "docs/cms-import.md"));
   });
 

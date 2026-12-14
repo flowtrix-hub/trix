@@ -646,7 +646,7 @@ for (const { path } of sources) {
   for (const item of items) {
     if (!item.fields.length)
       cmsProblem(
-        `${path}  item type ${item.name} could not be read — write it over several lines, one field to a line, here or in a file imported by its path; the CMS import guide lists its fields`,
+        `${path}  item type ${item.name} could not be read — export it as a named type written over several lines, one field to a line, here or in a file imported by its path; the CMS import guide lists its fields`,
       );
     for (const { name, doc } of item.fields)
       if (doc === null)

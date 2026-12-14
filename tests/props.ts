@@ -122,6 +122,36 @@ interface Props {
   [{ name: "Card", fields: [] }],
 );
 
+// An object type written inline, over several lines or on one, has no name to
+// export: it is an item with no fields, and its fields never join the props.
+const inline = parseProps(`---
+interface Props {
+  /** The section's heading. */
+  heading?: string;
+  /** The items. */
+  items?: {
+    /** An item's title. */
+    title: string;
+  }[];
+  /** The links. */
+  links?: { label: string; href: string }[];
+}
+---
+`);
+assert.deepEqual(
+  inline.props.map((p) => [p.name, p.type]),
+  [
+    ["heading", "string"],
+    ["items", "{ title: string; }[]"],
+    ["links", "{ label: string; href: string }[]"],
+  ],
+  "the props, and no inline field among them",
+);
+assert.deepEqual(inline.items.map(shape), [
+  { name: "items: { … }", fields: [] },
+  { name: "links: { … }", fields: [] },
+]);
+
 // Imports, in a site of their own: an import Prettier wrapped over several
 // lines, a folder's `index.ts`, and a path that leads nowhere.
 const site = mkdtempSync(join(tmpdir(), "trix-props-"));

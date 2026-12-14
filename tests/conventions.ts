@@ -504,6 +504,7 @@ rmSync(itemPath);
 const unreadPaths = [
   join(copyDir, "OneLineProbe.astro"),
   join(copyDir, "LostProbe.astro"),
+  join(copyDir, "InlineProbe.astro"),
 ];
 const listProbe = (imports: string) => `---
 ${imports}
@@ -529,6 +530,22 @@ writeFileSync(
     'import type { Card } from "@/types/gone";\nimport type { SpaceStep as Size } from "@/styles/generated/tokens.ts";',
   ),
 );
+// Typed inline, every line documented, the items still have no type to export.
+writeFileSync(
+  unreadPaths[2],
+  `---
+interface Props {
+  /** The cards, in order. */
+  cards?: {
+    /** The card's title. */
+    title: string;
+  }[];
+}
+const { cards = [] } = Astro.props;
+---
+<ul>{cards.length}</ul>
+`,
+);
 ({ ok, out } = check());
 for (const probe of ["OneLineProbe", "LostProbe"])
   assert.match(
@@ -536,6 +553,12 @@ for (const probe of ["OneLineProbe", "LostProbe"])
     new RegExp(`${probe}\\.astro {2}item type Card could not be read`),
     `${probe}: an item type it can't read is named\n${out}`,
   );
+assert.match(
+  out,
+  /InlineProbe\.astro {2}item type cards: \{ … \} could not be read — export it as a named type/,
+  `an inline item type is named\n${out}`,
+);
+assert.doesNotMatch(out, /InlineProbe\.astro {2}prop "title"/);
 assert.doesNotMatch(out, /item type Size/, "a literal alias is no item type");
 for (const path of unreadPaths) rmSync(path);
 

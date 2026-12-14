@@ -1,11 +1,18 @@
 ---
 import type { HTMLAttributes } from "astro/types";
 
+export type Chapter = {
+  /** The id of the section it links to. */
+  id: string;
+  /** The chapter's name, as the link reads. */
+  name: string;
+};
+
 interface Props extends HTMLAttributes<"nav"> {
   /** Set `false` to output nothing. */
   render?: boolean;
-  /** The chapters, in order: each `id` is the section it links to. */
-  chapters: { id: string; name: string }[];
+  /** The chapters, in order. */
+  chapters: Chapter[];
 }
 
 const { render = true, chapters, class: className, ...rest } = Astro.props;
