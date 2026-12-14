@@ -102,7 +102,7 @@ jobs:
         run: |
           (cd site && npx astro check)
           npm run docs:build
-          node scripts/seo/audit.ts --dir site/dist
+          node scripts/seo/audit.ts --dir site/dist --cms off
 
   browsers:
     name: Browsers

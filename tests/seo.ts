@@ -14,7 +14,13 @@
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -107,4 +113,100 @@ assert.equal(hiddenSite(), "warning", "before launch, a warning");
 assert.equal(hiddenSite("--production"), "error", "in production, an error");
 console.log(
   "A site kept out of search: a warning, and an error in production.",
+);
+
+// The CMS-ready checks: a page is a run of sections, structured data sits in
+// the head, content images have alt text, and there is one h1. CMS_READY in
+// src/consts.ts makes them errors (true) or warnings (false).
+const cms = join(root, "cms");
+mkdirSync(join(cms, "src"), { recursive: true });
+mkdirSync(join(cms, "dist"));
+const doc = (title: string, body: string) =>
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title></head><body>${body}</body></html>`;
+writeFileSync(
+  join(cms, "dist/index.html"),
+  doc(
+    "Home",
+    `<main><section><h1>One</h1></section><div class="x y"></div><script>1</script><section><h1>Two</h1></section></main>` +
+      ld(`{ ${context}, "@type": "Organization" }`) +
+      `<img alt="" src="a.png"><span aria-hidden="true"><img alt="" src="b.png"></span>` +
+      `<a href="/plain">plain</a> <a href="/style-guide">style guide</a>`,
+  ),
+);
+// No <main> at all: nothing to say about sections.
+writeFileSync(join(cms, "dist/plain.html"), doc("Plain", "<h1>Plain</h1>"));
+// The demo routes are left out of the group.
+writeFileSync(
+  join(cms, "dist/style-guide.html"),
+  doc("Style guide", `<main><h1>Guide</h1><div class="z"></div></main>`),
+);
+type Found = { level: string; page: string; issue: string };
+const cmsFindings = (consts: string | null, ...flags: string[]) => {
+  rmSync(join(cms, "src/consts.ts"), { force: true });
+  if (consts !== null) writeFileSync(join(cms, "src/consts.ts"), consts);
+  spawnSync("node", [audit, "--dir", "dist", ...flags], {
+    cwd: cms,
+    encoding: "utf8",
+  });
+  return (
+    JSON.parse(readFileSync(join(cms, ".trix/seo-audit.json"), "utf8")) as {
+      findings: Found[];
+    }
+  ).findings;
+};
+const find = (all: Found[], pattern: RegExp, page = "/") =>
+  all.find((f) => f.page === page && pattern.test(f.issue));
+const between = /between its sections/;
+const inBody = /JSON-LD block\(s\) in <body>/;
+const emptyAlt = /content image with empty alt/;
+const manyH1 = /h1 elements/;
+
+const on = cmsFindings("export const CMS_READY: boolean = true;");
+assert.equal(find(on, between)?.level, "error", "a div between sections");
+assert.match(find(on, between)!.issue, /div\.x/);
+assert.ok(
+  !on.some((f) => between.test(f.issue) && /script/.test(f.issue)),
+  "a script renders nothing, so it is not a stray block",
+);
+assert.equal(find(on, inBody)?.level, "error", "JSON-LD in the body");
+assert.equal(find(on, emptyAlt)?.level, "error", "a content image, alt empty");
+assert.match(find(on, emptyAlt)!.issue, /a\.png/);
+assert.ok(
+  !on.some((f) => /b\.png/.test(f.issue)),
+  "an image inside aria-hidden is decoration",
+);
+assert.equal(find(on, manyH1)?.level, "error", "two h1s, while CMS_READY");
+assert.equal(
+  find(on, between, "/plain"),
+  undefined,
+  "a page without <main> has no sections to judge",
+);
+assert.equal(
+  find(on, between, "/style-guide"),
+  undefined,
+  "the demo routes are left out",
+);
+
+const off = cmsFindings("export const CMS_READY = false;");
+assert.equal(
+  find(off, between)?.level,
+  "warning",
+  "CMS_READY false: a warning",
+);
+assert.equal(find(off, inBody)?.level, "warning");
+assert.equal(find(off, emptyAlt)?.level, "warning");
+assert.equal(find(off, manyH1)?.level, "warning", "two h1s stay a warning");
+
+assert.equal(
+  find(cmsFindings(null), between),
+  undefined,
+  "no src/consts.ts: not a Trix project, so no CMS checks",
+);
+assert.equal(
+  find(cmsFindings("export const CMS_READY = true;", "--cms", "off"), between),
+  undefined,
+  "--cms off leaves the group out",
+);
+console.log(
+  "The CMS-ready checks: errors while CMS_READY, warnings without, skipped where they don't apply.",
 );

@@ -10,6 +10,12 @@
  * shift and largest paint at phone width (lab values — field data comes from
  * Search Console).
  *
+ * On a Trix project's own build (`--dir`), it also checks that each page is
+ * ready for a CMS: `<main>` holds only sections, structured data sits in the
+ * head, content images have alt text, and there is one h1. `CMS_READY` in
+ * src/consts.ts makes these errors (true) or warnings (false). The demo
+ * routes are left out.
+ *
  * Usage
  *   node scripts/seo/audit.ts --dir dist                 the built site
  *   node scripts/seo/audit.ts --url https://example.com  a live or staging site
@@ -18,11 +24,15 @@
  *                              Trix's own OG image and icons, on
  *                              robots.txt blocking the site, and on
  *                              every page being noindex
+ *            --cms off         leaves out the CMS-ready checks (a site that
+ *                              is not a Trix project's pages, such as the
+ *                              docs)
  *
  * Writes .trix/seo-audit.md and .trix/seo-audit.json. Exit code 1 on errors.
  */
 
 import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
 import { args, launch, output, serve } from "../measure/browser.ts";
 
 const opts = args();
@@ -41,6 +51,20 @@ if (typeof opts.dir === "string") {
   process.exit(1);
 }
 const max = Number(opts.max ?? 500);
+
+// The CMS-ready checks judge a Trix project's own build, never a source site
+// read with --url.
+const cmsReady =
+  typeof opts.dir === "string" &&
+  opts.cms !== "off" &&
+  existsSync("src/consts.ts")
+    ? readFileSync("src/consts.ts", "utf8").match(
+        /export const CMS_READY\b[^=]*=\s*(true|false)/,
+      )?.[1]
+    : undefined;
+// The demo routes show every component at once, not a run of sections.
+const cmsLeftOut = (path: string) =>
+  /^\/(style-guide|components)(\/|$)/.test(path);
 
 type Finding = { level: "error" | "warning"; page: string; issue: string };
 const findings: Finding[] = [];
@@ -148,6 +172,9 @@ type Page = {
   h1: number;
   headings: number[];
   imagesWithoutAlt: string[];
+  mainChildren: string[];
+  ldInBody: number;
+  emptyAltContent: string[];
   og: Record<string, string>;
   schema: { types: string[]; invalid: number };
   links: string[];
@@ -232,6 +259,30 @@ const visit = async (page: import("playwright-core").Page, path: string) => {
           (i) =>
             (i as HTMLImageElement).currentSrc || i.getAttribute("src") || "",
         ),
+        // Elements that render nothing are not blocks between sections.
+        mainChildren: [...(q("main")?.children ?? [])]
+          .filter(
+            (el) =>
+              !/^(SECTION|SCRIPT|STYLE|TEMPLATE|LINK|META)$/.test(el.tagName),
+          )
+          .map((el) =>
+            [el.tagName.toLowerCase(), el.classList[0]]
+              .filter(Boolean)
+              .join("."),
+          ),
+        ldInBody: document.querySelectorAll(
+          'body script[type="application/ld+json"]',
+        ).length,
+        emptyAltContent: [...document.querySelectorAll('img[alt=""]')]
+          .filter(
+            (i) =>
+              !i.closest('[aria-hidden="true"], [role="img"]') &&
+              !/^(presentation|none)$/.test(i.getAttribute("role") ?? ""),
+          )
+          .map(
+            (i) =>
+              (i as HTMLImageElement).currentSrc || i.getAttribute("src") || "",
+          ),
         og: Object.fromEntries(
           ["og:title", "og:description", "og:image", "og:url"].map((p) => [
             p,
@@ -321,6 +372,28 @@ for (const p of pages.values()) {
       p.path,
       `${p.schema.invalid} structured data block(s) do not parse or lack @context/@type`,
     );
+  // CMS-ready: the page is a run of sections a CMS can fill.
+  const cms =
+    cmsReady && !cmsLeftOut(p.path)
+      ? cmsReady === "true"
+        ? error
+        : warn
+      : undefined;
+  if (cms) {
+    for (const block of p.mainChildren.slice(0, 5))
+      cms(
+        p.path,
+        `<main> holds ${block} between its sections — a page is a run of sections`,
+      );
+    if (p.ldInBody)
+      cms(
+        p.path,
+        `${p.ldInBody} JSON-LD block(s) in <body> — structured data goes in the head`,
+      );
+    for (const src of p.emptyAltContent.slice(0, 5))
+      cms(p.path, `content image with empty alt: ${src.split("/").pop()}`);
+    if (p.h1 > 1 && cms === error) error(p.path, `${p.h1} h1 elements`);
+  }
   if (p.cls > 0.1)
     warn(
       p.path,
@@ -353,7 +426,7 @@ for (const p of pages.values()) {
   else if (pathOf(p.canonical) !== p.path)
     warn(p.path, `canonical points elsewhere: ${p.canonical}`);
   if (p.h1 === 0) error(p.path, "no h1");
-  if (p.h1 > 1) warn(p.path, `${p.h1} h1 elements`);
+  if (p.h1 > 1 && cms !== error) warn(p.path, `${p.h1} h1 elements`);
   const skip = p.headings.findIndex(
     (h, i) => i > 0 && h > p.headings[i - 1] + 1,
   );
