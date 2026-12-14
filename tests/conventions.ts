@@ -555,7 +555,7 @@ for (const probe of ["OneLineProbe", "LostProbe"])
   );
 assert.match(
   out,
-  /InlineProbe\.astro {2}item type cards: \{ … \} could not be read — export it as a named type/,
+  /InlineProbe\.astro {2}the item type of "cards" is written inline and could not be read — export it as a named type/,
   `an inline item type is named\n${out}`,
 );
 assert.doesNotMatch(out, /InlineProbe\.astro {2}prop "title"/);
