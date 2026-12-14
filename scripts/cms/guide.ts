@@ -22,7 +22,7 @@ import {
 } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { args } from "../measure/browser.ts";
-import { readComponent, type Prop } from "../props.ts";
+import { pickedNames, readComponent, type Prop } from "../props.ts";
 
 const opts = args();
 const root = resolve(String(opts.root ?? "."));
@@ -40,17 +40,25 @@ const VOID = new Set(
   "area base br col embed hr img input link meta source track wbr".split(" "),
 );
 
-// The index after the brace that closes an expression opened just before `from`.
+// The index after the brace that closes an expression opened just before
+// `from`. Braces inside a string don't count; a ' or " string ends at its line
+// (an apostrophe in JSX text opens none), a backtick string may run on.
 const exprEnd = (text: string, from: number) => {
   let depth = 1;
+  let quote = "";
   let end = from;
-  for (; end < text.length && depth; end++)
-    depth += text[end] === "{" ? 1 : text[end] === "}" ? -1 : 0;
+  for (; end < text.length && depth; end++) {
+    const c = text[end];
+    if (quote) {
+      if (c === "\\") end++;
+      else if (c === quote || (c === "\n" && quote !== "`")) quote = "";
+    } else if (c === '"' || c === "'" || c === "`") quote = c;
+    else depth += c === "{" ? 1 : c === "}" ? -1 : 0;
+  }
   return end;
 };
 
-// The tag opening at `i`. Quotes count only outside braces, where `>` and
-// quotes are code, not markup.
+// The tag opening at `i`. A `>` inside quotes or braces is code, not the end.
 function tag(m: string, i: number) {
   let depth = 0;
   let quote = "";
@@ -58,8 +66,10 @@ function tag(m: string, i: number) {
   for (; j < m.length; j++) {
     const c = m[j];
     if (quote) {
-      if (c === quote) quote = "";
-    } else if (!depth && (c === '"' || c === "'" || c === "`")) quote = c;
+      if (c === "\\" && depth) j++;
+      else if (c === quote || (depth && c === "\n" && quote !== "`"))
+        quote = "";
+    } else if (c === '"' || c === "'" || c === "`") quote = c;
     else if (c === "{") depth++;
     else if (c === "}") depth--;
     else if (c === ">" && !depth) break;
@@ -81,8 +91,11 @@ function children(m: string, from: number): { list: Child[]; end: number } {
   while (i < m.length) {
     const c = m[i];
     if (c === "{") {
-      list.push({ label: "a `{…}` expression" });
-      i = exprEnd(m, i + 1);
+      const end = exprEnd(m, i + 1);
+      // `{/* a comment */}` renders nothing.
+      if (!/^\s*(\/\*[\s\S]*?\*\/\s*)*$/.test(m.slice(i + 1, end - 1)))
+        list.push({ label: "a `{…}` expression" });
+      i = end;
     } else if (m.startsWith("<!--", i)) {
       const close = m.indexOf("-->", i);
       i = close < 0 ? m.length : close + 3;
@@ -90,7 +103,7 @@ function children(m: string, from: number): { list: Child[]; end: number } {
       const t = tag(m, i);
       if (t.closing) return { list, end: t.end };
       i = t.end;
-      if (t.name === "script" || t.name === "style") {
+      if (!t.selfClosing && (t.name === "script" || t.name === "style")) {
         const close = m.indexOf(`</${t.name}>`, i);
         i = close < 0 ? m.length : close + t.name.length + 3;
       } else if (!t.selfClosing && !VOID.has(t.name)) i = children(m, i).end;
@@ -191,12 +204,9 @@ function table(head: string[], rows: string[][]) {
 // picks from another component (those pass through `...rest`). A type's
 // fields, such as an item's, are unpacked inside a map, so they drop out. With
 // no unpacking to go by, every prop counts. `render` and `class` are not content.
-const picks = /Pick<\s*ComponentProps<typeof \w+>,\s*((?:"\w+"\s*\|?\s*)+)>/;
 const content = (file: string) => {
   const { props, destructured } = readComponent(file);
-  const picked = [
-    ...(picks.exec(readFileSync(file, "utf8"))?.[1].matchAll(/"(\w+)"/g) ?? []),
-  ].map((m) => m[1]);
+  const picked = pickedNames(readFileSync(file, "utf8"));
   const own = new Set([...destructured, ...picked]);
   return props.filter(
     (p) =>
@@ -227,6 +237,8 @@ const files = existsSync(pagesDir)
       .map((e) =>
         relative(pagesDir, join(e.parentPath, e.name)).split("\\").join("/"),
       )
+      // Astro routes nothing whose path has a segment starting with `_`.
+      .filter((f) => !f.split("/").some((part) => part.startsWith("_")))
       .sort()
   : [];
 
@@ -308,7 +320,9 @@ const drawnBy = new Map<string, string[]>();
 for (const p of pages)
   for (const i of p.items)
     if (i.kind === "view")
-      drawnBy.set(i.file, [...(drawnBy.get(i.file) ?? []), p.route]);
+      drawnBy.set(i.file, [
+        ...new Set([...(drawnBy.get(i.file) ?? []), p.route]),
+      ]);
 for (const [file, routes] of drawnBy)
   if (routes.length > 1)
     limits.push(
@@ -360,7 +374,7 @@ These come from \`TRIX.md\` → CMS-ready.
 
 ## Sections
 
-${sorted.map(([file, n]) => `### ${n}\n\n\`${file}\`\n\n${propsTable(content(join(root, file)))}`).join("\n\n")}
+${sorted.length ? sorted.map(([file, n]) => `### ${n}\n\n\`${file}\`\n\n${propsTable(content(join(root, file)))}`).join("\n\n") : "None found."}
 
 ${chrome.length ? `## Chrome\n\n${chrome.map((f) => `### ${name(f)}\n\n\`${f}\`\n\n${propsTable(content(join(root, f)))}`).join("\n\n")}\n\n` : ""}${sharedRows.length ? `## Shared parts\n\n${table(["Component", "Variants", "Used in"], sharedRows)}\n\n` : ""}## Not content
 
@@ -373,10 +387,18 @@ ${limits.length ? limits.map((l) => `- ${l}`).join("\n") : "None found."}
 `;
 
 const existing = existsSync(outFile) ? readFileSync(outFile, "utf8") : "";
-const kept = existing.slice(Math.max(0, existing.search(/^## Notes$/m)));
-const notes = /^## Notes$/m.test(existing)
-  ? kept
-  : "## Notes\n\nWhat the generator can't see, such as text a script writes or a form's fixed fields, goes here. The next run keeps it.\n";
+const at = existing.search(/^## Notes$/m);
+// A guide written by hand has no Notes heading: rewriting it would lose it.
+if (existing.trim() && at < 0) {
+  console.error(
+    `${rel(outFile)} exists without a "## Notes" heading, so nothing was written. Move what should stay under a "## Notes" heading at its end, or delete the file, then run again.`,
+  );
+  process.exit(1);
+}
+const notes =
+  at < 0
+    ? "## Notes\n\nWhat the generator can't see, such as text a script writes or a form's fixed fields, goes here. The next run keeps it.\n"
+    : existing.slice(at);
 
 mkdirSync(dirname(outFile), { recursive: true });
 writeFileSync(outFile, head + notes);

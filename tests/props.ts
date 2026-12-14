@@ -11,7 +11,8 @@
  */
 
 import assert from "node:assert/strict";
-import { readComponent } from "../scripts/props.ts";
+import { readFileSync } from "node:fs";
+import { pickedNames, readComponent } from "../scripts/props.ts";
 
 const hero = readComponent("src/components/content/HeroHome.astro");
 assert.deepEqual(
@@ -31,6 +32,17 @@ const section = readComponent("src/components/wrapper/Section.astro");
 assert.ok(
   section.props.some((p) => p.name === "render"),
   "a component without Pick reads as before",
+);
+
+assert.deepEqual(
+  pickedNames(readFileSync("src/components/content/HeroHome.astro", "utf8")),
+  ["render", "theme", "paddingTop", "paddingBottom"],
+  "the names a Pick takes, in order",
+);
+assert.deepEqual(
+  pickedNames("const { a } = Astro.props;"),
+  [],
+  "no Pick, none",
 );
 
 console.log("The prop reader follows Pick to the component it is built on.");

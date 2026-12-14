@@ -174,6 +174,10 @@ export function parseProps(src: string, inherited: Prop[] = []): Reading {
 // from the component it is built on: read them there, in the order picked.
 const picked = /Pick<\s*ComponentProps<typeof (\w+)>,\s*((?:"\w+"\s*\|?\s*)+)>/;
 
+/** The prop names a component's `Pick<ComponentProps<…>, …>` takes, in order. */
+export const pickedNames = (src: string) =>
+  [...(picked.exec(src)?.[2].matchAll(/"(\w+)"/g) ?? [])].map((m) => m[1]);
+
 export function readComponent(file: string): Reading {
   const src = readFileSync(file, "utf8");
   const pick = picked.exec(src);

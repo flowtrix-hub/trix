@@ -11,6 +11,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import {
   appendFileSync,
+  cpSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -31,10 +32,14 @@ const it = (name: string, fn: () => void) => {
 
 const tmp = mkdtempSync(join(tmpdir(), "trix-cms-guide-"));
 const site = join(tmp, "site");
-const put = (path: string, text: string) => {
-  mkdirSync(dirname(join(site, path)), { recursive: true });
-  writeFileSync(join(site, path), text);
+const put = (path: string, text: string, root = site) => {
+  mkdirSync(dirname(join(root, path)), { recursive: true });
+  writeFileSync(join(root, path), text);
 };
+const prettier = (file: string) =>
+  execFileSync(join(repo, "node_modules/.bin/prettier"), ["--check", file], {
+    stdio: "pipe",
+  });
 const run = (root: string, out: string) =>
   execFileSync("node", [script, "--root", root, "--out", out], {
     encoding: "utf8",
@@ -192,8 +197,140 @@ const { render = true, title = "Hi", items = [] } = Astro.props;
     assert.ok(!text().includes("## Chrome"));
   });
 
+  it("what is between the sections is named, and the sections after it still appear", () => {
+    const edge = join(tmp, "edge");
+    for (const dir of ["layouts", "components"])
+      cpSync(join(site, "src", dir), join(edge, "src", dir), {
+        recursive: true,
+      });
+    put("src/components/misc/Plain.astro", "---\n---\n<p>Plain</p>\n", edge);
+    const lib = (n: string, f: string) => `import ${n} from "${f}";\n`;
+    const imports =
+      hero +
+      faq +
+      lib("Contact", "@/components/section/Contact.astro") +
+      lib("Badge", "@/components/item/Badge.astro") +
+      lib("Plain", "@/components/misc/Plain.astro") +
+      lib("Twice", "@/components/views/Twice.astro");
+    put("src/components/views/Twice.astro", `---\n${faq}---\n<Faq />\n`, edge);
+    put(
+      "src/pages/stray.astro",
+      page(
+        "Layout",
+        [
+          "  <Hero />",
+          "  <script>console.log('x')</script>",
+          '  <script type="application/ld+json" set:html={json} />',
+          "  <style>.a { color: red }</style>",
+          '  <Faq slot="after" />',
+          "  {items.map((i) => <p>{i}</p>)}",
+          "  <Badge />",
+          "  <Plain />",
+          "  {/* a comment between sections */}",
+          '  <Hero title={"}"} />',
+          "  <Contact />",
+        ].join("\n"),
+        imports,
+      ),
+      edge,
+    );
+    put(
+      "src/pages/brace.astro",
+      page("Layout", '  <Hero title={"}"} />\n  <Faq />', imports),
+      edge,
+    );
+    put(
+      "src/pages/twice.astro",
+      page("Layout", "  <Twice />\n  <Twice />", imports),
+      edge,
+    );
+    put("src/pages/_draft.astro", page("Layout", "  <Hero />", imports), edge);
+    put(
+      "src/pages/_parts/x.astro",
+      page("Layout", "  <Hero />", imports),
+      edge,
+    );
+    put("src/pages/_hidden.md", "# hidden\n", edge);
+    put("src/pages/legal.mdx", "# Legal\n", edge);
+    put("src/pages/old.html", "<p>old</p>\n", edge);
+
+    const printed = run(edge, "docs/cms-import.md");
+    assert.match(printed, /: 3 routes, /);
+    const guide = readFileSync(join(edge, "docs/cms-import.md"), "utf8");
+    const limits = guide.slice(guide.indexOf("## Known limits"));
+    const row = guide.split("\n").find((l) => l.startsWith("| `/stray`"))!;
+    assert.match(row, /\| Hero · Hero · Contact\s+\|$/);
+    const bullets = limits.split("\n").filter((l) => l.startsWith("- "));
+    const has = (...needles: string[]) =>
+      assert.ok(
+        bullets.some((b) => needles.every((n) => b.includes(n))),
+        `${needles.join(" + ")} in\n${limits}`,
+      );
+    assert.equal(bullets.filter((b) => b.includes("`<script>`")).length, 2);
+    has("`/stray`", "`<style>`", "rule 5");
+    has("`/stray`", "`<Faq>` with a slot", "rule 5");
+    has("`/stray`", "a `{…}` expression", "rule 5");
+    has("`/stray`", "`<Badge>`", "rule 5");
+    has("`/stray`", "`<Plain>`", "rule 5");
+    // Only the `items.map` expression: the comment renders nothing.
+    assert.equal(
+      bullets.filter((b) => b.includes("`{…}` expression")).length,
+      1,
+    );
+    assert.match(
+      guide.split("\n").find((l) => l.startsWith("| `/brace`"))!,
+      /\| Hero · Faq\s+\|$/,
+    );
+    has("`src/pages/legal.mdx`");
+    has("`src/pages/old.html`");
+    // A view drawn twice on one page is one route; and `_` files are not routes.
+    assert.ok(!limits.includes("rule 11"));
+    assert.ok(!guide.includes("_draft") && !guide.includes("_parts"));
+    assert.ok(!guide.includes("_hidden"));
+    assert.deepEqual(
+      [...guide.matchAll(/^\| `([^`]+)` \| `src\/pages/gm)].map((m) => m[1]),
+      ["/brace", "/stray", "/twice"],
+    );
+    prettier(join(edge, "docs/cms-import.md"));
+  });
+
+  it("a site with no sections says so, and the file stays as Prettier writes it", () => {
+    const bare = join(tmp, "bare");
+    put(
+      "src/layouts/BaseLayout.astro",
+      "---\n---\n<main><slot /></main>\n",
+      bare,
+    );
+    put("src/pages/index.astro", page("Layout", ""), bare);
+    run(bare, "docs/cms-import.md");
+    const guide = readFileSync(join(bare, "docs/cms-import.md"), "utf8");
+    assert.match(guide, /## Sections\n\nNone found\.\n\n## Not content/);
+    prettier(join(bare, "docs/cms-import.md"));
+  });
+
+  it("a guide with no Notes heading is not overwritten", () => {
+    const hand = join(tmp, "hand");
+    put(
+      "src/layouts/BaseLayout.astro",
+      "---\n---\n<main><slot /></main>\n",
+      hand,
+    );
+    put("src/pages/index.astro", page("Layout", ""), hand);
+    put("docs/cms-import.md", "# CMS import\n\nWritten by hand.\n", hand);
+    assert.throws(
+      () => run(hand, "docs/cms-import.md"),
+      (e: { status: number; stderr: string }) =>
+        e.status === 1 && /## Notes/.test(e.stderr),
+    );
+    assert.equal(
+      readFileSync(join(hand, "docs/cms-import.md"), "utf8"),
+      "# CMS import\n\nWritten by hand.\n",
+    );
+  });
+
   it("the template's own pages are read", () => {
     run(repo, join(tmp, "template.md"));
+    prettier(join(tmp, "template.md"));
     const guide = readFileSync(join(tmp, "template.md"), "utf8");
     const row = (route: string) =>
       guide.split("\n").find((l) => l.startsWith(`| \`${route}\``)) ?? "";
