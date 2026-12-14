@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.2.3 — 2026-12-14
+
+Fixes raised by a review of a site conversion, and Astro 7.5.1.
 
 - **`Slider`** takes `arrows={false}`, for a design without them. The row
   still moves by swipe, drag and keyboard, and with `markers={false}` as well
