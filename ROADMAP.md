@@ -59,7 +59,8 @@ and makes the title pattern and the required-field asterisk the owner's too.
 first site upgraded to 1.2.1.
 1.2.3 lets `Slider` leave out its arrows and a still `Marquee` scroll under
 reduced motion, and names `/*` as the switch that keeps a site out of search
-until launch.
+until launch. 1.2.4 leaves the focus ring to the browser unless the owner asks
+for Trix's.
 
 ## Later
 
