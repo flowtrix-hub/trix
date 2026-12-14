@@ -30,9 +30,9 @@ up.
 ## What you get
 
 - **Layout** — `Section`, `Row` and `Col` on a 12-column grid, `Grid`,
-  `ContentWrapper`, `ButtonWrapper`, `Spacer`
+  `ContentWrapper`, `ButtonWrapper`, `SectionHeader`, `Spacer`
 - **Content** — `Button`, `Card`; `Heading`, `Paragraph`, `Eyebrow`,
-  `RichText`
+  `RichText`, `Badge`, `Tag`
 - **Media** — `Img`, `Video`, `Icon`, `Overlay`
 - **Interactive** — `Accordion`, `Tabs`, `Modal`, `Dropdown`, `Slider`,
   `Marquee`, `Compare`, `ThemeToggle`
