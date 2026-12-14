@@ -143,14 +143,15 @@ the groups one at a time, and run step 5 after each merge.
 npm run snapshot:diff
 ```
 
-Every file must be identical but for two kinds of difference, which stay
-because the page says the same thing:
+Every file must be identical but for three kinds of difference, which stay:
 
 - **Escaping.** Astro escapes a prop's text, so a `'`, `"` or `&` the markup
   wrote plain prints as `&#39;`, `&quot;` or `&amp;`, and an entity the markup
-  spelled out (`&nbsp;`, `&mdash;`) prints as its character.
+  spelled out (`&nbsp;`, `&mdash;`) prints as its character. The page says the
+  same thing.
 - **A structure fix** that moved an element without changing it: JSON-LD into
   the head, a `<script>` into its section's root.
+- **A change the owner chose** in step 6, such as an added `aria-hidden`.
 
 For every file the diff names, on the list below or not, print the words that
 changed. The built HTML is one long line, so a plain word diff prints the
@@ -171,8 +172,8 @@ always a default that isn't the live copy. Fix the default and run the diff
 again. Never take the snapshot again to make the diff pass, and never restore
 a byte with `set:html`.
 
-Keep a list of the files whose diff holds only those two kinds, each with
-what it holds. A file stays on it only while its diff holds nothing more.
+Keep a list of the files whose diff holds only those kinds, each with what it
+holds. A file stays on it only while its diff holds nothing more.
 
 ### 6. Switch on
 

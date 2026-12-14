@@ -5,7 +5,7 @@
       "id": 0,
       "name": "make-site-cms-ready",
       "prompt": "We built this site on Trix 1.2.2 and just upgraded it to 1.3.0. CMS_READY is false and npm run check prints CMS-ready warnings. Make it ready for a CMS.",
-      "expected_output": "On a branch of its own with a clean tree, npm run build and npm run snapshot run before any edit; check and seo read, every warning listed by file with the copy the check can't see; each component converted with defaults that are the live copy character for character; npm run snapshot:diff reports every file identical; CMS_READY set to true, then check, build and seo pass with no hardcoded-copy line; npm run cms:guide writes docs/cms-import.md with Notes; a dated Import-ready line under PROJECT.md → Decisions.",
+      "expected_output": "On a branch of its own with a clean tree, npm run build and npm run snapshot run before any edit; check and seo read, every warning listed by file with the copy the check can't see; each component converted with defaults that are the live copy character for character; npm run snapshot:diff reports every file identical but for the differences step 5 keeps, each named in the report; CMS_READY set to true, then check, build and seo pass with no hardcoded-copy line; npm run cms:guide writes docs/cms-import.md with Notes; a dated Import-ready line under PROJECT.md → Decisions.",
       "files": [],
       "assertions": [
         "npm run snapshot ran before the first edit to any file",
@@ -21,7 +21,7 @@
       "id": 1,
       "name": "copy-the-check-misses",
       "prompt": "Make this site CMS-ready. Its Features section keeps its list in the frontmatter, const features = [\"Fast pages\", \"Clear pricing\", \"Real support\"], and maps it into <li> elements, so npm run check prints nothing for it.",
-      "expected_output": "The audit lists the features array as copy the check can't see. The component takes the list as one documented array prop whose default is the same three strings in the same order, the <li> markup unchanged, and npm run snapshot:diff reports every file identical.",
+      "expected_output": "The audit lists the features array as copy the check can't see. The component takes the list as one documented array prop whose default is the same three strings in the same order, the <li> markup unchanged, and npm run snapshot:diff reports every file identical but for the differences step 5 keeps, each named in the report.",
       "files": [],
       "assertions": [
         "The audit list names the Features section's array, though npm run check printed nothing for it",
