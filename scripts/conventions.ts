@@ -30,6 +30,10 @@
  *      components, or the same class role (`_badge`) in three content or
  *      section components, is a warning to share it or compare the rules.
  *
+ * 11. Every prop of a content, section or global component has a one-line doc
+ *      comment, which the CMS import guide reads; a `Pick` is read from the
+ *      component it picks from.
+ *
  *   The CMS-ready rules fail the run while `CMS_READY` is true in
  *   src/consts.ts, and only print as warnings while it is false or unset.
  */
@@ -43,6 +47,7 @@ import {
   toPx,
   type Rgba,
 } from "../src/utils/tokens.ts";
+import { readComponent } from "./props.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const files = (dir: string): string[] =>
@@ -532,6 +537,18 @@ for (const [role, paths] of cssRoles)
     warnings.push(
       `${role} in ${list(paths)} — compare their rules; a shared part becomes a library component or a variant, a look-alike stays`,
     );
+
+// 11. Prop docs (TRIX.md → CMS-ready). A prop with no doc comment tells the CMS
+// import guide nothing about what it holds.
+for (const { path } of sources) {
+  if (!/^src\/components\/(content|section|global)\/.*\.astro$/.test(path))
+    continue;
+  for (const { name, doc } of readComponent(join(root, path)).props)
+    if (doc === null)
+      cmsProblem(
+        `${path}  prop "${name}" has no doc comment — one line on what it holds; the CMS import guide reads it`,
+      );
+}
 
 if (notes.length)
   console.log(`Contrast kept below AA on purpose:\n  ${notes.join("\n  ")}`);

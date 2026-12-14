@@ -15,7 +15,9 @@
  * `role="img"`, is a `{prop}`, a comment or entities, or lives in the demo's
  * components. Rule 10: the same block of three or more declarations in three
  * components, or a class role such as `_badge` in three content components,
- * warns as repeated CSS. Runs on a copy of src/.
+ * warns as repeated CSS. Rule 11: a content prop with no doc comment, the
+ * picked ones read from the component they come from, fails while `CMS_READY`
+ * is on and only warns while it is off. Runs on a copy of src/.
  *
  * Usage
  *   npm run test:conventions
@@ -37,7 +39,8 @@ import { join } from "node:path";
 const root = mkdtempSync(join(tmpdir(), "trix-conventions-"));
 cpSync("src", join(root, "src"), { recursive: true });
 mkdirSync(join(root, "scripts"));
-cpSync("scripts/conventions.ts", join(root, "scripts/conventions.ts"));
+for (const file of ["conventions", "props"])
+  cpSync(`scripts/${file}.ts`, join(root, `scripts/${file}.ts`));
 for (const file of [
   "astro.config.mjs",
   "package.json",
@@ -250,6 +253,43 @@ assert.ok(
   !out.includes("same declarations") && !out.includes("compare their rules"),
   "the template repeats no CSS",
 );
+
+// Rule 11: every prop of a content, section or global component has a one
+// line doc comment, a `Pick` read from the component it picks from. An error
+// while `CMS_READY` is on, a warning while it is off.
+const docPath = join(copyDir, "DocProbe.astro");
+writeFileSync(
+  docPath,
+  `---
+import type { ComponentProps } from "astro/types";
+import Section from "@/components/wrapper/Section.astro";
+interface Props extends Pick<ComponentProps<typeof Section>, "render"> {
+  /** Shown above. */
+  eyebrow?: string;
+  heading?: string;
+}
+const { eyebrow, heading } = Astro.props;
+---
+<p>{eyebrow}{heading}</p>
+`,
+);
+({ ok, out } = check());
+assert.ok(!ok, "a prop with no doc comment fails while CMS_READY is on");
+assert.match(
+  out,
+  /DocProbe\.astro {2}prop "heading" has no doc comment — one line on what it holds; the CMS import guide reads it/,
+);
+assert.doesNotMatch(out, /prop "(eyebrow|render)"/, "documented props pass");
+writeFileSync(
+  consts,
+  constsText.replace(ready, "export const CMS_READY = false;"),
+);
+({ ok, out } = check());
+assert.ok(ok, `CMS_READY off: exits 0\n${out}`);
+assert.match(out, /CMS-ready warnings[\s\S]*prop "heading" has no doc comment/);
+writeFileSync(consts, constsText);
+rmSync(docPath);
+assert.ok(check().ok, "the doc probe is gone and the framework passes again");
 
 mkdirSync(join(root, "src/components/probe"));
 writeFileSync(
