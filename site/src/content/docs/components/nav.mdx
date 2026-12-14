@@ -5,21 +5,24 @@ order: 70
 component: global/Nav
 ---
 
-`Nav` is the project's own: `BaseLayout` renders it on every page, and you
-replace its links with the site's. On small screens the links fold into a menu
-button that opens them as a native popover — Escape or a tap outside closes
-it, and it works without JavaScript; on large ones they sit in the bar.
+`Nav` is the project's own: `BaseLayout` renders it on every page, and hands
+it the site's links. Its text is all props, so a CMS can fill it. On small
+screens the links fold into a menu button that opens them as a native
+popover — Escape or a tap outside closes it, and it works without JavaScript;
+on large ones they sit in the bar.
 
 ```astro
-<ul class="nav_links">
-  <NavLink href="/">Home</NavLink>
-  <NavLink href="/work">Work</NavLink>
-  <NavLink href="/about">About</NavLink>
-</ul>
+<Nav
+  links={[
+    { label: "Work", href: "/work" },
+    { label: "About", href: "/about" },
+  ]}
+  cta={{ label: "Book a call", href: "/book" }}
+/>
 ```
 
-A group of links is a `Dropdown variant="menu"` in its own `<li>`, its links
-a `nav_sub` list:
+A group of links is a `Dropdown variant="menu"` in its own `<li>`, added to
+Nav's list after the links, its own links a `nav_sub` list:
 
 ```astro
 <li>
@@ -47,9 +50,9 @@ The bar stays at the top of the window while the page scrolls, as long as
 `STICKY_NAV` in `src/consts.ts` is `true`, as Trix recommends; a link to a
 heading then stops clear of it. With `false` it scrolls away with the page.
 The light and dark [`ThemeToggle`](/docs/components/theme-toggle) sits in the
-bar while `THEME_TOGGLE` is `true` and `COLOR_MODE` is `auto`, and the links
-to `/style-guide` and `/components`, in the bar and the footer, only while
-`DEMO_PAGES` is `true`.
+bar while `THEME_TOGGLE` is `true` and `COLOR_MODE` is `auto`. Without
+`links`, the bar and the footer link to the home page, and to `/style-guide`
+and `/components` while `DEMO_PAGES` is `true`.
 
 `overlap` (on `BaseLayout`) lays the bar over the first section instead of
 pushing it down; a sticky bar stays there as the page scrolls. With

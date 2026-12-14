@@ -676,6 +676,11 @@ try {
     );
     assert.ok(existsSync(join(tmp, "src/pages/blog/[slug].astro")));
   });
+  it("write: the scaffold's breadcrumb trail goes in the head with the article", () => {
+    const page = readFileSync(join(tmp, "src/pages/blog/[slug].astro"), "utf8");
+    assert.match(page, /breadcrumbTrail\(trail, Astro\.url\)/);
+    assert.match(page, /<Breadcrumbs items=\{trail\} \/>/);
+  });
 
   run([
     "scripts/cms/import.ts",

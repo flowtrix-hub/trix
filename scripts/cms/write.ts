@@ -593,7 +593,7 @@ import Section from "@/components/wrapper/Section.astro";
 import Heading from "@/components/typography/Heading.astro";
 import RichText from "@/components/typography/RichText.astro";
 ${image ? 'import Img from "@/components/media/Img.astro";\n' : ""}import Breadcrumbs from "@/components/global/Breadcrumbs.astro";
-import { article } from "@/utils/schema.ts";
+import { article, breadcrumbTrail } from "@/utils/schema.ts";
 
 export async function getStaticPaths() {
   const entries = await getCollection("${key}", ({ data }) => !data.draft);
@@ -607,22 +607,26 @@ const url = \`${c.route.replace(/\/$/, "")}/\${entry.id}\`;
 const clip = (text?: string) =>
   text && text.length > 160 ? \`\${text.slice(0, 157).replace(/\\s+\\S*$/, "")}…\` : text;
 const description = clip(entry.data.seo?.description${summary ? ` ?? ${at(summary.key)}` : ""});
+const trail = [{ label: "Home", href: "/" }, { label: entry.data.title }];
 ---
 
 <Layout
   title={entry.data.seo?.title ?? entry.data.title}
   description={description}${source && data.locale ? `\n  lang="${data.locale}"` : ""}
   type="article"
-  schema={article({
-    headline: entry.data.title,
-    url,
-    datePublished: entry.data.published ?? new Date(),
-    dateModified: entry.data.updated,
-    description,
-  })}
+  schema={[
+    article({
+      headline: entry.data.title,
+      url,
+      datePublished: entry.data.published ?? new Date(),
+      dateModified: entry.data.updated,
+      description,
+    }),
+    breadcrumbTrail(trail, Astro.url),
+  ]}
 >
   <Section>
-    <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: entry.data.title }]} />
+    <Breadcrumbs items={trail} />
     <Heading tag="h1">{entry.data.title}</Heading>
 ${image ? `    {${at(image.key)} && (\n      <Img src={${at(image.key)}.src} alt={${at(image.key)}.alt} />\n    )}\n` : ""}    <RichText><Content /></RichText>
   </Section>

@@ -2,17 +2,31 @@
 import Icon from "@/components/media/Icon.astro";
 import NavLink from "@/components/global/NavLink.astro";
 import ThemeToggle from "@/components/interactive/ThemeToggle.astro";
+import Button from "@/components/Button.astro";
 import logo from "@/assets/logo/logo.svg";
-import { DEMO_PAGES, SITE_NAME, STICKY_NAV, THEME_TOGGLE } from "@/consts.ts";
+import { SITE_NAME, STICKY_NAV, THEME_TOGGLE } from "@/consts.ts";
+import { type NavItem, defaultLinks } from "@/utils/nav.ts";
 
 interface Props {
   /** Set `false` to output nothing. */
   render?: boolean;
   /** Turn on when the first section runs behind the bar, as a full-bleed hero does; that section then needs `paddingTop="navoverlap"`. */
   overlap?: boolean;
+  /** The menu's links, in order. Defaults to the home page, and the demo pages while `DEMO_PAGES` is on. */
+  links?: NavItem[];
+  /** A button after the links, such as "Book a call". */
+  cta?: NavItem;
+  /** What a screen reader calls the button that opens the menu on small screens. Defaults to `Menu`. */
+  menuLabel?: string;
 }
 
-const { render = true, overlap = false } = Astro.props;
+const {
+  render = true,
+  overlap = false,
+  links = defaultLinks(),
+  cta,
+  menuLabel = "Menu",
+} = Astro.props;
 ---
 
 {
@@ -24,11 +38,11 @@ const { render = true, overlap = false } = Astro.props;
         <a class="nav_logo" href="/" aria-label={SITE_NAME}>
           <Icon src={logo} variant="full-width" />
         </a>
-        <nav aria-label="Main">
+        <nav class="nav_main" aria-label="Main">
           <button
             class="nav_toggle"
             type="button"
-            aria-label="Menu"
+            aria-label={menuLabel}
             aria-expanded="false"
             aria-controls="nav-menu"
             popovertarget="nav-menu"
@@ -37,16 +51,17 @@ const { render = true, overlap = false } = Astro.props;
           </button>
           <div class="nav_menu" id="nav-menu" popover="auto">
             <ul class="nav_links">
-              <NavLink href="/">Home</NavLink>
-              {DEMO_PAGES && (
-                <>
-                  <NavLink href="/style-guide">Style Guide</NavLink>
-                  <NavLink href="/components">Components</NavLink>
-                </>
-              )}
+              {links.map(({ label, href }) => (
+                <NavLink href={href}>{label}</NavLink>
+              ))}
             </ul>
-            {THEME_TOGGLE && <ThemeToggle class="nav_theme" />}
+            {cta && (
+              <Button element="link" href={cta.href} class="nav_cta">
+                {cta.label}
+              </Button>
+            )}
           </div>
+          {THEME_TOGGLE && <ThemeToggle class="nav_theme" />}
         </nav>
       </div>
     </header>
@@ -328,8 +343,21 @@ const { render = true, overlap = false } = Astro.props;
       padding-block: var(--space-2);
     }
 
-    .nav_theme {
+    .nav_main {
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+      /* Tab follows what the eye sees: the switch moves by `order`. */
+      reading-flow: flex-visual;
+    }
+
+    .nav_cta {
       margin: 0 var(--site-margin) var(--space-4);
+    }
+
+    /* On a phone the switch stays in the bar, before the menu button. */
+    .nav_theme {
+      order: -1;
     }
 
     /* From 48rem the menu is a row in the bar. Nothing in it may clip what
@@ -397,8 +425,12 @@ const { render = true, overlap = false } = Astro.props;
         padding-block: 0;
       }
 
-      .nav_theme {
+      .nav_cta {
         margin: 0;
+      }
+
+      .nav_theme {
+        order: 0;
       }
     }
   }

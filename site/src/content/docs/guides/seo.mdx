@@ -23,7 +23,7 @@ Pass the page's metadata to the layout; `BaseHead` writes the rest.
 - **Social cards** — Open Graph and Twitter, from the same values.
 - **Structured data** — from [`@/utils/schema.ts`](/docs/components/json-ld).
 - **Breadcrumbs** — [`<Breadcrumbs>`](/docs/components/breadcrumbs) writes the
-  trail and its `BreadcrumbList`.
+  trail, and `breadcrumbTrail()` its `BreadcrumbList` in the page's `schema`.
 - **Sitemap and robots** — generated. A page marked `noindex`, by its own
   prop or by `NOINDEX_ROUTES`, stays out of the sitemap. An entry ending in
   `/*` (`/blog/page/*`) covers every page below it. `/*` on its own covers

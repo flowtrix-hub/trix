@@ -15,7 +15,6 @@ import Img from "@/components/media/Img.astro";
 import bg from "@/assets/shared/graphics/background.svg";
 import logoMark from "@/assets/logo/logo-icon.svg";
 import Grid from "@/components/wrapper/Grid.astro";
-import Breadcrumbs from "@/components/global/Breadcrumbs.astro";
 import Spacer from "@/components/wrapper/Spacer.astro";
 import Row from "@/components/wrapper/Row.astro";
 import Col from "@/components/wrapper/Col.astro";
@@ -158,16 +157,6 @@ const questions = [
 {
   render && (
     <>
-      <Section paddingTop="small" paddingBottom="none">
-        <Breadcrumbs
-          items={[
-            { label: "Home", href: "/" },
-            { label: "Framework", href: "/style-guide" },
-            { label: "Components" },
-          ]}
-        />
-      </Section>
-
       <Section paddingTop="small" paddingBottom="small">
         <ContentWrapper>
           <Eyebrow>content wrapper · stack</Eyebrow>

@@ -316,7 +316,8 @@ procedure for each platform.
 
 A page hands `BaseLayout` its `title`, `description`, `image` and `schema`.
 Build the JSON-LD with the helpers in `src/utils/schema.ts`, and breadcrumbs
-with `<Breadcrumbs>`. `npm run seo` audits the built output. In a project's CI,
+with `<Breadcrumbs>` for the trail and `breadcrumbTrail()` for its data in
+`schema`. `npm run seo` audits the built output. In a project's CI,
 add `--production`: it also fails on a placeholder `SITE_URL` and on Trix's
 own share image and icons still in `public/`. `/trix-seo`
 covers the per-page rules, the checks that keep a migrated site's rankings, and
@@ -470,6 +471,9 @@ CSP on.
    has its section in `THIRD-PARTY-NOTICES.md`, and every file the notices
    point at exists.
 
+`npm run seo`, after the build, checks what search engines read and the
+CMS-ready rules it can see in the built pages ([CMS-ready](#cms-ready)).
+
 ## The style guide and components pages
 
 `/style-guide` and `/components` are the built-in reference, generated from the
@@ -497,7 +501,9 @@ changes that most often break them:
 
 ## Building a page
 
-Every page is assembled from the library's layout parts:
+A page is a run of sections, each a content block whose copy is props
+([CMS-ready](#cms-ready)). Each band is assembled from the library's layout
+parts:
 
 | On the page              | Part                            | What it settles                                                                                              |
 | ------------------------ | ------------------------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -508,28 +514,72 @@ Every page is assembled from the library's layout parts:
 | a carousel               | `Slider`                        | how many slides fit across, per breakpoint                                                                   |
 | data in rows and columns | `<table>`, never `div`s         | header cells that name each cell's row and column for a screen reader                                        |
 
-A heading over three tips, for instance, needs no new component:
+A heading over three tips, for instance, is a content block,
+`src/components/content/TipsGrid.astro`, built from those parts. Its copy is
+props, and each default is the design's copy:
 
 ```astro
-<Section theme="dark" paddingBottom="large">
-  <Heading tag="h2" variant="h3">Before a viewing night</Heading>
+---
+import type { ComponentProps } from "astro/types";
+import Section from "@/components/wrapper/Section.astro";
+import Heading from "@/components/typography/Heading.astro";
+import Grid from "@/components/wrapper/Grid.astro";
+import Card from "@/components/item/Card.astro";
+
+export type Tip = {
+  heading: string;
+  text: string;
+  buttonLabel?: string;
+  buttonHref?: string;
+};
+
+type Props = Pick<
+  ComponentProps<typeof Section>,
+  "render" | "theme" | "paddingTop" | "paddingBottom"
+> & {
+  /** The section's heading. */
+  heading?: string;
+  /** The tips, in order. */
+  tips?: Tip[];
+};
+
+const {
+  heading = "Before a viewing night",
+  tips = [
+    { heading: "Dress warm", text: "The roof gets cold after ten." },
+    { heading: "Bring a red torch", text: "White light spoils night vision." },
+    {
+      heading: "Book a telescope",
+      text: "Twelve are free each evening.",
+      buttonLabel: "Reserve one",
+      buttonHref: "/telescopes",
+    },
+  ],
+  ...rest
+} = Astro.props;
+---
+
+<Section {...rest}>
+  <Heading tag="h2" variant="h3">{heading}</Heading>
   <Grid small={2} large={3}>
-    <Card heading="Dress warm" text="The roof gets cold after ten." />
-    <Card heading="Bring a red torch" text="White light spoils night vision." />
-    <Card
-      heading="Book a telescope"
-      text="Twelve are free each evening."
-      buttonLabel="Reserve one"
-      buttonHref="/telescopes"
-    />
+    {tips.map((tip) => <Card {...tip} />)}
   </Grid>
 </Section>
 ```
 
-A bespoke component earns its place through one thing only: CSS or script tied
-to a particular element and what it holds
-([Components you build yourself](#components-you-build-yourself)). Arranging
-parts on a page, however many columns it takes, is never grounds for one.
+The page then writes only its sections, one after another:
+
+```astro
+<Layout title="Viewing nights">
+  <HeroViewing />
+  <TipsGrid theme="dark" paddingBottom="large" />
+</Layout>
+```
+
+Inside a band, arranging parts, however many columns it takes, is never
+grounds for a further component. Any component other than a content block
+earns its place through CSS or script tied to a particular element and what it
+holds ([Components you build yourself](#components-you-build-yourself)).
 
 `<Fragment>` is only for a named slot that takes several siblings.
 
@@ -574,10 +624,71 @@ seconds or less and stops at its end (`loop={false}`), with
 `pauseButton={false}`. Visitors who ask for reduced motion see the video held
 still either way.
 
+## CMS-ready
+
+Every Trix site is ready for a CMS from its first section: an editor, an
+import script or a headless CMS can fill any page without touching its
+markup. `CMS_READY` in `src/consts.ts` is `true`, and the rules hold for every
+site, a migration included.
+
+1. **All visible copy is a prop**: every heading, paragraph, label, button
+   label and link, list item, caption, stat and content image (`src` and
+   `alt`) in a content, section or chrome component. Each prop is optional,
+   and its default is the design's copy, so a page that passes nothing renders
+   the design exactly.
+2. **Repeated items are one array prop**, typed with an exported item type
+   (`export type Tip`). Never numbered props such as `card1Title`.
+3. **No HTML in a copy prop.** A heading with a muted part, an accent part or
+   a line break gets one string prop per part, and `set:html` never takes
+   copy. Rich text from a CMS's rich-text field is the exception: it goes
+   through `RichText`, as rich text, not as a copy prop.
+4. **One root per section.** A section component renders exactly one root
+   element, and its `<script>` goes inside that root, before the closing tag.
+5. **A page is a run of sections.** Inside the layout, a page writes only
+   section components, one after another: no loose markup, `<script>`,
+   `<style>` or `slot=` child between them.
+6. **JSON-LD lives in the head.** Components never print structured data. The
+   page builds it with `src/utils/schema.ts` and passes it to the layout's
+   `schema`; `breadcrumbTrail()` gives `Breadcrumbs`' trail.
+7. **Chrome takes props too.** `Nav` and `Footer` take their copy as props,
+   with defaults.
+8. **Decoration is marked, not modelled.** An illustration or mock-up is
+   `aria-hidden`, or `role="img"` with a label prop, and nothing inside it is
+   a CMS field. `Img` without `alt` marks itself `aria-hidden`.
+9. **Scripts read counts from the DOM**, never a hardcoded number of items.
+10. **Visuals survive content changes.** Glows, masks and backgrounds scale
+    with their container, not with the design's exact text length.
+11. **A shared view takes a page id.** When one view component renders
+    several routes, each route passes its own page id down (`bcmsPage` for
+    BetterCMS).
+
+**Variants over new components.** The same content with a different look is a
+variant of one component; different content is a component of its own. A part
+used in three or more places becomes shared. A variant changes only the look,
+never the content's shape, and bespoke CSS is only for what is truly unique to
+one section.
+
+**What `npm run seo` checks.** On the built site it fails a page whose
+`<main>` holds anything but sections, whose `<body>` holds JSON-LD, whose
+content image has an empty `alt` outside `aria-hidden` or `role="img"`, or
+which has more than one h1. While `CMS_READY` is `false` these are warnings.
+`/trix-upgrade` brings it into a site built before it as `false`. When the
+owner keeps something a check rejects, such as two h1s or an empty alt kept
+from a migrated source, it stays `false`, and `PROJECT.md` records why. The
+demo routes are left out while `DEMO_PAGES` is on. Anything a page would place
+on its own, a `Modal` or a framework island, goes inside a content block, so
+`<main>` still holds only sections.
+
+**Proving a refactor.** `npm run snapshot` saves the build; after the change,
+`npm run snapshot:diff` builds again and names every file that differs. Moving
+copy into props should change nothing.
+
 ## Components you build yourself
 
-A component holds CSS or script tied to a particular element and what it
-holds. Such code is written into the component, not into a page. Styles used
+A content block holds one band of a page and its copy, as props
+([CMS-ready](#cms-ready)). Any other component holds CSS or script tied to a
+particular element and what it holds. Such code is written into the
+component, not into a page. Styles used
 across the whole site sit in `src/styles`: the tokens, utilities and patterns.
 
 Custom components come in two kinds, both named for their role and then their
@@ -607,8 +718,8 @@ So a class such as `testimonial_name` goes on a plain `<p>`, never on a
 
 - Props carry content. Size and colour reach the component as utilities in
   `class`, never as props of their own.
-- Text that varies from one use to the next is a prop; text that never varies
-  is written into the component.
+- Every piece of visible copy is a prop, its default the design's copy
+  ([CMS-ready](#cms-ready), rules 1 to 3).
 - Where callers choose the heading `tag`, the component fixes `variant` itself.
 - A component built on `Section` takes four props via `Pick`: `paddingTop`,
   `paddingBottom`, `theme` and `render`, from `ComponentProps<typeof Section>`
@@ -721,8 +832,9 @@ the groups follow a component file from the top (frontmatter, markup, script),
 so read them beside it. Tooltips and the order of props also get a library-wide
 audit from the `trix-audit-props` skill.
 
-- [ ] What does it hold that the page could not? The answer has to be CSS or
-      script, and it wraps only what that code acts on.
+- [ ] What does it hold that the page could not? A content block holds one
+      band of the page, its copy as props. Any other component holds CSS or
+      script, and wraps only what that code acts on.
 
 **The frontmatter**
 

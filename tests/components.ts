@@ -188,6 +188,48 @@ import Section from "@/components/wrapper/Section.astro";
     <img id="hero" src="/og-image.jpg" width="1200" height="630" alt="" fetchpriority="high" />
   </Section>
 </Layout>`,
+  "img-alt.astro": `---
+import Layout from "@/layouts/BaseLayout.astro";
+import Img from "@/components/media/Img.astro";
+import logo from "@/assets/logo/logo.svg";
+---
+<Layout title="Img alt">
+  <div id="imgs">
+    <Img src="/og-image.jpg" width={1200} height={630} />
+    <Img src="/og-image.jpg" width={1200} height={630} alt="A dome" />
+    <Img src={logo} />
+    <Img src={logo} alt="Trix" />
+    <Img src="/og-image.jpg" width={1200} height={630} role="img" aria-label="Sales by month" />
+  </div>
+</Layout>`,
+  "breadcrumbs-head.astro": `---
+import Layout from "@/layouts/BaseLayout.astro";
+import Breadcrumbs from "@/components/global/Breadcrumbs.astro";
+import { breadcrumbTrail } from "@/utils/schema.ts";
+const items = [{ label: "Home", href: "/" }, { label: "Here" }];
+---
+<Layout title="Breadcrumbs head" schema={[breadcrumbTrail(items, Astro.url)]}>
+  <Breadcrumbs items={items} />
+</Layout>`,
+  "chrome-custom.astro": `---
+import Nav from "@/components/global/Nav.astro";
+import Footer from "@/components/global/Footer.astro";
+const links = [{ label: "Pricing", href: "/pricing" }];
+---
+<Nav
+  links={links}
+  menuLabel="Open menu"
+  cta={{ label: "Book a call", href: "/book" }}
+/>
+<Footer
+  links={links}
+  legal={[{ label: "Privacy", href: "/privacy" }]}
+  copyright="Acme"
+/>`,
+  "chrome-empty.astro": `---
+import Nav from "@/components/global/Nav.astro";
+---
+<Nav links={[]} />`,
 };
 
 const root = resolve(import.meta.dirname, "..");
@@ -253,6 +295,134 @@ try {
     );
 
   try {
+    await it("an Img without alt is hidden as ornament; one with alt is not", async () => {
+      await page.goto(`${origin}/test/img-alt`);
+      const imgs = page.locator("#imgs img");
+      const hidden = await imgs.evaluateAll((all) =>
+        all.map((i) => [i.getAttribute("alt"), i.getAttribute("aria-hidden")]),
+      );
+      assert.deepEqual(hidden, [
+        ["", "true"],
+        ["A dome", null],
+        ["", "true"],
+        ["Trix", null],
+        ["", null],
+      ]);
+    });
+    await it("Breadcrumbs prints no JSON-LD; the page's head carries the trail", async () => {
+      await page.goto(`${origin}/test/breadcrumbs-head`);
+      assert.equal(
+        await page.locator('body script[type="application/ld+json"]').count(),
+        0,
+      );
+      const trail = await page.evaluate(() =>
+        [
+          ...document.querySelectorAll(
+            'head script[type="application/ld+json"]',
+          ),
+        ]
+          .flatMap((s) => [JSON.parse(s.textContent ?? "")].flat())
+          .flatMap((node) => node["@graph"] ?? [node])
+          .find((node) => node["@type"] === "BreadcrumbList"),
+      );
+      assert.ok(trail, "a BreadcrumbList in the head");
+      assert.deepEqual(
+        trail.itemListElement.map((step: { name: string }) => step.name),
+        ["Home", "Here"],
+      );
+      assert.match(
+        trail.itemListElement.at(-1).item,
+        /\/test\/breadcrumbs-head$/,
+      );
+    });
+    await it("Nav and Footer render their default links unchanged, and take others", async () => {
+      const texts = async (selector: string) =>
+        (await page.locator(selector).allTextContents()).map((s) => s.trim());
+      await page.goto(`${origin}/test/img-alt`);
+      const demo = ["Home", "Style Guide", "Components"];
+      assert.deepEqual(await texts(".nav_links a"), demo);
+      assert.deepEqual(await texts(".footer_links a"), demo);
+      assert.equal(await page.locator(".footer_legal").count(), 0);
+      await page.goto(`${origin}/test/chrome-custom`);
+      assert.deepEqual(await texts(".nav_links a"), ["Pricing"]);
+      assert.equal(
+        await page.locator(".nav_toggle").getAttribute("aria-label"),
+        "Open menu",
+      );
+      assert.deepEqual(await texts('.nav_menu a[href="/book"]'), [
+        "Book a call",
+      ]);
+      assert.deepEqual(await texts(".footer_links a"), ["Pricing"]);
+      assert.deepEqual(await texts(".footer_legal a"), ["Privacy"]);
+      assert.match(
+        (await page.locator(".footer_copyright").textContent()) ?? "",
+        /Acme/,
+      );
+    });
+    await it("the theme switch sits in the bar: left of the menu button on a phone, after the links when wide", async () => {
+      const box = (selector: string) =>
+        page.locator(selector).first().boundingBox();
+      try {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto(`${origin}/test/img-alt`);
+        const theme = await box(".nav_theme");
+        const toggle = await box(".nav_toggle");
+        assert.ok(theme && toggle, "both show without opening the menu");
+        assert.ok(
+          theme.x + theme.width <= toggle.x,
+          "the switch is left of the button",
+        );
+        assert.ok(
+          Math.abs(
+            theme.y + theme.height / 2 - (toggle.y + toggle.height / 2),
+          ) < 2,
+          "and centred on the same line",
+        );
+        assert.equal(
+          await page.locator(".nav_menu .nav_theme").count(),
+          0,
+          "not inside the menu",
+        );
+        // Focus follows what the eye sees: the switch, then the button, then
+        // the open menu's links.
+        const focusIn = () =>
+          page.evaluate(() =>
+            document.activeElement?.closest(".nav_theme")
+              ? "theme"
+              : document.activeElement?.closest(".nav_toggle")
+                ? "toggle"
+                : (document.activeElement?.textContent?.trim() ?? ""),
+          );
+        await page.locator(".nav_toggle").focus();
+        await page.keyboard.press("Shift+Tab");
+        assert.equal(
+          await focusIn(),
+          "theme",
+          "the switch comes before the button",
+        );
+        await page.keyboard.press("Tab");
+        assert.equal(await focusIn(), "toggle");
+        await page.keyboard.press("Enter");
+        await page.keyboard.press("Tab");
+        assert.equal(await focusIn(), "Home", "then into the open menu");
+        await page.keyboard.press("Escape");
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.goto(`${origin}/test/img-alt`);
+        const wide = await box(".nav_theme");
+        const last = await page.locator(".nav_links a").last().boundingBox();
+        assert.ok(
+          wide && last && wide.x > last.x + last.width,
+          "after the links",
+        );
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
+    });
+    await it("a Nav with no links still builds", async () => {
+      await page.goto(`${origin}/test/chrome-empty`);
+      assert.equal(await page.locator(".nav_wrap").count(), 1);
+      assert.equal(await page.locator(".nav_links a").count(), 0);
+    });
     await it("tab labels in any script: the page opens at the top", async () => {
       await page.goto(`${origin}/test/tabs-scripts`);
       await page.waitForTimeout(300);

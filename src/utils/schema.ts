@@ -10,6 +10,7 @@ import {
   SITE_SOCIALS,
   SITE_URL,
 } from "../consts.ts";
+import { pagePath } from "./seo.ts";
 
 export type Schema = Record<string, unknown>;
 
@@ -43,7 +44,7 @@ export function website(): Schema {
   });
 }
 
-/** The trail from the home page to this page. `<Breadcrumbs>` emits it. */
+/** The trail from the home page to this page. */
 export function breadcrumbList(
   items: { name: string; url?: string }[],
 ): Schema {
@@ -56,6 +57,22 @@ export function breadcrumbList(
       ...(item.url ? { item: absolute(item.url) } : {}),
     })),
   });
+}
+
+/**
+ * `<Breadcrumbs>`' trail, for the page's `schema`: pass it the same `items`
+ * and `Astro.url`. A last step without `href` is this page.
+ */
+export function breadcrumbTrail(
+  items: { label: string; href?: string }[],
+  url: URL,
+): Schema {
+  return breadcrumbList(
+    items.map(({ label, href }, i) => ({
+      name: label,
+      url: href ?? (i === items.length - 1 ? pagePath(url) : undefined),
+    })),
+  );
 }
 
 /** A blog post, news story or case study. */

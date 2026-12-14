@@ -12,17 +12,29 @@ component: global/Breadcrumbs
     { label: "Docs", href: "/docs" },
     { label: "Breadcrumbs" },
   ]}
-  schema={false}
 />
 ```
 
 The last item is the current page. It stays a link, to its own URL unless
 you give it an `href`, marked `aria-current="page"`, so the trail reads the
 same all the way along. An item between without an `href` is plain text.
-By default the trail also
-writes a `BreadcrumbList` in JSON-LD, which search engines show in place of
-the URL in results. `schema={false}` turns that off — as above, since this
-page has its own.
+
+The same trail as a `BreadcrumbList` in JSON-LD, which search engines show in
+place of the URL in results, goes in the page's head with the rest of its
+structured data. Give the layout's `schema` the same items:
+
+```astro
+---
+import { breadcrumbTrail } from "@/utils/schema.ts";
+const trail = [{ label: "Home", href: "/" }, { label: "Pricing" }];
+---
+
+<Layout title="Pricing" schema={[breadcrumbTrail(trail, Astro.url)]}>
+  <Section paddingTop="small" paddingBottom="none">
+    <Breadcrumbs items={trail} />
+  </Section>
+</Layout>
+```
 
 ## Props
 

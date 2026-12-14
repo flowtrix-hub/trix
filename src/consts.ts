@@ -49,6 +49,15 @@ export const SITE_SOCIALS: string[] = [];
 export const NOINDEX_ROUTES: string[] = ["/404", "/style-guide", "/components"];
 
 /**
+ * Every page is ready for a CMS: a run of sections whose copy is props (TRIX.md
+ * → CMS-ready). While `true`, `npm run seo` fails on a page that breaks the
+ * rules it can read in the build; while `false`, it only warns. `/trix-upgrade`
+ * brings this in as `false` on a site built before it, and `/trix-cms-ready`
+ * sets it to `true` once the site passes.
+ */
+export const CMS_READY: boolean = true;
+
+/**
  * Puts a Content Security Policy on every page. Before turning it on, give
  * `security.csp` in `astro.config.mjs` a `scriptDirective` whose `resources`
  * hold `'self'` and each third-party script's origin. Astro's

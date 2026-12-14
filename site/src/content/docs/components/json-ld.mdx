@@ -26,15 +26,19 @@ import { article, organization } from "@/utils/schema.ts";
 />
 ```
 
-| Helper             | For                                                        |
-| ------------------ | ---------------------------------------------------------- |
-| `organization()`   | the business, from `SITE_NAME`, `SITE_URL`, `SITE_SOCIALS` |
-| `website()`        | the site                                                   |
-| `breadcrumbList()` | a trail — `Breadcrumbs` writes it for you                  |
-| `article()`        | blog posts and news                                        |
-| `faqPage()`        | a page of questions and answers                            |
-| `localBusiness()`  | an address, hours, a phone number                          |
-| `product()`        | a product with a price                                     |
+| Helper              | For                                                          |
+| ------------------- | ------------------------------------------------------------ |
+| `organization()`    | the business, from `SITE_NAME`, `SITE_URL`, `SITE_SOCIALS`   |
+| `website()`         | the site                                                     |
+| `breadcrumbTrail()` | `Breadcrumbs`' trail: pass it the same items and `Astro.url` |
+| `breadcrumbList()`  | a trail with no visible `Breadcrumbs`                        |
+| `article()`         | blog posts and news                                          |
+| `faqPage()`         | a page of questions and answers                              |
+| `localBusiness()`   | an address, hours, a phone number                            |
+| `product()`         | a product with a price                                       |
+
+Structured data goes in the head, through `schema`, never in the page's body:
+`npm run seo` fails JSON-LD in `<body>` while `CMS_READY` is on.
 
 Output is escaped, so a `</script>` in content can't break the page. Check it
 with Google's Rich Results Test; `npm run seo` checks every page has some.

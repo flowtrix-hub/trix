@@ -75,6 +75,11 @@ const SCREEN_WIDTHS = [640, 750, 828, 1080, 1280, 1668, 2048, 2560];
 const imported = typeof src !== "string";
 const remote = !imported && /^https?:\/\//i.test(src);
 const fromPublic = !imported && !remote;
+// No alt is ornament, which the empty alt already silences: aria-hidden says
+// so plainly. An image labelled another way (`role="img"` with
+// `aria-label`) is content, and stays.
+const ornament =
+  !alt && !passed.role && !passed["aria-label"] && !passed["aria-labelledby"];
 const svg = imported ? src.format === "svg" : /\.svg([?#].*)?$/i.test(src);
 const sized = typeof width === "number" && typeof height === "number";
 const crop = imported && sized;
@@ -167,6 +172,7 @@ function responsive(): object {
       {...{
         src,
         alt: alt ?? "",
+        ...(ornament && { "aria-hidden": "true" }),
         width,
         height,
         loading: load,
@@ -183,6 +189,7 @@ function responsive(): object {
       {...({
         src,
         alt: alt ?? "",
+        ...(ornament && { "aria-hidden": "true" }),
         ...(quality !== "high" && { quality }),
         loading: load,
         ...(svg && { format: "svg" }),

@@ -20,7 +20,7 @@ cleans up after the page it leaves. Astro's Content Security Policy (`CSP` in
 | `Wrapper/Row` + `Wrapper/Col` | any layout drawn on the 12-column grid — `8 + 4`, `6` + `5 offset 1`, a centered `8`        | Row: `gap`, `rowGap` (0, 1–12; default the site gutter) · `align` · `animate`. Col: `span` 1–12 (desktop; tablet and mobile stack automatically) · `xsmall` / `small` / `medium` / `large` (exact spans, win over `span`) · `offset` (0–11, center) · `order` (first, last) · `align` · `animate` |
 | `Wrapper/ContentWrapper`      | a block of eyebrow, heading, text and buttons, alone or beside media                        | `variant`: stack, auto-width, columns, breakout, contain, sticky-content, sticky-visual, card · `reverse` · `centered` · `distribute` · `column2` slot                                                                                                                                            |
 | `Wrapper/Grid`                | repeating, equal-width items: cards, logos, team                                            | `xsmall`–`large` column counts per tier; or `variant` autofit / autofill, sized by `minColumnWidth` and `maxColumnCount` · `animate` · children may use `span-*` classes                                                                                                                          |
-| `Global/Breadcrumbs`          | the trail from the home page to this one, with its BreadcrumbList structured data           | `items` (label, href; the last item is this page) · `schema` (default true)                                                                                                                                                                                                                       |
+| `Global/Breadcrumbs`          | the trail from the home page to this one; `breadcrumbTrail()` gives its BreadcrumbList      | `items` (label, href; the last item is this page)                                                                                                                                                                                                                                                 |
 | `Global/NavBanner`            | a one-line announcement above the nav, in the brand theme; before `<Nav />` in `BaseLayout` | `href` (omit for plain text)                                                                                                                                                                                                                                                                      |
 | `Wrapper/Spacer`              | one spot that needs more (or less) space than the container's gap                           | `size` (1–11, xsmall–xlarge): in a Section the blocks either side end up exactly this far apart; in a Col it adds this much                                                                                                                                                                       |
 | `Wrapper/ButtonWrapper`       | a row of buttons                                                                            | `marginTop` (default, 0, 1–11, auto)                                                                                                                                                                                                                                                              |
@@ -35,9 +35,9 @@ without JavaScript see the content immediately.
 anywhere with `gridOverlay`.
 
 `Utility/JsonLd` renders structured data from `@/utils/schema.ts`
-(`organization`, `website`, `breadcrumbList`, `article`, `faqPage`,
-`localBusiness`, `product`); pages usually pass it as `BaseLayout`'s
-`schema` prop instead.
+(`organization`, `website`, `breadcrumbTrail`, `breadcrumbList`, `article`,
+`faqPage`, `localBusiness`, `product`); pages pass it as `BaseLayout`'s
+`schema` prop, which puts it in the head.
 
 ## Typography
 
@@ -90,13 +90,13 @@ anywhere with `gridOverlay`.
 
 ## Global
 
-| Component                      | Use it for                                             |
-| ------------------------------ | ------------------------------------------------------ |
-| `Global/Nav`, `Global/NavLink` | the site navigation — the project's own, in the layout |
-| `Global/Footer`                | the site footer — the project's own, in the layout     |
-| `Global/SkipLink`              | the skip-to-content link                               |
-| `Utility/BaseHead`             | `<head>`: SEO, social, fonts, icons, color mode        |
-| `Utility/FormattedDate`        | dates in the site's locale                             |
+| Component                      | Use it for                                                                                          |
+| ------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `Global/Nav`, `Global/NavLink` | the site navigation — the project's own, in the layout; `links`, `cta` and `menuLabel` are its text |
+| `Global/Footer`                | the site footer — the project's own, in the layout; `links`, `legal` and `copyright` are its text   |
+| `Global/SkipLink`              | the skip-to-content link                                                                            |
+| `Utility/BaseHead`             | `<head>`: SEO, social, fonts, icons, color mode                                                     |
+| `Utility/FormattedDate`        | dates in the site's locale                                                                          |
 
 ## Building a new component
 

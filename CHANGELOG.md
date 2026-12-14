@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased
+
+Every Trix site is ready for a CMS from its first section.
+
+- **The CMS-ready rules** in `TRIX.md` → CMS-ready: every band of a page is a
+  content block whose copy is props, a page is a run of those sections, and
+  structured data lives in the head. The template's home and 404 pages are
+  built that way (`HeroHome`, `NotFound`), with identical output.
+- **`npm run seo` checks them** on the built site: `<main>` holds only
+  sections, no JSON-LD in `<body>`, no content image with an empty `alt`,
+  and one h1. `CMS_READY` in `src/consts.ts` makes these errors; `false`
+  makes them warnings, and `/trix-upgrade` brings a site in at `false`.
+- **`npm run snapshot` and `npm run snapshot:diff`** save the build and name
+  every file a change altered, to prove a refactor changed nothing.
+- **`Nav` and `Footer` take their copy as props**: `links`, a `cta` and
+  `menuLabel` on Nav; `links`, `legal` and `copyright` on Footer. Without
+  them, both render as before.
+- **The theme switch stays in the bar** on a phone, left of the menu button,
+  instead of inside the menu.
+- **`Breadcrumbs` no longer prints JSON-LD.** Pass
+  `breadcrumbTrail(items, Astro.url)` to the layout's `schema`; its `schema`
+  prop is gone.
+- **`Img` without `alt` adds `aria-hidden="true"`**, so the audit reads it as
+  ornament.
+
 ## 1.2.4 — 2026-12-14
 
 The focus ring is the browser's own unless the owner asks for Trix's.

@@ -242,6 +242,36 @@ each of those changes.
 
   Record each answer under Answered.
 
+Across 1.3.0, which makes every site CMS-ready (`TRIX.md` → CMS-ready):
+
+- **`CMS_READY` comes in as `false`**, though `latest` has `true`: the site
+  was built before the rules, and `npm run seo` would fail it. The CMS-ready
+  checks then only warn. It is how the site is built, not an owner's choice,
+  so it never goes under **Choices** in `PROJECT.md`. Say so in the report,
+  under Still open, and point to `/trix-cms-ready`, which converts the site
+  and sets it to `true`.
+- **`Breadcrumbs` lost its `schema` prop**, and its JSON-LD moved to the
+  head. This one is the exception to the rule above: it doesn't go to the
+  owner, since search reads the same data from the head. Drop `schema` from
+  each `<Breadcrumbs>`, and where it was on (the default), pass
+  `breadcrumbTrail(items, Astro.url)` from `@/utils/schema.ts` to the
+  layout's `schema`, beside what the page passes already. Name each page
+  changed under Migrated.
+- **`Nav` and `Footer` take their links as props.** Where the site edited
+  their link lists, carry each plain link (a label and an address) into the
+  `links` the layout passes. A group of links (a `Dropdown` with its
+  `nav_sub` list) stays as markup in Nav's list, after the links. Keep the
+  owner's other edits to the two files.
+- **The template's home and 404 became content blocks**, `HeroHome` and
+  `NotFound`. `src/pages` is the owner's, so the site's pages stay as they
+  are and the two components arrive unused: list them under Taken from
+  latest.
+- **The theme switch moved out of `Nav`'s phone menu** into the bar. Where
+  the site edited that part of `Nav`, keep the owner's version and mention
+  the change.
+- **`Img` without `alt` adds `aria-hidden="true"`.** Nothing to do; it
+  changes nothing a visitor meets. List it in the report.
+
 Across 1.2.0, two more:
 
 - **The demo pages moved.** `style-guide.astro` and `components.astro` left

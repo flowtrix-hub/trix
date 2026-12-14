@@ -40,7 +40,10 @@ content: `Heading`, `Eyebrow`, `Paragraph`, `RichText`; `Img`, `Button`,
 level for its size. Data read across rows and down columns (a comparison,
 pricing features, a timetable) is a `<table>`, with `<th scope="col">` and
 `<th scope="row">` headers and `<td>` cells, never `div`s or a CSS grid,
-however it is styled (`TRIX.md` → Building a page).
+however it is styled (`TRIX.md` → Building a page). Each band of a page is a
+content block in `src/components/content/`, its copy as props whose defaults
+are the design's copy, and a page writes only those, one after another
+(`TRIX.md` → CMS-ready).
 
 **2. Values come from tokens, never from the page.** No px, no hex, no
 `clamp()`. A size that is not in the scale is a design question and, if
@@ -70,7 +73,8 @@ the role tokens — `--background`, `--text`, `--border`, `--button-*` — never
 a palette swatch and never a selector that branches on the theme. A color
 that differs per theme is a role in `themes.css`, in every theme block.
 
-**7. Make a component of your own only for CSS or script bound to one block.**
+**7. Beyond content blocks, make a component of your own only for CSS or
+script bound to one block.**
 Then: the root class ends in `_wrap`, children are `family_role`, a variant
 adds one plain class to the root (`.cta_wrap.split`), the CSS lives in that
 file's `<style is:global>` within `@layer components`, props are typed with

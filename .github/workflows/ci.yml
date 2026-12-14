@@ -71,7 +71,9 @@ jobs:
 
       - run: npm run test:import-figma
 
+      - run: npm run test:props
       - run: npm run test:seo
+      - run: npm run test:snapshot
 
       - name: The installer (framework only)
         if: hashFiles('packages/create-trix-astro/package.json') != ''
@@ -101,7 +103,7 @@ jobs:
         run: |
           (cd site && npx astro check)
           npm run docs:build
-          node scripts/seo/audit.ts --dir site/dist
+          node scripts/seo/audit.ts --dir site/dist --cms off
 
   browsers:
     name: Browsers
