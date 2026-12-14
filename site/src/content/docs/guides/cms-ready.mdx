@@ -44,6 +44,14 @@ A heading over three tips, as a content block and its page:
 `heading` and `tips` as props. `TRIX.md` → Building a page has the whole
 file.
 
+## Take inventory first
+
+Before building a page, map each element of the design or source to a
+component in `src/components/` or one of its variants, and write the list
+down. Only what nothing covers is new, each with a one-line reason. A part
+that turns up in three or more places becomes a shared component, not three
+copies.
+
 ## The checks
 
 `npm run seo` reads the built pages and fails one whose `<main>` holds

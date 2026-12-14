@@ -43,6 +43,10 @@ Every Trix site is ready for a CMS from its first section.
 - **Rules 6 and 7 are sharper**: an FAQ's `faqPage()` goes to the layout's
   `schema`, and `Nav` and `Footer` expose addresses, email, legal links and
   CTA labels as props, rendered by the layout and never by a page.
+- **The build skills take an inventory and write copy as props from the start.**
+  `trix-build` maps the design to existing components and variants before a
+  page is built, lists only the misses as new, and writes each section with
+  its copy as props, checked against the CMS-ready list before it is done.
 
 ## 1.2.4 — 2026-12-14
 

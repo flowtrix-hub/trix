@@ -683,6 +683,12 @@ used in three or more places becomes shared. A variant changes only the look,
 never the content's shape, and bespoke CSS is only for what is truly unique to
 one section.
 
+**Take inventory before building a page.** Before writing a section, map each
+element of the design or source to a component in `src/components/` or one of
+its variants, and write the list down. Only what nothing covers is new, each
+with a one-line reason. A part that turns up in three or more places becomes
+a shared component, not three copies.
+
 **What `npm run seo` checks.** On the built site it fails a page whose
 `<main>` holds anything but sections, whose `<body>` holds JSON-LD, whose
 content image has an empty `alt` outside `aria-hidden` or `role="img"`, or
