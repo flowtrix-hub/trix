@@ -2,7 +2,7 @@
 /**
  * Checks `npm run cms:guide` on a small fixture site: the pages table, the
  * known limits it computes, a section's props, the shared parts, a Notes
- * section that survives every run, and the template itself.
+ * section that survives every run, and this repository's own pages.
  *
  * Usage: node tests/cms-guide.ts
  */
@@ -12,6 +12,7 @@ import { execFileSync } from "node:child_process";
 import {
   appendFileSync,
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -81,7 +82,7 @@ const { render = true, title = "Hi", items = [] } = Astro.props;
   );
   put(
     "src/components/content/Faq.astro",
-    `---\ninterface Props {\n  /** The questions. */\n  questions?: string[];\n}\nconst { questions = [] } = Astro.props;\n---\n<section>{questions}</section>\n`,
+    `---\nimport Label from "@/components/typography/Label.astro";\ninterface Props {\n  /** The questions 🙂, *each* in its own words. */\n  questions?: string[];\n}\nconst { questions = [] } = Astro.props;\n---\n<section><Label />{questions}</section>\n`,
   );
   put(
     "src/components/section/Contact.astro",
@@ -89,7 +90,11 @@ const { render = true, title = "Hi", items = [] } = Astro.props;
   );
   put(
     "src/components/item/Badge.astro",
-    `---\ninterface Props {\n  /** The colour. */\n  tone?: "green" | "quiet";\n}\nconst { tone = "green" } = Astro.props;\n---\n<span>{tone}</span>\n`,
+    `---\ninterface Props {\n  /** The colour. */\n  tone?: "green" | "quiet";\n  /** The element. */\n  tag?: "span" | "strong";\n  /** What it does in a form. */\n  type?: "button" | "submit";\n}\nconst { tone = "green" } = Astro.props;\n---\n<span>{tone}</span>\n`,
+  );
+  put(
+    "src/components/typography/Label.astro",
+    `---\ninterface Props {\n  /** The element. */\n  tag?: "p" | "span";\n}\n---\n<p><slot /></p>\n`,
   );
   put(
     "src/components/views/Shared.astro",
@@ -166,7 +171,10 @@ const { render = true, title = "Hi", items = [] } = Astro.props;
   });
 
   it("a section's table has its props and docs, and leaves out render and class", () => {
-    const hero = between("### Hero", "## Shared parts").split("\n");
+    const [own, fields = ""] = between("### Hero", "## Shared parts").split(
+      "\n#### Item fields\n",
+    );
+    const hero = own.split("\n");
     assert.ok(
       hero.some((l) => l.includes("`title`") && l.includes("The page's h1.")),
     );
@@ -174,13 +182,29 @@ const { render = true, title = "Hi", items = [] } = Astro.props;
       hero.some((l) => l.includes("`items`") && l.includes("`Item[]`")),
     );
     assert.ok(!hero.some((l) => /\| `(render|class)`/.test(l)));
-    // Item's own fields are not the section's props.
+    // Item's own fields are not the section's props: they have a table of
+    // their own under it.
     assert.ok(!hero.some((l) => l.includes("`label`")));
+    assert.match(fields, /^\| Field +\| Type +\| Description +\|$/m);
+    assert.match(
+      fields,
+      /^\| `label` +\| `string` +\| The item's label\. +\|$/m,
+    );
+    assert.ok(!between("### Faq", "### Hero").includes("Item fields"));
+  });
+
+  it("a doc comment with an emoji or *emphasis* is written as Prettier writes it", () => {
+    prettier(join(site, out));
+    assert.match(between("### Faq", "### Hero"), /🙂, _each_ in its own words/);
   });
 
   it("the shared parts list a library component's variants and where it is used", () => {
     const parts = between("## Shared parts", "## Not content");
     assert.match(parts, /`Badge`.*tone: green, quiet.*Hero/);
+    // `tag` and `type` are what HTML element it is, not a look: a part with
+    // nothing else is no shared part.
+    assert.ok(!/\b(tag|type):/.test(parts), parts);
+    assert.ok(!parts.includes("`Label`"), parts);
   });
 
   it("the Notes section is kept word for word, run after run", () => {
@@ -227,6 +251,8 @@ const { render = true, title = "Hi", items = [] } = Astro.props;
           "  <Badge />",
           "  <Plain />",
           "  {/* a comment between sections */}",
+          "  {// a line comment between sections",
+          "  }",
           '  <Hero title={"}"} />',
           "  <Contact />",
         ].join("\n"),
@@ -286,7 +312,7 @@ const { render = true, title = "Hi", items = [] } = Astro.props;
     has("`/stray`", "a `{…}` expression", "rule 5");
     has("`/stray`", "`<Badge>`", "rule 5");
     has("`/stray`", "`<Plain>`", "rule 5");
-    // Only the `items.map` expression: the comment renders nothing.
+    // Only the `items.map` expression: the comments render nothing.
     assert.equal(
       bullets.filter(
         (b) => b.includes("`/stray`") && b.includes("`{…}` expression"),
@@ -351,9 +377,11 @@ const { render = true, title = "Hi", items = [] } = Astro.props;
     );
   });
 
-  it("the template's own pages are read", () => {
+  it("this repository's own pages are read, the template's sections among them", () => {
     run(repo, join(tmp, "template.md"));
     prettier(join(tmp, "template.md"));
+    // A site's pages are its own; only the framework knows what they hold.
+    if (!existsSync(join(repo, "packages/create-trix-astro"))) return;
     const guide = readFileSync(join(tmp, "template.md"), "utf8");
     const row = (route: string) =>
       guide.split("\n").find((l) => l.startsWith(`| \`${route}\``)) ?? "";

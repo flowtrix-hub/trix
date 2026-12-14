@@ -11,7 +11,7 @@
  */
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { pickedNames, readComponent } from "../scripts/props.ts";
 
 const hero = readComponent("src/components/content/HeroHome.astro");
@@ -34,11 +34,13 @@ assert.ok(
   "a component without Pick reads as before",
 );
 
-assert.deepEqual(
-  pickedNames(readFileSync("src/components/content/HeroHome.astro", "utf8")),
-  ["render", "theme", "paddingTop", "paddingBottom"],
-  "the names a Pick takes, in order",
-);
+// A site's HeroHome is its own to change; the framework's is as shipped.
+if (existsSync("packages/create-trix-astro"))
+  assert.deepEqual(
+    pickedNames(readFileSync("src/components/content/HeroHome.astro", "utf8")),
+    ["render", "theme", "paddingTop", "paddingBottom"],
+    "the names a Pick takes, in order",
+  );
 assert.deepEqual(
   pickedNames("const { a } = Astro.props;"),
   [],

@@ -13,11 +13,14 @@ import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
+  copyFileSync,
   existsSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
+  unlinkSync,
 } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -220,6 +223,20 @@ try {
       readFileSync(join(site, ".github/workflows/ci.yml"), "utf8"),
       /tests\/browsers\.ts/,
     );
+  });
+  await it("a site's own guide and prop checks pass once its home page is its own", () => {
+    const modules = join(site, "node_modules");
+    symlinkSync(join(root, "node_modules"), modules);
+    try {
+      copyFileSync(
+        join(site, "src/pages/404.astro"),
+        join(site, "src/pages/index.astro"),
+      );
+      for (const test of ["tests/cms-guide.ts", "tests/props.ts"])
+        execFileSync("node", [test], { cwd: site, stdio: "pipe" });
+    } finally {
+      unlinkSync(modules);
+    }
   });
   await it("a README of its own", () => {
     assert.match(
