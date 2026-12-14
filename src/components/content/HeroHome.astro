@@ -1,0 +1,64 @@
+---
+/**
+ * The placeholder home page's one section: the mark, the name and the Trix
+ * version over the background drawing. A new project replaces it with its
+ * own hero.
+ */
+import type { ComponentProps } from "astro/types";
+import Section from "@/components/wrapper/Section.astro";
+import Heading from "@/components/typography/Heading.astro";
+import Eyebrow from "@/components/typography/Eyebrow.astro";
+import Background from "@/assets/shared/graphics/background.svg";
+import Icon from "@/components/media/Icon.astro";
+import mark from "@/assets/logo/logo-icon.svg";
+import ContentWrapper from "@/components/wrapper/ContentWrapper.astro";
+import pkg from "../../../package.json";
+
+type Props = Pick<
+  ComponentProps<typeof Section>,
+  "render" | "theme" | "paddingTop" | "paddingBottom"
+> & {
+  /** The page's h1. Defaults to `Trix Framework`. */
+  heading?: string;
+  /** The tag under the heading. Defaults to the Trix version. */
+  eyebrow?: string;
+};
+
+const {
+  heading = "Trix Framework",
+  eyebrow = `v${pkg.trix.version}`,
+  paddingTop = "even",
+  paddingBottom = "even",
+  ...rest
+} = Astro.props;
+---
+
+<Section
+  paddingTop={paddingTop}
+  paddingBottom={paddingBottom}
+  class="flex-grow"
+  containerClass="flex-grow"
+  style="min-height: calc(100svh - var(--nav-height));"
+  {...rest}
+>
+  <ContentWrapper
+    variant="card"
+    theme="inherit"
+    mediaOpacity={100}
+    class="flex-grow"
+  >
+    <Icon src={mark} variant="large" />
+    <Heading tag="h1" variant="display" class="margin-block-8">
+      {heading}
+    </Heading>
+    <Eyebrow variant="tag">{eyebrow}</Eyebrow>
+    {/* Inline SVG: its fills follow the page's theme. */}
+    <Background
+      slot="column2"
+      width="100%"
+      height="100%"
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+    />
+  </ContentWrapper>
+</Section>

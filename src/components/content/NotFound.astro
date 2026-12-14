@@ -1,0 +1,53 @@
+---
+/** The 404 page's one section: what happened, and the way back home. */
+import type { ComponentProps } from "astro/types";
+import Section from "@/components/wrapper/Section.astro";
+import Heading from "@/components/typography/Heading.astro";
+import Paragraph from "@/components/typography/Paragraph.astro";
+import ButtonWrapper from "@/components/wrapper/ButtonWrapper.astro";
+import Button from "@/components/Button.astro";
+import ContentWrapper from "@/components/wrapper/ContentWrapper.astro";
+
+type Props = Pick<
+  ComponentProps<typeof Section>,
+  "render" | "theme" | "paddingTop" | "paddingBottom"
+> & {
+  /** The page's h1. Defaults to `Nothing at this address`. */
+  heading?: string;
+  /** The sentence under the heading. */
+  text?: string;
+  /** The button's label. Defaults to `Back to home`. */
+  buttonLabel?: string;
+  /** Where the button goes. Defaults to `/`. */
+  buttonHref?: string;
+};
+
+const {
+  heading = "Nothing at this address",
+  text = "It may have been moved or renamed, or the address may have a typo. Start again from the home page.",
+  buttonLabel = "Back to home",
+  buttonHref = "/",
+  paddingTop = "navoverlap",
+  paddingBottom = "navoverlap",
+  ...rest
+} = Astro.props;
+---
+
+<Section
+  paddingTop={paddingTop}
+  paddingBottom={paddingBottom}
+  class="flex-grow"
+  {...rest}
+>
+  <ContentWrapper centered>
+    <Heading tag="h1" variant="h3" maxWidth={17}>
+      {heading}
+    </Heading>
+    <Paragraph variant="large" maxWidth={36}>
+      {text}
+    </Paragraph>
+    <ButtonWrapper>
+      <Button element="link" href={buttonHref}>{buttonLabel}</Button>
+    </ButtonWrapper>
+  </ContentWrapper>
+</Section>
