@@ -13,7 +13,7 @@
  */
 
 import { cpSync, existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { args } from "./measure/browser.ts";
 
 const [command] = process.argv.slice(2);
@@ -24,7 +24,7 @@ const to = String(opts.to ?? ".trix/snapshot");
 const files = (dir: string) =>
   readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((e) => e.isFile())
-    .map((e) => join(e.parentPath, e.name).slice(dir.length + 1))
+    .map((e) => relative(dir, join(e.parentPath, e.name)))
     .sort();
 
 if (command === "save") {

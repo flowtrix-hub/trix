@@ -40,5 +40,10 @@ assert.equal(run("save").status, 0, "a new snapshot replaces the old one");
 assert.equal(run("diff").status, 0, "and matches the build it was taken from");
 
 assert.equal(run("diff", "--to", "nowhere").status, 2, "no snapshot");
+assert.equal(
+  run("diff", "--dist", "dist/", "--to", ".trix/snapshot/").status,
+  0,
+  "a trailing slash on either folder changes nothing",
+);
 
 console.log("snapshot:diff names every changed, added and removed file.");
