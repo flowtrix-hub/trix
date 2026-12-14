@@ -35,9 +35,9 @@ without JavaScript see the content immediately.
 anywhere with `gridOverlay`.
 
 `Utility/JsonLd` renders structured data from `@/utils/schema.ts`
-(`organization`, `website`, `breadcrumbList`, `article`, `faqPage`,
-`localBusiness`, `product`); pages usually pass it as `BaseLayout`'s
-`schema` prop instead.
+(`organization`, `website`, `breadcrumbTrail`, `breadcrumbList`, `article`,
+`faqPage`, `localBusiness`, `product`); pages pass it as `BaseLayout`'s
+`schema` prop, which puts it in the head.
 
 ## Typography
 
