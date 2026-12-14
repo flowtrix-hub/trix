@@ -25,3 +25,4 @@
 # so tests/fixtures/cms goes with it.
 /tests/fixtures/pages export-ignore
 /wrangler.jsonc export-ignore
+/docs/superpowers export-ignore
