@@ -426,6 +426,15 @@ try {
           .evaluate((el) => getComputedStyle(el, "::before").content);
       assert.notEqual(await before("#b-live"), "none", "a dot when live");
       assert.equal(await before("#b-green"), "none", "no dot otherwise");
+      // The text style's trim margins would pull the dot below the middle.
+      assert.deepEqual(
+        await page.locator("#b-live").evaluate((el) => {
+          const dot = getComputedStyle(el, "::before");
+          return [dot.marginTop, dot.marginBottom];
+        }),
+        ["0px", "0px"],
+        "the dot is centred",
+      );
       const grounds = await Promise.all(
         ["#b-green", "#b-quiet", "#b-amber"].map((selector) =>
           page
@@ -475,17 +484,21 @@ try {
       );
     });
     await it("a long Badge or Tag wraps inside a narrow column", async () => {
-      const { column, rights } = await page
+      const { column, children } = await page
         .locator("#narrow")
         .evaluate((narrow) => ({
           column: narrow.getBoundingClientRect().right,
-          rights: [...narrow.children].map(
-            (child) => child.getBoundingClientRect().right,
-          ),
+          children: [...narrow.children].map((child) => ({
+            right: child.getBoundingClientRect().right,
+            overflow: child.scrollWidth - child.clientWidth,
+          })),
         }));
-      assert.equal(rights.length, 2, "a badge and a tag");
-      for (const right of rights)
+      assert.equal(children.length, 2, "a badge and a tag");
+      for (const { right, overflow } of children) {
         assert.ok(right <= column, `${right} > ${column}`);
+        // max-width clamps the box; text that never wraps spills out of it.
+        assert.ok(overflow <= 0, `the text runs ${overflow}px past its box`);
+      }
     });
     await it("right to left: a live Badge's dot comes before its text", async () => {
       const { box, text, padding, dot } = await page
