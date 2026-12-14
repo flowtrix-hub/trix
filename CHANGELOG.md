@@ -99,7 +99,8 @@ Every Trix site is ready for a CMS from its first section.
   with the type's name, an imported one such as `NavItem` included, and a
   field named like a prop no longer takes over that prop's doc. The prop-docs
   check reads item fields too, naming the type of a field with no doc
-  comment. An inline `import { type X }` no longer reads as a
+  comment, and names an item type it can't read: one written on one line, or
+  imported by a path it can't follow. An inline `import { type X }` no longer reads as a
   declaration, so `trix-audit-props` now compares `Nav`, `Footer` and
   `FilterItem`.
 

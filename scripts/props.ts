@@ -10,7 +10,7 @@
  * the docs build as it is.
  */
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 export type Prop = {
@@ -27,6 +27,8 @@ export type Prop = {
 /**
  * An object type a prop line names (`X`, `X[]`, `Array<X>`, `X | undefined`),
  * such as the type of a list's items: its fields are its own, never props.
+ * No fields means the reader could not read it: written on one line, or
+ * imported from a path it could not follow.
  */
 export type Item = { name: string; fields: Prop[] };
 
@@ -37,10 +39,12 @@ type Reading = {
   items: Item[];
 };
 
-// A `type` or `interface` that starts a line opens a declaration, and its name
-// follows. An import's inline `type` and the word in a string open nothing,
-// and object literals such as icon maps are not API.
-const opener = /^[ \t]*(?:export[ \t]+)?(type|interface)[ \t]+(\w+)/gm;
+// A `type` or `interface` that starts a line opens a declaration: its name
+// follows, then `=`, `<`, `{` or `extends`. An import's inline `type`, wrapped
+// onto a line of its own or not, and the word in a string open nothing, and
+// object literals such as icon maps are not API.
+const opener =
+  /^[ \t]*(?:export[ \t]+)?(type|interface)[ \t]+(\w+)(?=\s*(?:[<={]|extends\b))/gm;
 
 // An optional `/** … */` tooltip, then the prop line: indent, name, `?`, `:`,
 // the first line of its type, and any `|` lines that carry a union on.
@@ -147,13 +151,16 @@ function addTo(byName: Map<string, Prop>, text: string) {
   return added;
 }
 
-/** The fields of the declaration named `name` in `text`, if it has any. */
-function fieldsOf(text: string, name: string) {
-  const open = [...text.matchAll(opener)].find((m) => m[2] === name);
-  if (!open) return undefined;
+/**
+ * The fields of the declaration `open` starts: none from an object type
+ * written on one line, and undefined for a type that is no object, such as an
+ * alias of literals.
+ */
+function fieldsAt(text: string, open: RegExpExecArray) {
+  const body = declaration(text, open.index, open[1] === "interface");
   const fields = new Map<string, Prop>();
-  addTo(fields, declaration(text, open.index, open[1] === "interface"));
-  return fields.size ? [...fields.values()] : undefined;
+  addTo(fields, body);
+  return fields.size || body.includes("{") ? [...fields.values()] : undefined;
 }
 
 /** The type names a prop's type points at: `X`, `X[]`, `Array<X>`, per branch. */
@@ -185,7 +192,7 @@ export function parseProps(
   // (`A & B & { … }`) among them.
   const declared = new Map(
     [...fm.matchAll(opener)].flatMap((m) => {
-      const fields = fieldsOf(fm, m[2]);
+      const fields = fieldsAt(fm, m);
       return fields ? [[m[2], fields] as const] : [];
     }),
   );
@@ -254,22 +261,29 @@ const resolve = (file: string, spec: string) =>
     ? join(file.slice(0, file.lastIndexOf("/src/") + 5), spec.slice(2))
     : join(dirname(file), spec);
 
-// `import type { A, B } from "…"`, or `import { type A, b } from "…"`.
+// `import type { A, B as C } from "…"`, or `import { type A, b } from '…'`.
 const typeImport =
-  /^import\s+(type\s+)?\{([^}]*)\}\s*from\s*"((?:@\/|\.)[^"]+)"/gm;
+  /^import\s+(type\s+)?\{([^}]*)\}\s*from\s*["']((?:@\/|\.)[^"']+)["']/gm;
 
-/** The fields of a type `file` imports from another file of the site. */
+/**
+ * The fields of a type `file` imports from another file of the site, read
+ * from the file, or else `.ts` or `index.ts`: none if it can't be read there.
+ */
 const imported = (file: string, src: string) => (name: string) => {
-  for (const [, all, list, spec] of src.matchAll(typeImport)) {
-    const names = list
-      .split(",")
-      .map((entry) => entry.trim())
-      .filter((entry) => all || entry.startsWith("type "))
-      .map((entry) => entry.replace(/^type\s+/, ""));
-    const path = resolve(file, spec);
-    if (names.includes(name) && existsSync(path))
-      return fieldsOf(readFileSync(path, "utf8"), name);
-  }
+  for (const [, all, list, spec] of src.matchAll(typeImport))
+    for (const entry of list.split(",").map((e) => e.trim())) {
+      const [source, local = source] = entry
+        .replace(/^type\s+/, "")
+        .split(/\s+as\s+/);
+      if (local !== name || !(all || entry.startsWith("type "))) continue;
+      const base = resolve(file, spec);
+      const path = [base, `${base}.ts`, join(base, "index.ts")].find(
+        (p) => existsSync(p) && statSync(p).isFile(),
+      );
+      const text = path ? readFileSync(path, "utf8") : "";
+      const open = [...text.matchAll(opener)].find((m) => m[2] === source);
+      return open ? fieldsAt(text, open) : [];
+    }
   return undefined;
 };
 

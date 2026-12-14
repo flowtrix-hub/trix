@@ -215,11 +215,15 @@ export type Feature = {
   steps: Step[];
 };
 
+export type Note = { text: string };
+
 interface Props {
   /** The section's heading. */
   heading?: string;
   /** The features, in order. */
   items?: Feature[];
+  /** Notes below the features. */
+  notes?: Note[];
 }
 
 const { heading, items = [] } = Astro.props;
@@ -263,6 +267,11 @@ const { heading, items = [] } = Astro.props;
     );
     assert.ok(!feature.includes("`title`"), feature);
     assert.match(step, /^\| `title` +\| `string` +\| A step's title\. +\|$/m);
+    // A type written on one line can't be read, and the guide says so.
+    assert.match(
+      block,
+      /#### Item fields: `Note`\n\nIts fields could not be read; `npm run check` says why\./,
+    );
     prettier(join(items, "docs/cms-import.md"));
   });
 

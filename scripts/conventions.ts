@@ -632,7 +632,8 @@ for (const [role, paths] of cssRoles)
 
 // 11. Prop docs (TRIX.md → CMS-ready). A prop or item field with no doc comment
 // tells the CMS import guide nothing about what it holds; `class` explains
-// itself, as it does to audit-props.
+// itself, as it does to audit-props. An item type the reader couldn't read has
+// fields nobody checked, so it is named too.
 const noDoc =
   "has no doc comment — one line on what it holds; the CMS import guide reads it";
 for (const { path } of sources) {
@@ -642,10 +643,15 @@ for (const { path } of sources) {
   for (const { name, doc } of props)
     if (doc === null && name !== "class")
       cmsProblem(`${path}  prop "${name}" ${noDoc}`);
-  for (const item of items)
+  for (const item of items) {
+    if (!item.fields.length)
+      cmsProblem(
+        `${path}  item type ${item.name} could not be read — write it over several lines, one field to a line, here or in a file imported by its path; the CMS import guide lists its fields`,
+      );
     for (const { name, doc } of item.fields)
       if (doc === null)
         cmsProblem(`${path}  field "${name}" of ${item.name} ${noDoc}`);
+  }
 }
 
 if (notes.length)

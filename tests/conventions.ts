@@ -498,6 +498,46 @@ assert.doesNotMatch(
   "a documented field passes, and no field is read as a prop",
 );
 rmSync(itemPath);
+// An item type the reader can't read, written on one line or imported from a
+// path that leads nowhere, is named rather than passed. A literal alias,
+// local or imported, is no item type.
+const unreadPaths = [
+  join(copyDir, "OneLineProbe.astro"),
+  join(copyDir, "LostProbe.astro"),
+];
+const listProbe = (imports: string) => `---
+${imports}
+interface Props {
+  /** The cards, in order. */
+  cards?: Card[];
+  /** The sizes. */
+  sizes?: Size[];
+}
+const { cards = [], sizes = [] } = Astro.props;
+---
+<ul>{cards.length}{sizes.length}</ul>
+`;
+writeFileSync(
+  unreadPaths[0],
+  listProbe(
+    'export type Card = { title: string; link: string };\ntype Size = "a" | "b";',
+  ),
+);
+writeFileSync(
+  unreadPaths[1],
+  listProbe(
+    'import type { Card } from "@/types/gone";\nimport type { SpaceStep as Size } from "@/styles/generated/tokens.ts";',
+  ),
+);
+({ ok, out } = check());
+for (const probe of ["OneLineProbe", "LostProbe"])
+  assert.match(
+    out,
+    new RegExp(`${probe}\\.astro {2}item type Card could not be read`),
+    `${probe}: an item type it can't read is named\n${out}`,
+  );
+assert.doesNotMatch(out, /item type Size/, "a literal alias is no item type");
+for (const path of unreadPaths) rmSync(path);
 
 writeFileSync(
   consts,

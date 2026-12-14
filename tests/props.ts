@@ -12,7 +12,16 @@
  */
 
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { parseProps, pickedNames, readComponent } from "../scripts/props.ts";
 
 const shape = (i: { name: string; fields: { name: string }[] }) => ({
@@ -97,6 +106,79 @@ assert.deepEqual(
   "each item type the props point at, then the ones its fields point at",
 );
 assert.equal(reading.items[0].fields[0].doc, "The feature's heading.");
+
+// An object type written on one line can't be read: it is an item with no
+// fields, for the check to name. A literal alias is still no item.
+assert.deepEqual(
+  parseProps(`---
+export type Card = { title: string; link: string };
+type Size = "a" | "b";
+interface Props {
+  cards?: Card[];
+  sizes?: Size[];
+}
+---
+`).items.map(shape),
+  [{ name: "Card", fields: [] }],
+);
+
+// Imports, in a site of their own: an import Prettier wrapped over several
+// lines, a folder's `index.ts`, and a path that leads nowhere.
+const site = mkdtempSync(join(tmpdir(), "trix-props-"));
+const put = (path: string, text: string) => {
+  mkdirSync(dirname(join(site, path)), { recursive: true });
+  writeFileSync(join(site, path), text);
+};
+const component = (name: string, imports: string, props: string) => {
+  put(
+    `src/components/content/${name}.astro`,
+    `---\n${imports}\ninterface Props {\n  /** Set \`false\` to output nothing. */\n  render?: boolean;\n${props}}\n---\n<ul></ul>\n`,
+  );
+  return readComponent(join(site, `src/components/content/${name}.astro`));
+};
+try {
+  put(
+    "src/utils/nav.ts",
+    "export type NavItem = {\n  /** Text. */\n  label: string;\n  /** Address. */\n  href: string;\n};\nexport const links = [];\n",
+  );
+  put(
+    "src/types/index.ts",
+    'export type Card = {\n  /** Title. */\n  title: string;\n};\nexport type Size = "a" | "b";\n',
+  );
+  const wrapped = component(
+    "Wrapped",
+    'import {\n  type NavItem,\n  links,\n} from "@/utils/nav.ts";',
+    "  links?: NavItem[];\n",
+  );
+  assert.deepEqual(
+    wrapped.props.map((p) => p.name),
+    ["render", "links"],
+    "a wrapped import's `type` line declares nothing",
+  );
+  assert.deepEqual(wrapped.items.map(shape), [
+    { name: "NavItem", fields: ["label", "href"] },
+  ]);
+  assert.deepEqual(
+    component(
+      "Folder",
+      'import type { Card, Size } from "@/types";',
+      "  cards?: Card[];\n  sizes?: Size[];\n",
+    ).items.map(shape),
+    [{ name: "Card", fields: ["title"] }],
+    "a folder import reads its index.ts; an imported literal alias is no item",
+  );
+  assert.deepEqual(
+    component(
+      "Lost",
+      'import type { Card } from "@/types/gone";',
+      "  cards?: Card[];\n",
+    ).items.map(shape),
+    [{ name: "Card", fields: [] }],
+    "an import that leads nowhere is an item with no fields",
+  );
+} finally {
+  rmSync(site, { recursive: true, force: true });
+}
 
 console.log(
   "The prop reader follows Pick to the component it is built on, and keeps item fields apart.",

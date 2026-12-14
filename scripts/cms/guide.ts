@@ -213,7 +213,7 @@ const table = (head: string[], rows: string[][]) =>
     .join("\n");
 
 // A component's props, less `render` and `class`, which are not content, then
-// a table for each item type's fields.
+// a table for each item type's fields, or a line saying they weren't read.
 const propsTable = (file: string) => {
   const { props, items } = readComponent(file);
   const own = props.filter((p) => p.name !== "render" && p.name !== "class");
@@ -225,7 +225,9 @@ const propsTable = (file: string) => {
       : "No props.",
     ...items.flatMap(({ name, fields }) => [
       `#### Item fields: \`${name}\``,
-      table(["Field", "Type", "Description"], rows(fields)),
+      fields.length
+        ? table(["Field", "Type", "Description"], rows(fields))
+        : "Its fields could not be read; `npm run check` says why.",
     ]),
   ].join("\n\n");
 };
