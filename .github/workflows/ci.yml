@@ -65,6 +65,8 @@ jobs:
 
       - run: npm run test:cms
 
+      - run: npm run test:cms-guide
+
       - run: npm run test:tokens
 
       - run: npm run test:conventions
