@@ -952,6 +952,34 @@ try {
       await page.goto(`${origin}/test/tabs-off`);
       assert.equal(await page.locator("noscript").count(), 0);
     });
+    await it("Tabs without scripting: every panel shows and the root ends with the last one", async () => {
+      const bare = await browser.newContext({
+        javaScriptEnabled: false,
+        viewport: { width: 1280, height: 800 },
+      });
+      try {
+        const plain = await bare.newPage();
+        await plain.goto(`${origin}/test/tabs-scripts`);
+        const [bar, panels, gap] = await plain.evaluate(() => {
+          const root = document.querySelector(".tabs_wrap")!;
+          const shown = [...root.querySelectorAll(".tabs_panel")];
+          return [
+            getComputedStyle(root.querySelector(".tabs_bar")!).display,
+            shown.map((panel) => getComputedStyle(panel).display),
+            root.getBoundingClientRect().bottom -
+              shown.at(-1)!.getBoundingClientRect().bottom,
+          ];
+        });
+        assert.equal(bar, "none");
+        assert.ok(panels.length > 1 && panels.every((d) => d === "block"));
+        assert.ok(
+          Math.abs(gap as number) <= 1,
+          `${gap}px below the last panel`,
+        );
+      } finally {
+        await bare.close();
+      }
+    });
     await it("a component inside a Marquee binds once: its Video's button pauses it", async () => {
       await page.goto(`${origin}/test/marquee-video`);
       await page.waitForFunction(

@@ -46,8 +46,13 @@ const side = variant === "side";
 
 // Without scripting the tabs cannot switch, so the bar and controls go and
 // every panel shows. It prints inside the root, with the component and only
-// with it.
+// with it, and the noscript itself is hidden so it is not a grid item that
+// adds a row gap below the panels.
 const noscriptCss = `<style>
+.tabs_wrap > noscript {
+  display: none;
+}
+
 .tabs_bar,
 .tabs_controls {
   display: none;
