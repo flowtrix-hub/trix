@@ -80,9 +80,9 @@ the owner decides.
 
 The rebuild is CMS-ready, and the source is never asked about it. Each block of
 the source becomes a content block whose copy is props, with the source's own
-text as their defaults. A page writes only those blocks. Where the owner keeps
-what the checks reject, such as two `<h1>`s, `CMS_READY` stays off, and
-`PROJECT.md` records why.
+text as their defaults. A page writes only those blocks. Where the source has
+what the checks reject, such as two `<h1>`s, and the owner keeps it or has not
+answered, `CMS_READY` is set to `false`, and `PROJECT.md` records why.
 
 ## What has no direct equivalent
 

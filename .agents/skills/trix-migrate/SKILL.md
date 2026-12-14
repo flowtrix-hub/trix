@@ -62,9 +62,10 @@ screen reader visitors can pass the nav. No keeps the source, which has none."
 
 How the rebuild is built is Trix's, so CMS-ready is never asked
 (`TRIX.md` → CMS-ready). The source's copy becomes the defaults of props, never
-text in a page. If the owner keeps two `<h1>`s or an empty `alt` on content,
-set `CMS_READY` to `false`. The checks then warn and nothing fails;
-`PROJECT.md` → **Decisions** records why.
+text in a page. If the source has two `<h1>`s or an empty `alt` on content and
+the owner keeps them, or has not answered (an unattended run, or a suggestion
+still open), the source stays as it was: set `CMS_READY` to `false`. The checks
+then warn and nothing fails; `PROJECT.md` → **Decisions** records why.
 
 A source value that `npm run check` would reject stays, with its mark:
 
@@ -246,8 +247,9 @@ refers to an image it doesn't contain, note it.
 - Keep the source's alt text as it is, an empty `alt=""` included: an image
   the old site marked as decoration stays decoration. Where an image has no alt
   or only a file name, suggest one to the owner and write it on a yes
-  (`TRIX.md` → Alt text). `compare-pages.mjs` lists every live alt text the
-  local page is missing.
+  (`TRIX.md` → Alt text). An empty `alt` on content that stays sets
+  `CMS_READY` to `false` ([The source stays as it was](#the-source-stays-as-it-was)).
+  `compare-pages.mjs` lists every live alt text the local page is missing.
 - The source's icons stay its own. Each SVG goes in `src/assets/icons/` and is
   passed as `<Icon src>`; an icon font's glyphs become SVG files of the same
   drawings, kept the same way. Phosphor's `<Icon name>` in their place is a
@@ -393,7 +395,6 @@ at 1440px and 390px. Then check every item:
       reduced motion handled as the source handles it.
 - [ ] Nothing differs from the source without the owner's yes. Each suggestion
       is listed for them, and each answer is in `PROJECT.md`.
-- [ ] The owner has reviewed the pilot, and every change they asked for is in.
 
 Then run `npm run check`, `npm run build` and `npm run seo`, which audits the
 built `dist`, and make each line hold (`TRIX.md` → CMS-ready has the detail):
@@ -411,8 +412,12 @@ built `dist`, and make each line hold (`TRIX.md` → CMS-ready has the detail):
 - [ ] A view that several routes share takes each route's page id.
 - [ ] `npm run check` prints no CMS-ready warning left to clear, and `npm run seo` passes.
 
-An exception the owner kept, recorded in `PROJECT.md`, does not stop the
+An exception kept from the source, recorded in `PROJECT.md`, does not stop the
 sign-off.
+
+Last, the owner's review, after every check above:
+
+- [ ] The owner has reviewed the pilot, and every change they asked for is in.
 
 This is a hard stop. Ask the owner for a review, and leave the second page
 alone until the review is done and its changes are made.
