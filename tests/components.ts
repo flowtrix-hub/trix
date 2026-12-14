@@ -216,6 +216,18 @@ import Card from "@/components/item/Card.astro";
     </Card>
   </div>
   <div id="c"><Card heading="<em>raw</em>" /></div>
+  <div id="d">
+    <Card heading="Prop heading" text="Prop text" eyebrow="Prop eyebrow">
+      <Fragment slot="heading">Slot <em>heading</em></Fragment>
+      <Fragment slot="text">Slot <em>text</em></Fragment>
+      <Fragment slot="eyebrow">Slot <em>eyebrow</em></Fragment>
+    </Card>
+  </div>
+  <div id="e">
+    <Card>
+      <Fragment slot="heading">Only <em>slots</em></Fragment>
+    </Card>
+  </div>
 </Layout>`,
   "breadcrumbs-head.astro": `---
 import Layout from "@/layouts/BaseLayout.astro";
@@ -241,6 +253,11 @@ const links = [{ label: "Pricing", href: "/pricing" }];
   legal={[{ label: "Privacy", href: "/privacy" }]}
   copyright="Acme"
 />`,
+  "chrome-consent.astro": `---
+import Footer from "@/components/global/Footer.astro";
+---
+<Footer consentLabel="Cookie settings" />
+<Footer consentLabel="Cookie settings" links={[]} />`,
   "chrome-empty.astro": `---
 import Nav from "@/components/global/Nav.astro";
 ---
@@ -336,6 +353,19 @@ try {
       assert.equal(await text("#b .sr-only"), ": Built fast");
       assert.equal(await page.locator("#c .heading em").count(), 0);
       assert.equal(await text("#c .heading"), "<em>raw</em>");
+      // A slot wins over the prop of the same name: only its markup prints.
+      assert.equal(await text("#d .heading"), "Slot heading");
+      assert.equal(
+        await page.locator("#d .card_content p").last().textContent(),
+        "Slot text",
+      );
+      assert.equal(await text("#d .eyebrow_text"), "Slot eyebrow");
+      assert.equal(await page.locator("#d .heading em").count(), 1);
+      assert.equal(await page.locator("#d").getByText("Prop").count(), 0);
+      // Slots with no prop and no `buttonLabel` still count as worded.
+      assert.equal(await page.locator("#e .card_content").count(), 1);
+      assert.equal(await text("#e .heading"), "Only slots");
+      assert.equal(await page.locator("#e a, #e button").count(), 0);
     });
     await it("Breadcrumbs prints no JSON-LD; the page's head carries the trail", async () => {
       await page.goto(`${origin}/test/breadcrumbs-head`);
@@ -371,6 +401,7 @@ try {
       assert.deepEqual(await texts(".nav_links a"), demo);
       assert.deepEqual(await texts(".footer_links a"), demo);
       assert.equal(await page.locator(".footer_legal").count(), 0);
+      assert.equal(await page.locator("[data-consent-open]").count(), 0);
       await page.goto(`${origin}/test/chrome-custom`);
       assert.deepEqual(await texts(".nav_links a"), ["Pricing"]);
       assert.equal(
@@ -386,6 +417,25 @@ try {
         (await page.locator(".footer_copyright").textContent()) ?? "",
         /Acme/,
       );
+    });
+    await it("Footer's consentLabel adds the reopen button last in the links, even with none", async () => {
+      await page.goto(`${origin}/test/chrome-consent`);
+      const lists = page.locator(".footer_links");
+      assert.equal(await lists.count(), 2);
+      for (const i of [0, 1]) {
+        const item = lists.nth(i).locator("li").last();
+        assert.equal(await item.getAttribute("data-consent-open"), "");
+        assert.equal(await item.isHidden(), true);
+        const button = item.locator("button.footer_link");
+        assert.equal(await button.getAttribute("type"), "button");
+        assert.equal(
+          await button.getAttribute("data-modal-open"),
+          "consent-settings",
+        );
+        assert.equal(await button.textContent(), "Cookie settings");
+      }
+      assert.equal(await lists.nth(1).locator("li").count(), 1);
+      assert.equal((await lists.nth(0).locator("li a").count()) > 0, true);
     });
     await it("the theme switch sits in the bar: left of the menu button on a phone, after the links when wide", async () => {
       const box = (selector: string) =>

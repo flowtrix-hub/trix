@@ -106,8 +106,9 @@ point a canonical elsewhere.
 
 ## 3. Structured data
 
-`src/utils/schema.ts` builds schema.org JSON-LD; pass it as `schema`, or
-render `<JsonLd data={…} />` anywhere. URLs are made absolute.
+`src/utils/schema.ts` builds schema.org JSON-LD; pass it as the layout's
+`schema`, which puts it in the head. A page never renders `<JsonLd>` itself
+(`TRIX.md` → CMS-ready, rule 6). URLs are made absolute.
 
 The table is what Trix recommends; each row is asked, not added. In a new
 site, list the rows for the owner with the pages each would cover. In a

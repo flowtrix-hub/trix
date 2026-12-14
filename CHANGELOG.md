@@ -17,6 +17,11 @@ Every Trix site is ready for a CMS from its first section.
 - **`Nav` and `Footer` take their copy as props**: `links`, a `cta` and
   `menuLabel` on Nav; `links`, `legal` and `copyright` on Footer. Without
   them, both render as before.
+- **Consent copy is props.** `Footer` takes `consentLabel`, the button that
+  reopens the cookie settings, so `/trix-consent` no longer writes it into
+  `Footer.astro`. `ConsentBanner` takes its words as props (`rejectLabel`,
+  `acceptLabel`, `panelHeading`, `panelText` and more), each defaulting to
+  today's text, and passes `npm run check` with no warnings.
 - **The theme switch stays in the bar** on a phone, left of the menu button,
   instead of inside the menu.
 - **`Breadcrumbs` no longer prints JSON-LD.** Pass
@@ -37,12 +42,29 @@ Every Trix site is ready for a CMS from its first section.
   default is that text.
 - **`npm run check` warns on repeated CSS**: the same block of declarations in
   three components, or the same class role in three content or section
-  components.
+  components. The role also reads BEM: `hero__badge` and
+  `price_badge` are both `_badge`.
 - **`npm run check` fails a prop with no doc comment** in a content, section
   or chrome component. A warning while `CMS_READY` is `false`.
 - **Rules 6 and 7 are sharper**: an FAQ's `faqPage()` goes to the layout's
   `schema`, and `Nav` and `Footer` expose addresses, email, legal links and
   CTA labels as props, rendered by the layout and never by a page.
+- **The build skills take an inventory and write copy as props from the start.**
+  `trix-build` maps the design to existing components and variants before a
+  page is built, lists only the misses as new, and writes each section with
+  its copy as props, checked against the CMS-ready list before it is done.
+  `trix-import-figma` and `trix-migrate` do the same, and a migration that
+  keeps a source's two h1s or empty `alt` sets `CMS_READY` to `false` with the
+  reason in `PROJECT.md`. `trix-cms` has a new `importing.md` on how a CMS
+  maps onto the site.
+- **The CMS scaffold writes a content block.** `scripts/cms/write.ts
+--scaffold` writes `src/components/content/<Name>Entry.astro` for each
+  routed collection, where missing, and a `[slug].astro` whose layout holds
+  only that block, so a scaffolded page follows rule 5. The block's props
+  (`heading`, `image`, `trail`) are documented. A page scaffolded earlier
+  stays as it is.
+- **The scaffold's page now reads a field named with spaces** (`"hero image"`)
+  as `entry.data["hero image"]`; it wrote `entry.data.["hero image"]` before.
 
 ## 1.2.4 — 2026-12-14
 

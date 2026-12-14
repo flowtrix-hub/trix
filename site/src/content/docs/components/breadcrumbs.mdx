@@ -26,14 +26,22 @@ structured data. Give the layout's `schema` the same items:
 ```astro
 ---
 import { breadcrumbTrail } from "@/utils/schema.ts";
+import PricingHero from "@/components/content/PricingHero.astro";
 const trail = [{ label: "Home", href: "/" }, { label: "Pricing" }];
 ---
 
 <Layout title="Pricing" schema={[breadcrumbTrail(trail, Astro.url)]}>
-  <Section paddingTop="small" paddingBottom="none">
-    <Breadcrumbs items={trail} />
-  </Section>
+  <PricingHero {trail} />
 </Layout>
+```
+
+A page writes only content blocks, so `Breadcrumbs` sits inside one, in its
+own `Section` or the block's:
+
+```astro
+<Section paddingTop="small" paddingBottom="none">
+  <Breadcrumbs items={trail} />
+</Section>
 ```
 
 ## Props

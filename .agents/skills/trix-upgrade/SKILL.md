@@ -262,6 +262,19 @@ Across 1.3.0, which makes every site CMS-ready (`TRIX.md` → CMS-ready):
   `links` the layout passes. A group of links (a `Dropdown` with its
   `nav_sub` list) stays as markup in Nav's list, after the links. Keep the
   owner's other edits to the two files.
+- **Consent copy is props.** A site with `/trix-consent` installed hand-added
+  `<li hidden data-consent-open>` to `Footer.astro`. Remove it and pass the
+  button's wording as `consentLabel` on `<Footer>` in `BaseLayout`. Where the
+  merge leaves the site's `Footer` without a `consentLabel` prop, add it as
+  `/trix-consent` step 3 says. `ConsentBanner.astro` belongs to the site and
+  hardcodes its copy: merge it three ways, the template at the site's base
+  release (in `.agents/skills/trix-consent/templates/` at `base`) against the
+  site's file and against the template at `latest`. Keep the owner's other
+  edits, then move each of the site's own words (the button labels, the panel
+  heading and text) into the new template's props (`rejectLabel`,
+  `acceptLabel`, `chooseLabel`, `panelHeading`, `panelText` and the rest),
+  keeping the site's wording. A `panelText` that names the footer button says
+  what `consentLabel` says. Name both under Migrated.
 - **The template's home and 404 became content blocks**, `HeroHome` and
   `NotFound`. `src/pages` is the owner's, so the site's pages stay as they
   are and the two components arrive unused: list them under Taken from
@@ -287,6 +300,13 @@ Across 1.3.0, which makes every site CMS-ready (`TRIX.md` → CMS-ready):
   takes a prop. While `CMS_READY` is `false`, none of them fails the run. List
   them in the report under Still open, for `/trix-cms-ready`, and fix none
   here.
+- **The CMS scaffold writes a content block.** `write.ts --scaffold` now
+  writes `src/components/content/<Name>Entry.astro` and a page that holds only
+  that block. Pages the site scaffolded before stay as they are and keep
+  working. For a page the site never edited, delete it and run the scaffold
+  again: it writes the block and the slimmer page, and re-imports the
+  collection. For an edited page, move its markup into a content block by
+  hand.
 
 Across 1.2.0, two more:
 

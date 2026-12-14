@@ -60,6 +60,15 @@ Where Trix would do better, the change is a suggestion, never an edit:
 A suggestion reads like this: "Skip link. Trix recommends one, so keyboard and
 screen reader visitors can pass the nav. No keeps the source, which has none."
 
+How the rebuild is built is Trix's, so CMS-ready is never asked
+(`TRIX.md` → CMS-ready). The source's copy becomes the defaults of props, never
+text in a page. If the source has two `<h1>`s or an empty `alt` on content, the
+source stays as it was, and where `npm run seo` reports it, set `CMS_READY` to
+`false`. The checks then warn and nothing fails. Record why in `PROJECT.md`:
+under **Decisions** when the owner kept it, under **Still open** when no one
+has answered (an unattended run, or a suggestion still open). When the owner
+later says yes to the fix, make it and set `CMS_READY` back to `true`.
+
 A source value that `npm run check` would reject stays, with its mark:
 
 - `/* kept from the source — why */` on the line of a px length or a media
@@ -240,8 +249,9 @@ refers to an image it doesn't contain, note it.
 - Keep the source's alt text as it is, an empty `alt=""` included: an image
   the old site marked as decoration stays decoration. Where an image has no alt
   or only a file name, suggest one to the owner and write it on a yes
-  (`TRIX.md` → Alt text). `compare-pages.mjs` lists every live alt text the
-  local page is missing.
+  (`TRIX.md` → Alt text). An empty `alt` on content that stays sets
+  `CMS_READY` to `false` ([The source stays as it was](#the-source-stays-as-it-was)).
+  `compare-pages.mjs` lists every live alt text the local page is missing.
 - The source's icons stay its own. Each SVG goes in `src/assets/icons/` and is
   passed as `<Icon src>`; an icon font's glyphs become SVG files of the same
   drawings, kept the same way. Phosphor's `<Icon name>` in their place is a
@@ -253,8 +263,12 @@ refers to an image it doesn't contain, note it.
 
 ### The component list
 
-Plan one Trix component for each distinct block the source is made of. On
-Webflow, `split-css.mjs` sorts the site stylesheet into those blocks:
+First take the inventory (`TRIX.md` → CMS-ready → Take inventory before
+building a page). Then plan one content block for each distinct block the
+source is made of, in `src/components/content/`, or in `section/`
+(`src/components/section/`) when its code acts on the section element itself.
+Its copy is props, each default the source's text. On Webflow, `split-css.mjs`
+sorts the site stylesheet into those blocks:
 
 ```bash
 node .agents/skills/trix-migrate/scripts/split-css.mjs <css file>
@@ -289,13 +303,11 @@ every page.
 - The chrome never goes in a page file. The navigation lives in
   `global/Nav.astro`, the footer in `global/Footer.astro` (both under
   `src/components/`), and the frame around every page in `BaseLayout`.
-- Pages draw on the library: `Section`, `Grid`, `ContentWrapper`; `Eyebrow`,
+- A page writes only the content blocks, one after another. The library's parts
+  go inside the blocks: `Section`, `Grid`, `ContentWrapper`; `Eyebrow`,
   `Heading`, `Paragraph`; `Img`, `Card`, `Button`, `ButtonWrapper`; any other
   component that fits. For method, see two sections
   of `TRIX.md`: Building a page, and Components you build yourself.
-- A block with CSS or script of its own becomes a custom component in
-  `src/components/content/`, or in `section/` (`src/components/section/`) when
-  its code acts on the section element itself.
 - Classes are renamed from `.trix/class-map.md`, variables by
   `rename-variables.sed`.
 - CSS you move goes in the file of the component it styles, as a
@@ -385,6 +397,28 @@ at 1440px and 390px. Then check every item:
       reduced motion handled as the source handles it.
 - [ ] Nothing differs from the source without the owner's yes. Each suggestion
       is listed for them, and each answer is in `PROJECT.md`.
+
+Then run `npm run check`, `npm run build` and `npm run seo`, which audits the
+built `dist`, and make each line hold (`TRIX.md` → CMS-ready has the detail):
+
+- [ ] All visible copy and every content image is an optional prop, its default the design's copy.
+- [ ] Repeated items are one array prop, typed with an exported item type.
+- [ ] No prop holds HTML: one string prop per styled part, and `set:html` never takes copy.
+- [ ] The section renders one root element, its `<script>` inside it.
+- [ ] The page writes only section components, one after another.
+- [ ] JSON-LD goes through the layout's `schema`; no component prints it.
+- [ ] Nav and Footer take their copy as props, and the layout renders them.
+- [ ] Decoration is `aria-hidden`, or `role="img"` with a label prop.
+- [ ] Scripts read how many items there are from the DOM.
+- [ ] Glows, masks and backgrounds scale with their container, not the copy's length.
+- [ ] A view that several routes share takes each route's page id.
+- [ ] `npm run check` prints no CMS-ready warning left to clear, and `npm run seo` passes.
+
+An exception kept from the source, recorded in `PROJECT.md`, does not stop the
+sign-off.
+
+Last, the owner's review, after every check above:
+
 - [ ] The owner has reviewed the pilot, and every change they asked for is in.
 
 This is a hard stop. Ask the owner for a review, and leave the second page
@@ -403,8 +437,8 @@ An export is nested divs, and nobody comes back later to tidy it, so fix the
 markup while translating each page. These fixes change the markup, not what
 the page shows or says:
 
-- A CMS detail page sits in an `<article>`, with its dates in
-  `<time datetime>`.
+- A CMS detail page's text sits in an `<article>` inside its section, so
+  `<main>` still holds only sections, with its dates in `<time datetime>`.
 - Rows and columns of data are a `<table>`, even where the export built them
   from divs or a grid (a pricing comparison, a spec sheet). Column headings are
   `<th scope="col">`, a row's label is `<th scope="row">` and the rest are
@@ -416,7 +450,8 @@ the page shows or says:
 Heading levels stay the source's, gaps and extra `<h1>`s included. The look
 comes from `variant` and the level from `tag`, so each is set from the source.
 One `<h1>` per page, with levels that step down without a gap, is a suggestion:
-name the pages it would change.
+name the pages it would change. Two `<h1>`s kept from the source set
+`CMS_READY` to `false` ([The source stays as it was](#the-source-stays-as-it-was)).
 
 ## Phase 5: Wiring
 
@@ -429,6 +464,9 @@ or from a complete export. Where the content ends up is the owner's call:
   project;
 - headless, so editors keep the CMS they know;
 - a new headless CMS, such as Sanity.
+
+`/trix-cms` → `references/importing.md` says what makes the rebuilt site
+importable.
 
 The counts must equal the source's exactly. `scripts/cms/verify.ts` proves it,
 or the counts the new CMS reports.
@@ -454,7 +492,9 @@ sorts.
 
 Inventory every form: its fields, its validation rules and where its entries
 go. Pick the provider with the owner, and record it under `PROJECT.md` →
-Forms. Then submit each form and follow it through to its destination.
+Forms. A form's labels, placeholders and messages are props of the content
+block that holds it; each field's `name` and value stay as the source has them.
+Then submit each form and follow it through to its destination.
 
 ### Redirects
 

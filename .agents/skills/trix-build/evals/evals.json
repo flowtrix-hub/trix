@@ -51,6 +51,21 @@
         "No icon was copied from Phosphor or another set without the owner's yes",
         "npm run check and npm run build pass"
       ]
+    },
+    {
+      "id": 4,
+      "name": "cms-ready-section",
+      "prompt": "Build a features section from the design: a heading, a short intro and three feature cards, each with an icon, a title and a line of text.",
+      "expected_output": "Maps the design to existing components first, then writes one content block in src/components/content/ whose heading, intro and cards are optional props defaulting to the design's copy, the cards as one array prop with an exported item type. The page holds only that block.",
+      "files": [],
+      "assertions": [
+        "The section is a content block in src/components/content/",
+        "Every visible string is an optional prop whose default is the design's copy",
+        "The three cards are one array prop with an exported item type, not numbered props",
+        "Every prop has a doc comment",
+        "The page writes only that block, with no loose markup around it",
+        "npm run check prints no CMS-ready line"
+      ]
     }
   ]
 }

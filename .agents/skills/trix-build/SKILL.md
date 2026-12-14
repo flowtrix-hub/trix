@@ -30,6 +30,10 @@ off, recommend it and ask rather than work around it. In a migration the
 source wins: what it does stays as it was, and Trix's way is a suggestion to
 the owner, made only on a yes.
 
+Before a page is built, take inventory (`TRIX.md` → CMS-ready → Take
+inventory before building a page): map each element of the design to a
+component or variant that exists, and write down only the misses as new.
+
 ## Eleven places Trix diverges
 
 **1. Compose from components; text is a component too.** Three levels per
@@ -40,9 +44,9 @@ content: `Heading`, `Eyebrow`, `Paragraph`, `RichText`; `Img`, `Button`,
 level for its size. Data read across rows and down columns (a comparison,
 pricing features, a timetable) is a `<table>`, with `<th scope="col">` and
 `<th scope="row">` headers and `<td>` cells, never `div`s or a CSS grid,
-however it is styled (`TRIX.md` → Building a page). Each band of a page is a
-content block in `src/components/content/`, its copy as props whose defaults
-are the design's copy, and a page writes only those, one after another
+however it is styled (`TRIX.md` → Building a page). Each band is a content block
+in `src/components/content/`, written with its copy as props from the first
+line, defaults from the design; the page writes only those, one after another
 (`TRIX.md` → CMS-ready).
 
 **2. Values come from tokens, never from the page.** No px, no hex, no
@@ -127,6 +131,21 @@ section done (`TRIX.md` → CMS-ready). Clear hardcoded copy, a prop with no doc
 comment and a `set:html` that takes a prop. A repeated-CSS line means compare
 the rules: fold true copies into one component with a variant; a look-alike
 stays as it is. Never rename a class to silence the line.
+
+A section is done when each line holds (`TRIX.md` → CMS-ready has the detail):
+
+- [ ] All visible copy and every content image is an optional prop, its default the design's copy.
+- [ ] Repeated items are one array prop, typed with an exported item type.
+- [ ] No prop holds HTML: one string prop per styled part, and `set:html` never takes copy.
+- [ ] The section renders one root element, its `<script>` inside it.
+- [ ] The page writes only section components, one after another.
+- [ ] JSON-LD goes through the layout's `schema`; no component prints it.
+- [ ] Nav and Footer take their copy as props, and the layout renders them.
+- [ ] Decoration is `aria-hidden`, or `role="img"` with a label prop.
+- [ ] Scripts read how many items there are from the DOM.
+- [ ] Glows, masks and backgrounds scale with their container, not the copy's length.
+- [ ] A view that several routes share takes each route's page id.
+- [ ] `npm run check` prints no CMS-ready warning left to clear, and `npm run seo` passes.
 
 Then look at it: 390px and 1440px, every theme the page uses, the grid
 overlay (Shift+G) against the design, and with reduced motion on. A change

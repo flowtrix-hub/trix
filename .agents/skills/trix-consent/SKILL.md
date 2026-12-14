@@ -149,7 +149,9 @@ Two questions come first, because they decide whether the rest applies:
      width).
    - Theme: one of the project's `theme-*` classes.
    - Copy: the default `heading` and `text`, or the developer's own, plus
-     the privacy policy link (`policyHref`).
+     the privacy policy link (`policyHref`). Every other word on the banner
+     and the settings panel is a prop too (step 2 of Build lists them); the
+     defaults stand unless the owner words them differently.
    - "Reject all" as prominent as "Accept all": same size, same emphasis.
      Trix recommends it because regulators treat a weaker reject as invalid
      consent. If asked to weaken it, say why, offer to restyle both equally,
@@ -202,27 +204,50 @@ npm install --save-exact @c15t/integrations@3.0.0   # only with a vendor helper
 
 2. **`src/components/global/ConsentBanner.astro`**: copy
    `templates/ConsentBanner.astro`. Place it once in `BaseLayout`, after
-   `<Footer />`, with the props from questions 4 and 6, so every page has it:
-   under `<ClientRouter />` the banner and the panel move from page to page,
-   and a page without them drops them until a reload. Keep its `popover`
-   attribute: it puts the banner in the browser's top layer, above every
-   third-party widget whatever its z-index.
+   `<Footer />`, with the props from questions 4 and 6, so every page has it: under `<ClientRouter />` the banner and the
+   panel move from page to page, and a page without them drops them until a
+   reload. Keep its `popover` attribute: it puts the banner in the browser's
+   top layer, above every third-party widget whatever its z-index.
 
-3. **Footer**: in the footer's links list, using the footer's own link class:
+   Every word on the banner and the panel is a prop with a default, and the
+   file hardcodes none, so it passes `npm run check`: `policyLabel`,
+   `rejectLabel` and `acceptLabel` (each serves the banner and the panel),
+   `chooseLabel`, `dismissLabel`, `optOutLabel`, `privacyLabel`,
+   `panelHeading` (also the panel's name for screen readers), `panelText`,
+   `staleText`, `reviewLabel` and `saveLabel`. Set one only to word it
+   differently. The status the script writes ("Saved in this browser…") stays
+   in the script, where a translation edits it.
 
-   ```html
+3. **Footer**: pass `consentLabel` to `<Footer>` in `BaseLayout`. `Footer`
+   writes the button that reopens the settings, last in its links list, and
+   it shows once there are settings to open. Don't write the `<li>` into
+   `Footer.astro` itself.
+
+   ```astro
+   <Footer consentLabel="Cookie settings" />
+   ```
+
+   A migrated site's `Footer` may have no `consentLabel` prop. Add it first,
+   documented as in the stock `Footer` (`/** Label of the button that reopens
+the cookie settings, set by /trix-consent. Unset, there is none. */`). Where
+   `consentLabel` is set, render this as the last item of the footer's links
+   list, with the footer's own link class:
+
+   ```astro
    <li hidden data-consent-open>
      <button
        type="button"
        class="footer_link"
        data-modal-open="consent-settings"
      >
-       Cookie settings
+       {consentLabel}
      </button>
    </li>
    ```
 
-   It shows once there are settings to open.
+   The panel's `panelText` names this button ("Cookie settings"). If the
+   label is worded differently, change `panelText` to match; the two are not
+   linked.
 
 4. **Embeds**: `src` becomes `data-src`, plus the category. c15t fills `src`
    once that category is allowed. Give the space a styled placeholder:
@@ -330,6 +355,9 @@ Changing categories or region rules is the owner's decision, not an optimisation
 
 ## Later changes
 
+- **New wording:** set the banner's copy props, and `consentLabel` on
+  `<Footer>`; never edit the words in `ConsentBanner.astro` or `Footer.astro`.
+  Renaming `consentLabel` means changing `panelText` to match.
 - **A new vendor:** add it to `scripts` (or `data-src` for an embed), then
   re-run verify with its `--vendor`.
 - **Upgrading c15t:** move every c15t package together, read the upgrade

@@ -13,6 +13,8 @@ interface Props {
   legal?: NavItem[];
   /** The name after the year in the copyright line. Defaults to `SITE_NAME`. */
   copyright?: string;
+  /** Label of the button that reopens the cookie settings, set by `/trix-consent`. Unset, there is none. */
+  consentLabel?: string;
 }
 
 const {
@@ -20,6 +22,7 @@ const {
   links = defaultLinks(),
   legal = [],
   copyright = SITE_NAME,
+  consentLabel,
 } = Astro.props;
 
 const thisYear = new Date().getFullYear();
@@ -42,6 +45,17 @@ const thisYear = new Date().getFullYear();
                   </a>
                 </li>
               ))}
+              {consentLabel && (
+                <li hidden data-consent-open>
+                  <button
+                    type="button"
+                    class="footer_link"
+                    data-modal-open="consent-settings"
+                  >
+                    {consentLabel}
+                  </button>
+                </li>
+              )}
             </ul>
           </nav>
         </div>

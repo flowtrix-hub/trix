@@ -55,6 +55,9 @@ Ask the owner once, and write the answer in `PROJECT.md` → **CMS**:
 | Cost       | the CMS can be cancelled                     | the CMS plan stays                   | the old plan ends; the new one starts                              |
 | Command    | `write.ts`                                   | `write.ts --headless`                | `convert.ts sanity`, [headless-cms.md](references/headless-cms.md) |
 
+To import the site's pages and sections into a CMS, see
+[importing.md](references/importing.md).
+
 Files and headless use the same importers and the same schemas, so a project
 can start headless and move to files later (or back) without touching a page.
 A new headless CMS uses the same import too: its converter reads
@@ -116,14 +119,14 @@ node scripts/cms/write.ts --input .trix/cms/webflow.json \
   --route blog=/blog,technology=/technology --host old-domain.com
 ```
 
-| Option                     | Does                                                                                                                                                                                                    |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--route key=/prefix`      | the URL prefix of each collection that has pages; an item whose old URL differs gets a 301 in `public/_redirects`, and rich-text links to it are rewritten to the new path                              |
-| `--scaffold`               | creates `src/pages/<prefix>/[slug].astro` (title, SEO, Article and breadcrumb data, image, body) for each routed collection that has none — a start for a new site, which the page design then replaces |
-| `--demote-headings`        | in bodies that contain an `<h1>`, every heading moves down one: the page's title is its h1                                                                                                              |
-| `--host domain`            | also downloads files the rich text and link fields point at on the old site's own domain (PDFs, documents)                                                                                              |
-| `--only a,b`               | a subset of collections                                                                                                                                                                                 |
-| `--headless` (`--offline`) | no files: collections read the CMS at build through `cmsLoader` (or the saved export)                                                                                                                   |
+| Option                     | Does                                                                                                                                                                                                                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--route key=/prefix`      | the URL prefix of each collection that has pages; an item whose old URL differs gets a 301 in `public/_redirects`, and rich-text links to it are rewritten to the new path                                                                                               |
+| `--scaffold`               | creates `src/pages/<prefix>/[slug].astro` and its content block `src/components/content/<Name>Entry.astro` (title, SEO, Article and breadcrumb data, image, body) for each routed collection that has none — a start for a new site, which the page design then replaces |
+| `--demote-headings`        | in bodies that contain an `<h1>`, every heading moves down one: the page's title is its h1                                                                                                                                                                               |
+| `--host domain`            | also downloads files the rich text and link fields point at on the old site's own domain (PDFs, documents)                                                                                                                                                               |
+| `--only a,b`               | a subset of collections                                                                                                                                                                                                                                                  |
+| `--headless` (`--offline`) | no files: collections read the CMS at build through `cmsLoader` (or the saved export)                                                                                                                                                                                    |
 
 In a migration, `--route` takes each collection's old prefix, so every URL
 stays. A new prefix, `--demote-headings` and `--scaffold` each wait for the
@@ -165,10 +168,22 @@ b) => +(b.data.date ?? 0) - +(a.data.date ?? 0)) .slice(0, 3);
 ```
 
 References resolve with `getEntry(entry.data.author)` or
-`getEntries(entry.data.topics)`. The body renders with
-`const { Content } = await render(entry)` inside `<RichText>`. Structured
-data and breadcrumbs, where the source page had them or the owner said yes,
-come from `@/utils/schema.ts` and `<Breadcrumbs>` (`/trix-seo`).
+`getEntries(entry.data.topics)`. Structured data and breadcrumbs, where the
+source page had them or the owner said yes, come from `@/utils/schema.ts` and
+`<Breadcrumbs>` (`/trix-seo`).
+
+A page writes only section components (`TRIX.md` → CMS-ready, rule 5). The
+page keeps what it computes (the paths, the description, the schema, the
+trail) and its layout holds one content block, which gets `Content` from
+`render(entry)`:
+`<BlogEntry heading={entry.data.title} trail={trail}><Content /></BlogEntry>`.
+The block, in `src/components/content/`, holds the `Section`, the
+breadcrumbs, the h1, the picture and the body in `<RichText>`. `--scaffold`
+writes both, and writes the block only where it is missing, so a block the
+owner has edited stays. The report lists each block as written or kept: read
+a kept one, in case it is not the entry's. A site's own labels (a "Back to blog" link, a "Share"
+line) go into the block as props with their text as the default, never as
+words in the markup.
 
 ## 5. Verify
 

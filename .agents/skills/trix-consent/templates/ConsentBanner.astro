@@ -16,6 +16,30 @@ type Props = {
   text?: string;
   /** Privacy policy URL. */
   policyHref?: string;
+  /** Text of the privacy policy link. Shown with `policyHref`. Defaults to `Privacy policy`. */
+  policyLabel?: string;
+  /** Label of the reject button, in the banner and in the settings panel. Defaults to `Reject all`. */
+  rejectLabel?: string;
+  /** Label of the accept button, in the banner and in the settings panel. Defaults to `Accept all`. */
+  acceptLabel?: string;
+  /** Label of the banner button that opens the settings panel. Defaults to `Choose cookies`. */
+  chooseLabel?: string;
+  /** Label of the banner button that dismisses a notice with no choice to make. Defaults to `OK`. */
+  dismissLabel?: string;
+  /** Label of the banner link for visitors who may opt out of the sale or sharing of data. Defaults to `Do not sell or share my data`. */
+  optOutLabel?: string;
+  /** Label of the banner link that opens the settings panel for visitors with privacy rights. Defaults to `Privacy settings`. */
+  privacyLabel?: string;
+  /** Heading of the settings panel, and its name for screen readers. Defaults to `Cookie settings`. */
+  panelHeading?: string;
+  /** Text under the settings panel heading. It names the footer button that reopens the panel, so change it with `consentLabel`. */
+  panelText?: string;
+  /** Text of the notice that the options changed while the panel was open. Defaults to `The options changed while this was open.` */
+  staleText?: string;
+  /** Label of the button beside that notice, which shows the new options. Defaults to `Review them`. */
+  reviewLabel?: string;
+  /** Label of the settings panel's button that saves the choices. Defaults to `Save choices`. */
+  saveLabel?: string;
   /** Each category's name and purpose, as the settings panel shows them. */
   categories?: Partial<
     Record<Category, { label: string; description: string }>
@@ -65,6 +89,18 @@ const {
   heading = "Cookies on this site",
   text = "We use cookies to see how the site is used and to improve it. Nothing optional runs unless you allow it.",
   policyHref,
+  policyLabel = "Privacy policy",
+  rejectLabel = "Reject all",
+  acceptLabel = "Accept all",
+  chooseLabel = "Choose cookies",
+  dismissLabel = "OK",
+  optOutLabel = "Do not sell or share my data",
+  privacyLabel = "Privacy settings",
+  panelHeading = "Cookie settings",
+  panelText = "Choose what this site may use. You can change it at any time from Cookie settings at the bottom of every page.",
+  staleText = "The options changed while this was open.",
+  reviewLabel = "Review them",
+  saveLabel = "Save choices",
   categories = {},
   variant = "card",
   theme = "inherit",
@@ -92,17 +128,17 @@ const themed = theme !== "inherit" ? `theme-${theme}` : undefined;
             {policyHref && (
               <>
                 {" "}
-                <a href={policyHref}>Privacy policy</a>
+                <a href={policyHref}>{policyLabel}</a>
               </>
             )}
           </p>
         </div>
         <div class="consent_actions" data-consent-actions>
           <Button data-consent-action="reject" hidden>
-            Reject all
+            {rejectLabel}
           </Button>
           <Button data-consent-action="accept" hidden>
-            Accept all
+            {acceptLabel}
           </Button>
           <Button
             variant="link"
@@ -110,10 +146,10 @@ const themed = theme !== "inherit" ? `theme-${theme}` : undefined;
             data-modal-open="consent-settings"
             hidden
           >
-            Choose cookies
+            {chooseLabel}
           </Button>
           <Button data-consent-action="dismiss" hidden>
-            OK
+            {dismissLabel}
           </Button>
           <Button
             variant="link"
@@ -121,7 +157,7 @@ const themed = theme !== "inherit" ? `theme-${theme}` : undefined;
             data-modal-open="consent-settings"
             hidden
           >
-            Do not sell or share my data
+            {optOutLabel}
           </Button>
           <Button
             variant="link"
@@ -129,21 +165,18 @@ const themed = theme !== "inherit" ? `theme-${theme}` : undefined;
             data-modal-open="consent-settings"
             hidden
           >
-            Privacy settings
+            {privacyLabel}
           </Button>
         </div>
       </section>
       <Modal
         id="consent-settings"
-        label="Cookie settings"
+        label={panelHeading}
         class={themed}
         transition:persist="consent-settings"
       >
-        <p class="consent_heading text-style-large">Cookie settings</p>
-        <p class="consent_text text-style-small">
-          Choose what this site may use. You can change it at any time from
-          Cookie settings at the bottom of every page.
-        </p>
+        <p class="consent_heading text-style-large">{panelHeading}</p>
+        <p class="consent_text text-style-small">{panelText}</p>
         <ul class="consent_categories" role="list">
           {ORDER.map((category) => {
             const { label, description } = {
@@ -171,20 +204,20 @@ const themed = theme !== "inherit" ? `theme-${theme}` : undefined;
           })}
         </ul>
         <p class="consent_text text-style-small" data-consent-stale hidden>
-          The options changed while this was open.{" "}
+          {staleText}{" "}
           <Button variant="link" data-consent-review>
-            Review them
+            {reviewLabel}
           </Button>
         </p>
         <div class="consent_actions" data-consent-actions>
           <Button data-consent-action="reject" hidden>
-            Reject all
+            {rejectLabel}
           </Button>
           <Button data-consent-action="accept" hidden>
-            Accept all
+            {acceptLabel}
           </Button>
           <Button emphasis="secondary" data-consent-action="save" hidden>
-            Save choices
+            {saveLabel}
           </Button>
         </div>
         <p

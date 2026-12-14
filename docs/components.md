@@ -90,13 +90,13 @@ anywhere with `gridOverlay`.
 
 ## Global
 
-| Component                      | Use it for                                                                                          |
-| ------------------------------ | --------------------------------------------------------------------------------------------------- |
-| `Global/Nav`, `Global/NavLink` | the site navigation — the project's own, in the layout; `links`, `cta` and `menuLabel` are its text |
-| `Global/Footer`                | the site footer — the project's own, in the layout; `links`, `legal` and `copyright` are its text   |
-| `Global/SkipLink`              | the skip-to-content link                                                                            |
-| `Utility/BaseHead`             | `<head>`: SEO, social, fonts, icons, color mode                                                     |
-| `Utility/FormattedDate`        | dates in the site's locale                                                                          |
+| Component                      | Use it for                                                                                                     |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `Global/Nav`, `Global/NavLink` | the site navigation — the project's own, in the layout; `links`, `cta` and `menuLabel` are its text            |
+| `Global/Footer`                | the site footer — the project's own, in the layout; `links`, `legal`, `copyright`, `consentLabel` are its text |
+| `Global/SkipLink`              | the skip-to-content link                                                                                       |
+| `Utility/BaseHead`             | `<head>`: SEO, social, fonts, icons, color mode                                                                |
+| `Utility/FormattedDate`        | dates in the site's locale                                                                                     |
 
 ## Building a new component
 

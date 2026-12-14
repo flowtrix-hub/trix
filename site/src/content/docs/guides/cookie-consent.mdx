@@ -24,8 +24,12 @@ says yes to Trix's.
   - "Reject all" always carries the same weight as "Accept all".
   - Under Astro's `<ClientRouter />`, the banner and the panel move from
     page to page.
+  - Its words are props: `rejectLabel`, `acceptLabel`, `panelHeading`,
+    `panelText` and the rest, each with a default.
 - **A "Cookie settings" link in the footer**, so a visitor can change their
-  mind on any page.
+  mind on any page. It is `consentLabel` on `<Footer>`. The panel's
+  `panelText` names it, so renaming the link means changing `panelText` to
+  match.
 - **Embeds on `data-src`**, filled only once their category is allowed.
 
 ## Where consent is recorded

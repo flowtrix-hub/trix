@@ -44,6 +44,14 @@ A heading over three tips, as a content block and its page:
 `heading` and `tips` as props. `TRIX.md` → Building a page has the whole
 file.
 
+## Take inventory first
+
+Before building a page, map each element of the design or source to a
+component in `src/components/` or one of its variants, and write the list
+down. Only what nothing covers is new, each with a one-line reason. A part
+that turns up in three or more places becomes a shared component, not three
+copies.
+
 ## The checks
 
 `npm run seo` reads the built pages and fails one whose `<main>` holds
@@ -53,7 +61,7 @@ one h1. The demo routes are left out while `DEMO_PAGES` is on. A `Modal` or a
 framework island goes inside a content block, never straight on the page.
 
 `CMS_READY` in `src/consts.ts` is `true` in a new project. While it is
-`false`, the same findings are warnings. An upgrade brings an existing site
+`false` or unset, the same findings are warnings. An upgrade brings an existing site
 in at `false`, so its CI stays green, and it stays `false` where the owner
 keeps something a check rejects, such as two h1s from a migrated source.
 
@@ -61,20 +69,31 @@ keeps something a check rejects, such as two h1s from a migrated source.
 
 - **No HTML props** fails a `set:html` that takes a prop's value, however the
   prop is renamed on the way. HTML from a slot is fine, and so is `RichText`.
-- **Prop docs** fails a prop of a content, section or chrome component with no
-  one-line doc comment, and a field of its types, item types included
-  (`links?: { label: string; href: string }[]`). The CMS import guide reads
-  them. `class` explains itself and takes none.
+- **Prop docs** fails a prop of a content, section or chrome component (`src/components/global/`) with no
+  one-line doc comment, and a field of its types, item types included. The
+  CMS import guide reads them. `class` explains itself and takes none. Write
+  an item type as an exported type over several lines, each field with its own
+  comment, and use it as `links?: Link[]`:
+
+  ```ts
+  export type Link = {
+    /** The link's words. */
+    label: string;
+    /** Where the link goes. */
+    href: string;
+  };
+  ```
+
 - **Hardcoded copy** warns on a text node of three or more words in a
   content, section or chrome component, outside `aria-hidden` and
   `role="img"`, inside a `{render && (…)}` or a `.map(…)` as much as beside
   them. Make it a prop whose default is that text.
 - **Repeated CSS** warns on the same block of three or more declarations in
-  three components, or the same class role (`_badge`) in three content or
-  section components. Share it as a component or a variant, or compare the
+  three components, or the same class role (`_badge` in `price_badge`,
+  `__badge` in `hero__badge`) in three content or section components. Share it as a component or a variant, or compare the
   rules and keep a look-alike: a shared class name alone is not a copy.
 
-The first two are warnings while `CMS_READY` is `false`, like the `seo`
+The first two are warnings while `CMS_READY` is `false` or unset, like the `seo`
 findings. The other two are always warnings. They print under `CMS-ready
 warnings`, never fail the run, and a new project prints none. The demo's own
 components are not CMS content, so the copy, class and repeated-CSS checks

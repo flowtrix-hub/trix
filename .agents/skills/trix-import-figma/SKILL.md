@@ -383,6 +383,10 @@ snapping a value past its tolerance.
 
 ## Building the page
 
+Before any markup, make the component inventory (`TRIX.md` → CMS-ready → Take inventory
+before building a page): map each frame's elements to a component in
+`src/components/` or a variant of one.
+
 | Design element                          | Trix part                                                                                                                                            |
 | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | page bands and what they hold           | `Wrapper/Section`, `Wrapper/ContentWrapper`                                                                                                          |
@@ -399,6 +403,9 @@ slot; `Slider` with `controls="top"`, its `header` slot and `markers`. Only a
 genuine gap earns a new component, built against `TRIX.md` → Component
 acceptance list; justify each in one line under New components (a timeline of
 dated steps, say, or a pricing table with a billing-period switch).
+
+Each band is a content block in `src/components/content/`, with its copy as
+props, the defaults being the frame's text, verbatim.
 
 A state the file never drew, such as a selected tab, an invalid field or a
 pressed button, copies the pattern its siblings have in `themes.css` (for
@@ -431,6 +438,22 @@ under `PROJECT.md` → Still open; keep the tokens as placed. Once the drawn wid
 matches, check 375px. `npm run check` and `npm run build` must pass; neither
 catches a section stacked or inherited wrongly.
 
+Before calling a section done, run `npm run check`, `npm run build` and `npm run seo`,
+and make each line hold (`TRIX.md` → CMS-ready has the detail):
+
+- [ ] All visible copy and every content image is an optional prop, its default the design's copy.
+- [ ] Repeated items are one array prop, typed with an exported item type.
+- [ ] No prop holds HTML: one string prop per styled part, and `set:html` never takes copy.
+- [ ] The section renders one root element, its `<script>` inside it.
+- [ ] The page writes only section components, one after another.
+- [ ] JSON-LD goes through the layout's `schema`; no component prints it.
+- [ ] Nav and Footer take their copy as props, and the layout renders them.
+- [ ] Decoration is `aria-hidden`, or `role="img"` with a label prop.
+- [ ] Scripts read how many items there are from the DOM.
+- [ ] Glows, masks and backgrounds scale with their container, not the copy's length.
+- [ ] A view that several routes share takes each route's page id.
+- [ ] `npm run check` prints no CMS-ready warning left to clear, and `npm run seo` passes.
+
 ## The report
 
 | List           | Contains                                                                                                                 |
@@ -444,7 +467,8 @@ catches a section stacked or inherited wrongly.
 | Still open     | what `PROJECT.md` → Still open gained                                                                                    |
 
 List all seven, with "none" under an empty one, and say what the file lacked,
-such as a phone frame or a layout grid. A Guesses entry names the state, says
+such as a phone frame or a layout grid. Still open also lists any CMS-ready
+warning left, with why. A Guesses entry names the state, says
 it wasn't drawn, and gives the value chosen and the pattern it follows:
 "Secondary button, hover, dark theme: not drawn. Background `var(--text)`,
 text `var(--background)`, matching the primary button's hover in that block."

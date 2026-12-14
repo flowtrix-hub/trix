@@ -214,12 +214,7 @@ try {
   edit(
     "src/layouts/BaseLayout.astro",
     "<Footer />",
-    "<Footer />\n    <ConsentBanner />",
-  );
-  edit(
-    "src/components/global/Footer.astro",
-    "</ul>",
-    '  <li hidden data-consent-open>\n                <button type="button" class="footer_link" data-modal-open="consent-settings">Cookie settings</button>\n              </li>\n            </ul>',
+    '<Footer consentLabel="Cookie settings" />\n    <ConsentBanner />',
   );
   edit(
     "src/pages/index.astro",
@@ -241,8 +236,18 @@ try {
       { cwd: root, encoding: "utf8" },
     );
 
-  await it("the templates pass npm run check inside a project", () =>
-    run("npm", ["run", "check"], site));
+  await it("the templates pass npm run check inside a project, with no CMS-ready warnings", () => {
+    const result = spawnSync("npm", ["run", "check"], {
+      cwd: site,
+      encoding: "utf8",
+    });
+    process.stdout.write(result.stdout.replace(/^/gm, "    "));
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.ok(
+      !result.stdout.includes("CMS-ready warnings"),
+      "the consent templates leave copy in the markup",
+    );
+  });
 
   await it("the templates pass verify.ts: gating, fairness, reach, focus, axe", () => {
     const result = verify(
