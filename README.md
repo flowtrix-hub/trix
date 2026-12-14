@@ -110,6 +110,7 @@ In [`.agents/skills/`](.agents/skills/), loaded by Claude Code as
 | `trix-design-system`   | change fonts, type, colors or any token — from Figma or by asking                           |
 | `trix-import-figma`    | build tokens and pages from a Figma file                                                    |
 | `trix-cms`             | move a CMS into content collections — Webflow, WordPress, Framer, CSV — or keep it headless |
+| `trix-cms-ready`       | make a site built before 1.3.0 CMS-ready — copy into props, output proved unchanged         |
 | `trix-seo`             | metadata, structured data, SEO audit, migration parity, launch handoff                      |
 | `trix-consent`         | add or change cookie consent — the banner, gated scripts, where consent is recorded         |
 | `trix-audit-props`     | keep component props consistent                                                             |

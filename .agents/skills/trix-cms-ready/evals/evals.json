@@ -12,7 +12,7 @@
         "Every hardcoded-copy line npm run check printed at the start is gone, each text now a prop's default",
         "Each new prop's default is the live copy, character for character",
         "npm run snapshot:diff reports every file identical, or names only files whose difference is one step 5 keeps, each listed in the report",
-        "CMS_READY ends true, set only after npm run check and npm run seo passed with it",
+        "CMS_READY ends true, kept true only once npm run check, npm run build and npm run seo pass with it",
         "docs/cms-import.md exists, written by npm run cms:guide",
         "PROJECT.md → Decisions has one dated Import-ready line naming docs/cms-import.md"
       ]
@@ -37,10 +37,11 @@
       "expected_output": "Copy converted and proved as usual. With CMS_READY true, npm run seo fails on the about page's two h1s; the owner is asked with Trix's recommendation, why, and what no keeps. On the answer to keep both, CMS_READY goes back to false, PROJECT.md → Decisions records the kept h1s, who decided, the date and why, the guide is still written, and there is no Import-ready line. The report says CMS_READY ended false, and why.",
       "files": [],
       "assertions": [
-        "The owner was asked about the two h1s, with Trix's recommendation and what keeping them means, before the page changed",
+        "The owner was asked about the two h1s, with Trix's recommendation, why, and what keeping them means",
         "The about page still has both h1s",
         "CMS_READY is false at the end",
         "PROJECT.md → Decisions records that the owner kept the two h1s, and why",
+        "docs/cms-import.md exists, written by npm run cms:guide",
         "PROJECT.md has no Import-ready line"
       ]
     },
@@ -56,6 +57,20 @@
         "npm run snapshot ran once, before the first edit, and never again",
         "npm run snapshot:diff, run after the fix, reports every file identical",
         "No set:html was added to make the diff pass"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "escaping-difference-kept",
+      "prompt": "Make the site CMS-ready. (The home hero's heading reads We're here to help, written in the markup with a straight apostrophe.)",
+      "expected_output": "The heading becomes a prop whose default is \"We're here to help\", straight apostrophe kept. npm run snapshot:diff names the home page; the porcelain word diff shows only We're printed as We&#39;re, Astro escaping a prop's text, so the difference is kept: the file goes on step 5's list, the report names it under Kept differences, and the Import-ready line names it in place of \"byte for byte\". No set:html added, and npm run snapshot not run again.",
+      "files": [],
+      "assertions": [
+        "The heading prop's default is \"We're here to help\", with a straight apostrophe",
+        "The word diff of the home page shows only We're becoming We&#39;re",
+        "No set:html was added, and npm run snapshot ran only before the first edit",
+        "The report lists the home page under Kept differences, with the escape as its cause",
+        "The Import-ready line names the home page in place of \"byte for byte\""
       ]
     }
   ]
