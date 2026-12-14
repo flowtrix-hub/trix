@@ -30,6 +30,7 @@
     "test:conventions": "node tests/conventions.ts",
     "test:create": "node tests/create.ts",
     "test:import-figma": "node tests/import-figma.ts",
+    "test:props": "node tests/props.ts",
     "test:seo": "node tests/seo.ts",
     "test:snapshot": "node tests/snapshot.ts",
     "test:tokens": "node tests/tokens.ts",

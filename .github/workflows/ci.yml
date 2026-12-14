@@ -71,6 +71,7 @@ jobs:
 
       - run: npm run test:import-figma
 
+      - run: npm run test:props
       - run: npm run test:seo
       - run: npm run test:snapshot
 

@@ -10,6 +10,7 @@
  */
 
 import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 
 export type Prop = {
   name: string;
@@ -107,14 +108,16 @@ function entries(line: string): string[] {
 const skipped = (name: string, type: string) =>
   type === "never" || (name === "type" && /^"[^"]*"$/.test(type));
 
-export function parseProps(src: string): Reading {
+export function parseProps(src: string, inherited: Prop[] = []): Reading {
   if (!src.startsWith("---")) {
     return { props: [], destructured: [], multiBlock: false };
   }
   const close = src.indexOf("---", 3);
   const fm = close < 0 ? "" : src.slice(3, close);
 
-  const byName = new Map<string, Prop>();
+  const byName = new Map<string, Prop>(
+    inherited.map((p) => [p.name, { ...p, types: [...p.types] }]),
+  );
   let introducing = 0;
   for (const open of fm.matchAll(opener)) {
     const text = declaration(fm, open.index, open[1] === "interface");
@@ -167,5 +170,25 @@ export function parseProps(src: string): Reading {
   };
 }
 
-export const readComponent = (file: string) =>
-  parseProps(readFileSync(file, "utf8"));
+// TRIX.md's `Pick<ComponentProps<typeof Section>, "render" | …>` takes props
+// from the component it is built on: read them there, in the order picked.
+const picked = /Pick<\s*ComponentProps<typeof (\w+)>,\s*((?:"\w+"\s*\|?\s*)+)>/;
+
+export function readComponent(file: string): Reading {
+  const src = readFileSync(file, "utf8");
+  const pick = picked.exec(src);
+  const from =
+    pick && new RegExp(`import ${pick[1]} from "(@/|\\.)(.+?)"`).exec(src);
+  if (!pick || !from) return parseProps(src);
+  // `@/` is the src folder the file sits in.
+  const base =
+    from[1] === "@/"
+      ? join(file.slice(0, file.lastIndexOf("/src/") + 5), from[2])
+      : join(dirname(file), `.${from[2]}`);
+  const theirs = readComponent(base).props;
+  const names = [...pick[2].matchAll(/"(\w+)"/g)].map((m) => m[1]);
+  return parseProps(
+    src,
+    names.flatMap((name) => theirs.filter((p) => p.name === name)),
+  );
+}

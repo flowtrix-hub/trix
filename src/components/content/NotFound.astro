@@ -23,12 +23,12 @@ type Props = Pick<
 };
 
 const {
+  paddingTop = "navoverlap",
+  paddingBottom = "navoverlap",
   heading = "Nothing at this address",
   text = "It may have been moved or renamed, or the address may have a typo. Start again from the home page.",
   buttonLabel = "Back to home",
   buttonHref = "/",
-  paddingTop = "navoverlap",
-  paddingBottom = "navoverlap",
   ...rest
 } = Astro.props;
 ---
