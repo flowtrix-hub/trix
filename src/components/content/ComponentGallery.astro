@@ -663,9 +663,11 @@ const questions = [
           <Grid medium={2} large={3}>
             {posts.map(({ about, ...fields }) => (
               <FilterItem fields={fields}>
-                <Card eyebrow={fields.category} heading={fields.title}>
-                  <Fragment slot="text" set:html={about} />
-                </Card>
+                <Card
+                  eyebrow={fields.category}
+                  heading={fields.title}
+                  text={about}
+                />
               </FilterItem>
             ))}
           </Grid>

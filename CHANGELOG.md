@@ -25,7 +25,8 @@ Every Trix site is ready for a CMS from its first section.
 - **`Card`'s `eyebrow`, `heading` and `text` are plain text.** Markup goes in
   the slot of the same name (`<Fragment slot="heading">`), which wins over
   the prop; a card with only slots counts as worded. `/trix-upgrade` moves
-  a call's markup into slots.
+  a call's markup into slots. The props are escaped like any text, so `'`
+  prints as `&#39;` with the same rendered text.
 - **`Img` without `alt` adds `aria-hidden="true"`**, so the audit reads it as
   ornament.
 
