@@ -302,7 +302,7 @@ merged again.
 
 Only for an upgrade across 1.2.0, a later release that adds a choice
 (`REQUIRED_MARK` in 1.2.1), or one that changes a choice's default
-(`FOCUS_RING` after 1.2.3). From 1.2.0 the optional parts of Trix are the
+(`FOCUS_RING` in 1.2.4). From 1.2.0 the optional parts of Trix are the
 owner's to choose (`TRIX.md` → The owner's choices). The merge brings each
 new setting in `src/consts.ts` on, so the site behaves as it did, even
 `FOCUS_RING`, which Trix now recommends off; the security headers,
@@ -310,7 +310,7 @@ new setting in `src/consts.ts` on, so the site behaves as it did, even
 Nothing changes until the owner answers.
 
 A release can also change a setting's default: `FOCUS_RING` went from `true`
-to `false` after 1.2.3. An existing setting keeps the site's value, even
+to `false` in 1.2.4. An existing setting keeps the site's value, even
 where its line is unchanged since `base` and the file grid above would take
 `latest`'s: that line is the owner's answer, or the default the site was
 built and checked with. Mention the new default in the report, with Trix's

@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.2.4 — 2026-12-14
+
+The focus ring is the browser's own unless the owner asks for Trix's.
 
 - **The focus ring is off by default.** `FOCUS_RING` in `src/consts.ts` is
   `false`, so the browser draws its own ring, and `npm create trix-astro`
