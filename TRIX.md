@@ -675,7 +675,9 @@ which has more than one h1. While `CMS_READY` is `false` these are warnings.
 `/trix-upgrade` brings it into a site built before it as `false`. When the
 owner keeps something a check rejects, such as two h1s or an empty alt kept
 from a migrated source, it stays `false`, and `PROJECT.md` records why. The
-demo routes are left out.
+demo routes are left out while `DEMO_PAGES` is on. Anything a page would place
+on its own, a `Modal` or a framework island, goes inside a content block, so
+`<main>` still holds only sections.
 
 **Proving a refactor.** `npm run snapshot` saves the build; after the change,
 `npm run snapshot:diff` builds again and names every file that differs. Moving

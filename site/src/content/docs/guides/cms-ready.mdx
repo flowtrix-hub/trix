@@ -46,7 +46,8 @@ file.
 `npm run seo` reads the built pages and fails one whose `<main>` holds
 anything but sections, whose `<body>` holds JSON-LD, whose content image has
 an empty `alt` outside `aria-hidden` or `role="img"`, or which has more than
-one h1. The demo routes are left out.
+one h1. The demo routes are left out while `DEMO_PAGES` is on. A `Modal` or a
+framework island goes inside a content block, never straight on the page.
 
 `CMS_READY` in `src/consts.ts` is `true` in a new project. While it is
 `false`, the same findings are warnings. An upgrade brings an existing site
