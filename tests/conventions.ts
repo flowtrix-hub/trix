@@ -7,8 +7,10 @@
  * `div`s with ARIA roles fails, a real `<table>` passes. Rules 1 and 3: a px
  * length or media query marked `kept from the source` passes. Rule 7: a font
  * folder without its licence file or its section in THIRD-PARTY-NOTICES.md
- * fails, and so does a notice pointing at a file that is gone. Runs on a copy
- * of src/.
+ * fails, and so does a notice pointing at a file that is gone. Rule 8: a
+ * `set:html` fed by a prop, by name, renamed, reached through `Astro.props` or
+ * built into a `const`, fails while `CMS_READY` is on and only warns while it
+ * is off or unset; HTML from a slot does not. Runs on a copy of src/.
  *
  * Usage
  *   npm run test:conventions
@@ -47,6 +49,71 @@ const check = () => {
 };
 
 assert.ok(check().ok, "the framework passes as it is");
+assert.doesNotMatch(
+  check().out,
+  /CMS-ready warnings/,
+  "and prints no CMS-ready warning",
+);
+
+// Rule 8: `set:html` takes slot HTML, never a prop. A prop renamed in the
+// destructure, read off `Astro.props` or built into a `const` still counts;
+// `slotContent(…)` output and `<RichText set:html>` do not.
+let ok: boolean, out: string;
+const probePath = join(root, "src/components/content/HtmlProbe.astro");
+const probe = `---
+const { heading, text: body } = Astro.props;
+const shown = heading.trim();
+const html = render ? await slotContent(Astro.slots) : "";
+const wrapped = html.trim();
+---
+<p data-case="a" set:html={heading} />
+<p data-case="b" set:html={body} />
+<p data-case="c" set:html={Astro.props.note} />
+<p data-case="d" set:html={shown} />
+<p data-case="e" set:html={html} />
+<RichText data-case="f" set:html={body} />
+<RichText><Fragment data-case="g" set:html={body} /></RichText>
+<p data-case="h" set:html={wrapped} />
+`;
+const caseLine = (id: string) =>
+  probe.split("\n").findIndex((l) => l.includes(`data-case="${id}"`)) + 1;
+const named = (out: string, id: string) =>
+  new RegExp(
+    `HtmlProbe\\.astro:${caseLine(id)} {2}set:html takes the prop`,
+  ).test(out);
+const consts = join(root, "src/consts.ts");
+const constsText = readFileSync(consts, "utf8");
+const ready = "export const CMS_READY: boolean = true;";
+assert.ok(constsText.includes(ready), "the template sets CMS_READY");
+writeFileSync(probePath, probe);
+
+({ ok, out } = check());
+assert.ok(!ok, "a set:html fed by a prop fails while CMS_READY is on");
+for (const id of ["a", "b", "c", "d"])
+  assert.ok(named(out, id), `case ${id} is named\n${out}`);
+for (const id of ["e", "f", "g", "h"])
+  assert.ok(!named(out, id), `case ${id} (slot HTML, RichText) is not named`);
+assert.doesNotMatch(
+  out,
+  /CMS-ready warnings/,
+  "an error is not also a warning",
+);
+
+for (const setting of ["export const CMS_READY = false;", ""]) {
+  writeFileSync(consts, constsText.replace(ready, setting));
+  ({ ok, out } = check());
+  assert.ok(ok, `CMS_READY off (${setting || "unset"}): exits 0\n${out}`);
+  assert.match(out, /CMS-ready warnings \(\d+\):/);
+  for (const id of ["a", "b", "c", "d"])
+    assert.ok(
+      named(out, id),
+      `case ${id} is a warning (${setting || "unset"})`,
+    );
+  for (const id of ["e", "f", "g", "h"]) assert.ok(!named(out, id));
+}
+writeFileSync(consts, constsText);
+rmSync(probePath);
+assert.ok(check().ok, "the probe is gone and the framework passes again");
 
 mkdirSync(join(root, "src/components/probe"));
 writeFileSync(
@@ -75,7 +142,7 @@ import Three from "three";
 `,
 );
 
-let { ok, out } = check();
+({ ok, out } = check());
 assert.ok(!ok, "a library, a remote script or a Finsweet attribute fails");
 for (const found of [
   "imports three",

@@ -19,6 +19,12 @@
  *      from another site, no Finsweet `fs-` attribute.
  *   6. Tables are tables: no ARIA table role (`role="row"`, `role="cell"`…)
  *      on anything but a table element.
+ *   7. A font's licence and its notice travel with its files.
+ *   8. No HTML props: `set:html` takes slot HTML, never a prop's value, so
+ *      CMS copy stays plain text (TRIX.md → CMS-ready).
+ *
+ *   The CMS-ready rules fail the run while `CMS_READY` is true in
+ *   src/consts.ts, and only print as warnings while it is false or unset.
  */
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -51,7 +57,23 @@ const model = buildModel(
   read("src/styles/tokens.css"),
   read("src/styles/themes.css"),
 );
+const exists = (p: string) => {
+  try {
+    statSync(join(root, p));
+    return true;
+  } catch {
+    return false;
+  }
+};
 const problems: string[] = [];
+// CMS-ready rules: errors while the site is CMS-ready, warnings otherwise.
+const warnings: string[] = [];
+const cmsReady =
+  /export const CMS_READY\b[^=]*=\s*(true|false)/.exec(
+    exists("src/consts.ts") ? read("src/consts.ts") : "",
+  )?.[1] === "true";
+const cmsProblem = (line: string) =>
+  (cmsReady ? problems : warnings).push(line);
 const lineOf = (text: string, index: number) =>
   text.slice(0, index).split("\n").length;
 const kept: string[] = [];
@@ -267,14 +289,6 @@ for (const { path, text } of sources) {
 // THIRD-PARTY-NOTICES.md, and every file the notices point at exists. A
 // font swapped for another leaves neither a stale section nor a font with none.
 const NOTICES = "THIRD-PARTY-NOTICES.md";
-const exists = (p: string) => {
-  try {
-    statSync(join(root, p));
-    return true;
-  } catch {
-    return false;
-  }
-};
 const notices = exists(NOTICES) ? read(NOTICES) : "";
 const fontDirs = exists("src/assets/fonts")
   ? readdirSync(join(root, "src/assets/fonts")).filter((d) =>
@@ -306,10 +320,92 @@ for (const m of notices.matchAll(
     );
 }
 
+// 8. No HTML props (TRIX.md → CMS-ready, rule 3). A name is tainted when it is
+// a local unpacked from `Astro.props` (the right side of `key: local`), or a
+// `const` built from a tainted name or from `Astro.props`, unless it is built
+// from `slotContent(` or `Astro.slots.render(`: that is slot HTML, whatever
+// else it names (`render ? await slotContent(Astro.slots) : ""`), and so is
+// a `const` built from that. A `set:html`
+// that names a tainted name is a finding. Exempt: `<RichText set:html>` and a
+// `<Fragment set:html>` directly inside `<RichText>` (rule 3's rich-text
+// exception), and `<script>`, `<style>` and `<svg>`, which carry code and
+// drawings, never copy.
+const topLevel = (list: string) => {
+  const parts: string[] = [];
+  let depth = 0;
+  let from = 0;
+  for (const [i, c] of [...list].entries()) {
+    if ("{[(".includes(c)) depth++;
+    else if ("}])".includes(c)) depth--;
+    else if (c === "," && !depth) {
+      parts.push(list.slice(from, i));
+      from = i + 1;
+    }
+  }
+  return [...parts, list.slice(from)];
+};
+for (const { path, text } of sources) {
+  if (!/^src\/components\/.*\.astro$/.test(path)) continue;
+  const [, frontmatter = "", markup = ""] =
+    /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text) ?? [];
+  const markupAt = text.length - markup.length;
+  const tainted = new Set<string>();
+  for (const m of frontmatter.matchAll(/\}\s*=\s*Astro\.props\b/g)) {
+    let depth = 0;
+    let open = m.index;
+    for (; open >= 0; open--) {
+      if (frontmatter[open] === "}") depth++;
+      else if (frontmatter[open] === "{" && !--depth) break;
+    }
+    for (const entry of topLevel(frontmatter.slice(open + 1, m.index))) {
+      const local = /^\s*(?:\.\.\.)?\s*(?:[\w$]+\s*:\s*)?([\w$]+)/.exec(entry);
+      if (local) tainted.add(local[1]);
+    }
+  }
+  const hasName = (code: string, n: string) =>
+    new RegExp(`(?<![\\w$.])${n.replace(/\$/g, "\\$")}(?![\\w$])`).test(code);
+  const names = (code: string) =>
+    /(?<![\w$.])Astro\.props\b/.test(code)
+      ? "Astro.props"
+      : [...tainted].find((n) => hasName(code, n));
+  const slotHtml = new Set<string>();
+  const slotty = /slotContent\(|Astro\.slots\.render\(/;
+  for (const m of frontmatter.matchAll(
+    /\b(?:const|let)\s+([\w$]+)\s*(?::[^=]+)?=\s*([\s\S]*?);\s*(?:\n|$)/g,
+  )) {
+    // ponytail: a const that names slot HTML counts as slot HTML, even when it
+    // also names a prop; a finer reading needs a real parser.
+    if (slotty.test(m[2]) || [...slotHtml].some((n) => hasName(m[2], n)))
+      slotHtml.add(m[1]);
+    else if (names(m[2])) tainted.add(m[1]);
+  }
+  for (const m of markup.matchAll(/set:html=\{([^{}]*)\}/g)) {
+    const name = names(m[1]);
+    if (!name) continue;
+    const at = markupAt + m.index;
+    const tagStart = text.lastIndexOf("<", at);
+    const tag = /^<([\w.:-]+)/.exec(text.slice(tagStart))?.[1];
+    if (
+      tag === "RichText" ||
+      /^(script|style|svg)$/.test(tag ?? "") ||
+      (tag === "Fragment" &&
+        /<RichText\b[^>]*>\s*$/.test(text.slice(0, tagStart)))
+    )
+      continue;
+    cmsProblem(
+      `${path}:${lineOf(text, at)}  set:html takes the prop "${name}" — copy is plain text; markup goes in a slot (TRIX.md → CMS-ready, rule 3)`,
+    );
+  }
+}
+
 if (notes.length)
   console.log(`Contrast kept below AA on purpose:\n  ${notes.join("\n  ")}`);
 if (kept.length)
   console.log(`Kept from the source on purpose:\n  ${kept.join("\n  ")}`);
+if (warnings.length)
+  console.log(
+    `CMS-ready warnings (${warnings.length}):\n  ${warnings.join("\n  ")}`,
+  );
 if (problems.length) {
   console.error(
     `Convention problems (${problems.length}):\n  ${problems.join("\n  ")}`,
