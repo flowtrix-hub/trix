@@ -14,7 +14,7 @@
  * ready for a CMS: `<main>` holds only sections, structured data sits in the
  * head, content images have alt text, and there is one h1. `CMS_READY` in
  * src/consts.ts makes these errors (true) or warnings (false). The demo
- * routes are left out.
+ * routes are left out while DEMO_PAGES is on.
  *
  * Usage
  *   node scripts/seo/audit.ts --dir dist                 the built site
