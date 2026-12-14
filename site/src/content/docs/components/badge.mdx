@@ -17,7 +17,9 @@ Use it wherever a design labels a state, instead of styling a new pill.
 `tone` says which kind of state: green for live or ready, amber for draft or
 pending, quiet for a neutral one that recedes. `size="small"` tightens its
 padding, and `live` puts a dot before the text, at its inline start, so on a
-right-to-left page the dot is on the right.
+right-to-left page the dot is on the right. It carries no margin, first in a
+list item too, and a label longer than its column wraps inside it, breaking
+a long word if it must.
 
 Its text is the default slot, so a content block passes its own copy prop
 into it ([CMS-ready](/docs/guides/cms-ready), rule 1):

@@ -235,6 +235,7 @@ import Section from "@/components/wrapper/Section.astro";
 import Badge from "@/components/typography/Badge.astro";
 import Tag from "@/components/typography/Tag.astro";
 const long = Array.from({ length: 40 }, () => "word").join(" ");
+const unbroken = "Supercalifragilistic".repeat(12);
 ---
 <Layout title="Badge and Tag">
   <div>
@@ -250,7 +251,14 @@ const long = Array.from({ length: 40 }, () => "word").join(" ");
   <div class="theme-dark"><Badge id="b-dark">Live</Badge></div>
   <div class="theme-brand"><Badge id="b-brand">Live</Badge></div>
   <div id="empty"><Badge>{""}</Badge><Tag>{undefined}</Tag><Badge render={false}>x</Badge></div>
-  <div id="narrow" style="width: 12rem"><Badge>{long}</Badge><Tag>{long}</Tag></div>
+  <div id="narrow" style="width: 12rem">
+    <Badge>{long}</Badge><Tag>{long}</Tag>
+    <Badge>{unbroken}</Badge><Tag>{unbroken}</Tag>
+  </div>
+  <ul id="in-li">
+    <li><Badge>New</Badge> A feature in a list</li>
+    <li><Tag>Tag</Tag> Another feature</li>
+  </ul>
   <Section dir="rtl" lang="ar">
     <div><Badge id="b-rtl" live>مباشر</Badge></div>
   </Section>
@@ -590,12 +598,27 @@ try {
             overflow: child.scrollWidth - child.clientWidth,
           })),
         }));
-      assert.equal(children.length, 2, "a badge and a tag");
+      assert.equal(
+        children.length,
+        4,
+        "a badge and a tag, worded and unbroken",
+      );
       for (const { right, overflow } of children) {
         assert.ok(right <= column, `${right} > ${column}`);
         // max-width clamps the box; text that never wraps spills out of it.
         assert.ok(overflow <= 0, `the text runs ${overflow}px past its box`);
       }
+    });
+    await it("a Badge or Tag opening a list item keeps its place", async () => {
+      // Base pulls a list item's opening text style up to its marker's line.
+      assert.deepEqual(
+        await page
+          .locator("#in-li li > :first-child")
+          .evaluateAll((all) =>
+            all.map((el) => getComputedStyle(el).marginTop),
+          ),
+        ["0px", "0px"],
+      );
     });
     await it("right to left: a live Badge's dot comes before its text", async () => {
       const { box, text, padding, dot } = await page

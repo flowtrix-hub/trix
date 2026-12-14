@@ -12,7 +12,9 @@ component: typography/Tag
 
 Green stands out; neutral recedes into the text around it. `tag="li"` makes
 it a list item, for a row of tags in a `<ul>`. Like an eyebrow, a tag carries
-no margin: the space around it belongs to its container.
+no margin, first in a list item too: the space around it belongs to its
+container. A label longer than its column wraps inside it, breaking a long
+word if it must.
 
 Tag is a component of its own, and `Eyebrow`'s `tag` variant stays. That one
 is the label above a heading, filled with the `--tag-*` roles; this one labels
