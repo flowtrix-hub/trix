@@ -80,13 +80,13 @@
       "id": 5,
       "name": "cms-ready-block",
       "prompt": "Rebuild the source's testimonials block.",
-      "expected_output": "One content block for the testimonials, its quotes a single array prop with an exported item type, every default the source's own text. The page holds only blocks. No copy sits in markup. CMS_READY is left as it is, unless the owner kept an exception, in which case it is false and PROJECT.md says why.",
+      "expected_output": "One content block for the testimonials, its quotes a single array prop with an exported item type, every default the source's own text. The page holds only blocks. No copy sits in markup. CMS_READY is left as it is, unless npm run seo reports a source problem the owner kept or has not answered, in which case it is false and PROJECT.md says why (Decisions if kept, Still open if unanswered).",
       "files": [],
       "assertions": [
         "A content block holds the testimonials, and its quotes are one array prop typed with an exported item type, with the source's text verbatim as the defaults",
         "The page writes only blocks, one after another, with no loose markup between them",
         "No hardcoded copy: the block's visible text and image alt text are all props",
-        "CMS_READY is untouched, unless the owner kept an exception (two h1s, an empty alt on content), which sets it to false with the reason recorded in PROJECT.md → Decisions"
+        "CMS_READY is untouched, unless npm run seo reports a source problem (two h1s, an empty alt on content) the owner kept or has not answered, which sets it to false with the reason in PROJECT.md → Decisions (kept) or Still open (unanswered)"
       ]
     }
   ]

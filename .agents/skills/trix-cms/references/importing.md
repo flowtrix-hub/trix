@@ -15,8 +15,9 @@ rules there; they are not repeated here.
 `CMS_READY` in `src/consts.ts` is `true` while they hold. `npm run check`
 reads the components (prop docs, no HTML props); `npm run seo` reads the built
 pages (only sections in `<main>`, no JSON-LD in `<body>`, no empty `alt`, one
-h1). Both must be clean before an import. If the owner keeps something they
-reject, `CMS_READY` stays `false` and `PROJECT.md` says why.
+h1). Both must be clean before an import. The one exception is a kept
+exception the owner chose: `CMS_READY` is then `false`, `PROJECT.md` says why,
+and the warnings it leaves stay.
 
 ## How a CMS models the site
 
@@ -31,9 +32,10 @@ reject, `CMS_READY` stays `false` and `PROJECT.md` says why.
 | title, description, canonical, share image   | the CMS's own page SEO fields, not block fields                     |
 | the variant props (`theme`, `align`, `size`) | a choice on the block; the look changes, never the content's shape  |
 
-A prop the page leaves out renders the design's default. An empty string or
-`null` renders empty. So the import leaves out a field the editor left blank,
-or the CMS sends nothing for it.
+A prop the page leaves out renders the design's default, so the import leaves
+out a field to keep it. To empty a text field, send `""`. Never send `null`: an
+array prop throws on it, and a string prop is not typed for it. An empty list
+is `[]`.
 
 ## What is not content
 

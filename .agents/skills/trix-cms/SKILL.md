@@ -174,12 +174,14 @@ source page had them or the owner said yes, come from `@/utils/schema.ts` and
 
 A page writes only section components (`TRIX.md` → CMS-ready, rule 5). The
 page keeps what it computes (the paths, the description, the schema, the
-trail) and its layout holds one content block:
+trail) and its layout holds one content block, which gets `Content` from
+`render(entry)`:
 `<BlogEntry heading={entry.data.title} trail={trail}><Content /></BlogEntry>`.
 The block, in `src/components/content/`, holds the `Section`, the
 breadcrumbs, the h1, the picture and the body in `<RichText>`. `--scaffold`
 writes both, and writes the block only where it is missing, so a block the
-owner has edited stays. A site's own labels (a "Back to blog" link, a "Share"
+owner has edited stays. The report lists each block as written or kept: read
+a kept one, in case it is not the entry's. A site's own labels (a "Back to blog" link, a "Share"
 line) go into the block as props with their text as the default, never as
 words in the markup.
 

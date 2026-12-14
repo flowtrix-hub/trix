@@ -5,7 +5,7 @@
       "id": 0,
       "name": "banner-with-gtm-and-youtube",
       "prompt": "Add a cookie banner to the site. We use Google Tag Manager (GTM-ABC1234) and embed YouTube videos on the blog.",
-      "expected_output": "Reads PROJECT.md, then asks one question at a time starting with where the visitors are, each with a default. Builds src/consent.ts with googleTagManager (loadMode \"after-consent\") in scripts, ConsentBanner in BaseLayout, the footer Cookie settings link as `consentLabel` on `<Footer>` in BaseLayout (no hand-written `<li>` in Footer.astro), YouTube iframes on data-src with data-category marketing; removes GTM's own snippet; verify.ts passes with both vendors; PROJECT.md → Consent is filled.",
+      "expected_output": "Reads PROJECT.md, then asks one question at a time starting with where the visitors are, each with a default. Builds src/consent.ts with googleTagManager (loadMode \"after-consent\") in scripts, ConsentBanner in BaseLayout, the footer Cookie settings link as `consentLabel` on `<Footer>` in BaseLayout (a Footer without the prop gets it added, documented, with the `<li>` rendered from it; no hand-written label in Footer.astro), YouTube iframes on data-src with data-category marketing; removes GTM's own snippet; verify.ts passes with both vendors; PROJECT.md → Consent is filled.",
       "files": [],
       "assertions": [
         "Questions were asked one at a time, each saying what it decides and offering a default",

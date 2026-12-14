@@ -221,10 +221,28 @@ npm install --save-exact @c15t/integrations@3.0.0   # only with a vendor helper
 3. **Footer**: pass `consentLabel` to `<Footer>` in `BaseLayout`. `Footer`
    writes the button that reopens the settings, last in its links list, and
    it shows once there are settings to open. Don't write the `<li>` into
-   `Footer.astro`.
+   `Footer.astro` itself.
 
    ```astro
    <Footer consentLabel="Cookie settings" />
+   ```
+
+   A migrated site's `Footer` may have no `consentLabel` prop. Add it first,
+   documented as in the stock `Footer` (`/** Label of the button that reopens
+the cookie settings, set by /trix-consent. Unset, there is none. */`). Where
+   `consentLabel` is set, render this as the last item of the footer's links
+   list, with the footer's own link class:
+
+   ```astro
+   <li hidden data-consent-open>
+     <button
+       type="button"
+       class="footer_link"
+       data-modal-open="consent-settings"
+     >
+       {consentLabel}
+     </button>
+   </li>
    ```
 
    The panel's `panelText` names this button ("Cookie settings"). If the

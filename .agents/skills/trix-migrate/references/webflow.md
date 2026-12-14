@@ -433,8 +433,9 @@ grep -rnE "u-(section|heading|text|eyebrow|button-wrapper|content-wrapper|rich-t
 
 ## Pass 2: Trix throughout, identical to pass 1
 
-Its input is every block that still carries export classes after the
-[Pass 1 gate](#pass-1-gate).
+Its input is every band of every page, whether or not it still carries export
+classes after the [Pass 1 gate](#pass-1-gate): each becomes a content block, so
+a band built only from pass-1 swaps leaves the page file too.
 
 ### Capture and compare
 

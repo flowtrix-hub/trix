@@ -42,7 +42,8 @@ Every Trix site is ready for a CMS from its first section.
   default is that text.
 - **`npm run check` warns on repeated CSS**: the same block of declarations in
   three components, or the same class role in three content or section
-  components.
+  components. The role also reads BEM: `hero__badge` and
+  `price_badge` are both `_badge`.
 - **`npm run check` fails a prop with no doc comment** in a content, section
   or chrome component. A warning while `CMS_READY` is `false`.
 - **Rules 6 and 7 are sharper**: an FAQ's `faqPage()` goes to the layout's
@@ -52,6 +53,10 @@ Every Trix site is ready for a CMS from its first section.
   `trix-build` maps the design to existing components and variants before a
   page is built, lists only the misses as new, and writes each section with
   its copy as props, checked against the CMS-ready list before it is done.
+  `trix-import-figma` and `trix-migrate` do the same, and a migration that
+  keeps a source's two h1s or empty `alt` sets `CMS_READY` to `false` with the
+  reason in `PROJECT.md`. `trix-cms` has a new `importing.md` on how a CMS
+  maps onto the site.
 - **The CMS scaffold writes a content block.** `scripts/cms/write.ts
 --scaffold` writes `src/components/content/<Name>Entry.astro` for each
   routed collection, where missing, and a `[slug].astro` whose layout holds

@@ -62,10 +62,12 @@ screen reader visitors can pass the nav. No keeps the source, which has none."
 
 How the rebuild is built is Trix's, so CMS-ready is never asked
 (`TRIX.md` → CMS-ready). The source's copy becomes the defaults of props, never
-text in a page. If the source has two `<h1>`s or an empty `alt` on content and
-the owner keeps them, or has not answered (an unattended run, or a suggestion
-still open), the source stays as it was: set `CMS_READY` to `false`. The checks
-then warn and nothing fails; `PROJECT.md` → **Decisions** records why.
+text in a page. If the source has two `<h1>`s or an empty `alt` on content, the
+source stays as it was, and where `npm run seo` reports it, set `CMS_READY` to
+`false`. The checks then warn and nothing fails. Record why in `PROJECT.md`:
+under **Decisions** when the owner kept it, under **Still open** when no one
+has answered (an unattended run, or a suggestion still open). When the owner
+later says yes to the fix, make it and set `CMS_READY` back to `true`.
 
 A source value that `npm run check` would reject stays, with its mark:
 

@@ -542,9 +542,13 @@ import Grid from "@/components/wrapper/Grid.astro";
 import Card from "@/components/item/Card.astro";
 
 export type Tip = {
+  /** The tip's heading. */
   heading: string;
+  /** The tip's text. */
   text: string;
+  /** The words on the tip's button. Without them, no button. */
   buttonLabel?: string;
+  /** Where the tip's button goes. */
   buttonHref?: string;
 };
 
