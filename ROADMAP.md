@@ -57,6 +57,9 @@ banner, none of them asked for. From 1.2.0 Trix recommends and asks:
 and makes the title pattern and the required-field asterisk the owner's too.
 1.2.2 fixes the SEO audit for JSON-LD written as a `@graph`, found by the
 first site upgraded to 1.2.1.
+1.2.3 lets `Slider` leave out its arrows and a still `Marquee` scroll under
+reduced motion, and names `/*` as the switch that keeps a site out of search
+until launch.
 
 ## Later
 
