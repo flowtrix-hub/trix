@@ -5,10 +5,22 @@ order: 71
 component: global/Footer
 ---
 
-Like `Nav`, `Footer` belongs to the project: `BaseLayout` renders it, and you
-replace its contents with the site's links, address and legal lines. Build it
-from the same pieces as any section — `Section`, `Row` and `Col`, `Paragraph`,
-`Icon`.
+Like `Nav`, `Footer` belongs to the project: `BaseLayout` renders it, and
+hands it the site's `links`, its `legal` links (the privacy policy, the
+terms), which sit beside the copyright line, and the name in that line. Its
+text is all props, so a CMS can fill it.
+
+```astro
+<Footer
+  links={[{ label: "Work", href: "/work" }]}
+  legal={[{ label: "Privacy", href: "/privacy" }]}
+  copyright="Acme Ltd"
+/>
+```
+
+Anything more, an address or a newsletter form, goes into it from the same
+pieces as any section — `Row` and `Col`, `Paragraph`, `Icon` — with its text
+as props as well.
 
 ## Props
 
