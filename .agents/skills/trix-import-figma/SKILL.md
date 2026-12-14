@@ -384,8 +384,8 @@ snapping a value past its tolerance.
 ## Building the page
 
 Before any markup, make the component inventory (`TRIX.md` → CMS-ready → Take inventory
-before building a page): map each frame's elements to the parts below or a
-variant of one.
+before building a page): map each frame's elements to a component in
+`src/components/` or a variant of one.
 
 | Design element                          | Trix part                                                                                                                                            |
 | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -404,14 +404,8 @@ genuine gap earns a new component, built against `TRIX.md` → Component
 acceptance list; justify each in one line under New components (a timeline of
 dated steps, say, or a pricing table with a billing-period switch).
 
-Each band is a content block in `src/components/content/`, its copy props whose
-defaults are the frame's text, verbatim. The page writes only those, one after
-another (`TRIX.md` → CMS-ready).
-
-- Repeated items are one array prop.
-- A heading with a muted or accent part gets one prop per part.
-- Illustrations and mock-ups are `aria-hidden`, or `role="img"` with a label
-  prop.
+Each band is a content block in `src/components/content/`, with its copy as
+props, the defaults being the frame's text, verbatim.
 
 A state the file never drew, such as a selected tab, an invalid field or a
 pressed button, copies the pattern its siblings have in `themes.css` (for
@@ -444,8 +438,8 @@ under `PROJECT.md` → Still open; keep the tokens as placed. Once the drawn wid
 matches, check 375px. `npm run check` and `npm run build` must pass; neither
 catches a section stacked or inherited wrongly.
 
-Before calling a section done, run `npm run check` and `npm run seo`, and make
-each line hold (`TRIX.md` → CMS-ready has the detail):
+Before calling a section done, run `npm run check`, `npm run build` and `npm run seo`,
+and make each line hold (`TRIX.md` → CMS-ready has the detail):
 
 - [ ] All visible copy and every content image is an optional prop, its default the design's copy.
 - [ ] Repeated items are one array prop, typed with an exported item type.
