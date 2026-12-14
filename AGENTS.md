@@ -31,7 +31,8 @@ npx astro dev --background
 `npx astro dev status` shows whether it is running and on which address,
 `npx astro dev logs` prints its output, and `npx astro dev stop` ends it. That
 address is `http://localhost:4321` unless another process already held the
-port, and the skills' commands assume 4321. Prefix every Astro command with
+port. The skills' commands write 4321: put the address it shows in their
+place when it differs. Prefix every Astro command with
 `npx`: a bare `astro` is not on the PATH.
 
 - `npm run tokens` regenerates everything computed from `tokens.css` and

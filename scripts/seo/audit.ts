@@ -15,8 +15,9 @@
  *   node scripts/seo/audit.ts --url https://example.com  a live or staging site
  *   options: --max 500         pages to visit (default 500)
  *            --production      also fail on a placeholder SITE_URL, on
- *                              Trix's own OG image and icons, and on
- *                              robots.txt blocking the site
+ *                              Trix's own OG image and icons, on
+ *                              robots.txt blocking the site, and on
+ *                              every page being noindex
  *
  * Writes .trix/seo-audit.md and .trix/seo-audit.json. Exit code 1 on errors.
  */
@@ -297,6 +298,12 @@ close();
 const indexable = [...pages.values()].filter(
   (p) => p.status === 200 && !/noindex/i.test(p.robots),
 );
+// `/*` in NOINDEX_ROUTES keeps the whole site out of search until launch.
+if (!indexable.length && [...pages.values()].some((p) => p.status === 200))
+  (opts.production ? error : warn)(
+    "src/consts.ts",
+    "every page is noindex — right before launch (NOINDEX_ROUTES `/*`), wrong in production",
+  );
 for (const p of pages.values()) {
   if (p.status !== 200) {
     error(

@@ -1124,7 +1124,8 @@ node .agents/skills/trix-migrate/scripts/compare-pages.mjs --live <url> --local 
 
 - Captures every static route in `src/pages`, skipping `[…]` routes and
   `404.astro`, at widths 1440 and 390px and a height of 3200px.
-- Needs the dev server at `TRIX_BASE`; the default is `http://localhost:4321`.
+- Needs the dev server up, at the address `npx astro dev status` gives
+  (`http://localhost:4321` when it gives none); `TRIX_BASE` overrides it.
 - A pixel has changed when one channel moves by more than 8; a view has changed
   when over 0.1% of its pixels have.
 - Rows read `unchanged`, `CHANGED` or `MISSING AFTER`. Exit 1 when any view

@@ -79,10 +79,11 @@ npx astro dev --background
 npx astro dev status
 ```
 
-Set `TRIX_BASE` to that address (normally `http://localhost:4321`) and capture:
+The script reads that address from `npx astro dev status` itself;
+`TRIX_BASE=<address>` in front of it overrides that. Capture:
 
 ```bash
-TRIX_BASE=<address> node .agents/skills/trix-upgrade/visual-check.mjs capture before
+node .agents/skills/trix-upgrade/visual-check.mjs capture before
 ```
 
 Every static route is taken at two widths, desktop and mobile, into
@@ -280,11 +281,10 @@ Both must come back clean before step 8 captures anything.
 ### 8. Every visual difference explained
 
 The dev server must still be running. If Astro or the config changed, restart
-it and read the address again with `npx astro dev status`. Then, with
-`TRIX_BASE` set as in step 2:
+it; the script finds the new address the same way. Then:
 
 ```bash
-TRIX_BASE=<address> node .agents/skills/trix-upgrade/visual-check.mjs capture after
+node .agents/skills/trix-upgrade/visual-check.mjs capture after
 node .agents/skills/trix-upgrade/visual-check.mjs compare
 ```
 

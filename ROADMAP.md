@@ -68,8 +68,7 @@ first site upgraded to 1.2.1.
     for `Slider`; Counter, Lightbox and LogoMarquee; a fill mode for `Nav`; a
     pill `Button` that lifts on hover; `Form` sending JSON, underlined fields
     and an `--error` colour role; load-more, dropdown and prompt options for
-    `Filter`; an interval and controls over the slides for `Slider`; one
-    switch that keeps a site out of search engines until launch.
+    `Filter`; an interval and controls over the slides for `Slider`.
   - Migrations: components that take the source's class names and CSS as
     their look; a token map built one to one from the source's variables; a
     single switch for consent, and keeping a consent tool the site already

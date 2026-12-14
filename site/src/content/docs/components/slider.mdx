@@ -61,7 +61,10 @@ releases neither of the other holds, where `Tabs` lets it override focus too.
 
 The arrows and dots sit below the slides. `controls="top"` sets them above,
 at the end of the row the `header` slot starts — a heading with arrows beside
-it. `markers={false}` drops the dots and keeps the arrows.
+it. `markers={false}` drops the dots and keeps the arrows; `arrows={false}`
+drops the arrows, for a design without them. The row still moves by swipe,
+drag and keyboard, and with neither, nothing is drawn but the slides. The
+"Slide 3 of 5" line is for screen readers only and never shows.
 
 ```astro live stage="block"
 <Slider label="Stories" controls="top" markers={false} small={2}>
