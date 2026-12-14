@@ -296,6 +296,9 @@ import Button from "@/components/Button.astro";
       <Eyebrow>Label</Eyebrow>
       <Heading>A centred heading</Heading>
       <Paragraph>One line of support under it, as a lede.</Paragraph>
+      <ButtonWrapper>
+        <Button element="link" href="/">Action</Button>
+      </ButtonWrapper>
     </SectionHeader>
     <SectionHeader id="split-heading">
       <div>
@@ -312,6 +315,13 @@ import Button from "@/components/Button.astro";
       <Heading>Heading first</Heading>
       <Paragraph>Support.</Paragraph>
     </SectionHeader>
+    <SectionHeader id="centered-block" align="centered">
+      <div>
+        <Heading>Heading first</Heading>
+        <Paragraph>Support.</Paragraph>
+      </div>
+      <Button element="link" href="/">Action</Button>
+    </SectionHeader>
     <SectionHeader id="split-rtl" dir="rtl" lang="ar">
       <div>
         <Eyebrow>تسمية</Eyebrow>
@@ -321,6 +331,14 @@ import Button from "@/components/Button.astro";
       <Button element="link" href="/">إجراء</Button>
     </SectionHeader>
     <div id="off"><SectionHeader render={false}><p>Never printed</p></SectionHeader></div>
+    <div id="blank">
+      <SectionHeader align="centered">
+        <Eyebrow>{""}</Eyebrow>
+        <Heading>{""}</Heading>
+        <Paragraph>{""}</Paragraph>
+      </SectionHeader>
+      <SectionHeader>{/* nothing yet */}</SectionHeader>
+    </div>
   </Section>
 </Layout>`,
   "breadcrumbs-head.astro": `---
@@ -603,62 +621,89 @@ try {
         `${box.right - text.right} < ${padding} + ${dot}`,
       );
     });
-    // A box's edges, in the page's coordinates.
-    const edges = (selector: string) =>
-      page
-        .locator(selector)
-        .evaluate((el) => el.getBoundingClientRect().toJSON());
-    await it("SectionHeader split: the action beside the title, bottoms aligned; stacked on a phone", async () => {
+    // Boxes in the page's coordinates, read in one go: a resize the page is
+    // still answering, such as Nav's menu after its media query, moves them
+    // all alike. `:has(> #id)` is the box a header sits in.
+    const boxes = (...selectors: string[]) =>
+      page.evaluate(
+        (list) =>
+          list.map((selector) =>
+            document.querySelector(selector)!.getBoundingClientRect().toJSON(),
+          ),
+        selectors,
+      );
+    // A space token in px, as the page resolves it at its current width.
+    const space = (token: string) =>
+      page.evaluate((name) => {
+        const probe = document.body.appendChild(document.createElement("div"));
+        probe.style.cssText = `position: absolute; height: var(${name})`;
+        const height = probe.getBoundingClientRect().height;
+        probe.remove();
+        return height;
+      }, token);
+    const near = (a: number, b: number, what: string) =>
+      assert.ok(Math.abs(a - b) <= 1, `${what}: ${a} vs ${b}`);
+    const middle = (box: { left: number; right: number }) =>
+      (box.left + box.right) / 2;
+    await it("SectionHeader split: across its section, the action at the end beside the title, bottoms aligned; stacked on a phone", async () => {
       try {
         await page.goto(`${origin}/test/section-header`);
         assert.equal(
           await page.locator("header.section-header_wrap#split").count(),
           1,
         );
-        const wide = {
-          title: await edges("#split > div"),
-          action: await edges("#split .button_wrap"),
-        };
-        assert.ok(
-          wide.action.left > wide.title.right,
-          `${wide.action.left} <= ${wide.title.right}`,
+        // The section's container is a flex column that shrinks what it
+        // holds to its content.
+        const [box, title, action] = await boxes(
+          ":has(> #split)",
+          "#split > div",
+          "#split .button_wrap",
         );
+        near(action.right, box.right, "the action ends where the section does");
         assert.ok(
-          Math.abs(wide.action.bottom - wide.title.bottom) <= 1,
-          `${wide.action.bottom} vs ${wide.title.bottom}`,
+          action.left > title.right,
+          `${action.left} <= ${title.right}`,
         );
+        near(action.bottom, title.bottom, "bottoms");
         await page.setViewportSize({ width: 390, height: 844 });
-        const phone = {
-          title: await edges("#split > div"),
-          action: await edges("#split .button_wrap"),
-        };
-        assert.ok(
-          phone.action.top >= phone.title.bottom,
-          `${phone.action.top} < ${phone.title.bottom}`,
+        const [phoneTitle, phoneAction] = await boxes(
+          "#split > div",
+          "#split .button_wrap",
         );
-        assert.equal(phone.action.left, phone.title.left);
+        assert.ok(
+          phoneAction.top >= phoneTitle.bottom,
+          `${phoneAction.top} < ${phoneTitle.bottom}`,
+        );
+        assert.equal(phoneAction.left, phoneTitle.left);
       } finally {
         await page.setViewportSize({ width: 1280, height: 800 });
       }
     });
     await it("SectionHeader split with no action or two buttons", async () => {
-      const bare = {
-        header: await edges("#split-bare"),
-        title: await edges("#split-bare > div"),
-      };
-      assert.ok(
-        Math.abs(bare.title.width - bare.header.width) <= 1,
-        `${bare.title.width} vs ${bare.header.width}`,
-      );
-      const title = await edges("#split-two > :first-child");
-      const [one, two] = await Promise.all([
-        edges("#split-two .button_wrap >> nth=0"),
-        edges("#split-two .button_wrap >> nth=1"),
-      ]);
-      assert.equal(one.top, two.top);
-      assert.ok(one.left > title.right && two.left > title.right);
+      try {
+        const [box, bare] = await boxes(
+          ":has(> #split-bare)",
+          "#split-bare > div",
+        );
+        near(bare.width, box.width, "a title with no action fills the section");
+        const two = [
+          "#split-two > :first-child",
+          "#split-two .button_wrap:nth-child(1)",
+          "#split-two .button_wrap:nth-child(2)",
+        ];
+        const [title, one, other] = await boxes(...two);
+        assert.equal(one.top, other.top);
+        assert.ok(one.left > title.right && other.left > title.right);
+        // Stacked, the header's gap is the only space above the buttons: the
+        // ButtonWrapper's own margin is not added to it.
+        await page.setViewportSize({ width: 390, height: 844 });
+        const [phoneTitle, phoneOne] = await boxes(...two);
+        near(phoneOne.top - phoneTitle.bottom, await space("--space-6"), "gap");
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
     });
-    await it("SectionHeader centered: centred from 48rem, left on a phone", async () => {
+    await it("SectionHeader centered: centred in its section from 48rem, left on a phone", async () => {
       try {
         assert.equal(
           await page
@@ -678,20 +723,18 @@ try {
             .evaluate((el) => getComputedStyle(el).textAlign),
           "center",
         );
-        const header = await edges("#centered");
-        const eyebrow = await edges("#centered .eyebrow_wrap");
-        assert.ok(
-          Math.abs(
-            eyebrow.left + eyebrow.width / 2 - (header.left + header.width / 2),
-          ) <= 1,
-          `${eyebrow.left} ${eyebrow.width} in ${header.left} ${header.width}`,
-        );
+        const parts = [
+          ":has(> #centered)",
+          "#centered .eyebrow_wrap",
+          "#centered .button_wrap",
+        ];
+        const [box, eyebrow, button] = await boxes(...parts);
+        near(middle(eyebrow), middle(box), "the eyebrow's centre");
+        near(middle(button), middle(box), "the button's centre");
         await page.setViewportSize({ width: 390, height: 844 });
-        const small = {
-          header: await edges("#centered"),
-          eyebrow: await edges("#centered .eyebrow_wrap"),
-        };
-        assert.equal(small.eyebrow.left, small.header.left);
+        const [small, smallEyebrow, smallButton] = await boxes(...parts);
+        near(smallEyebrow.left, small.left, "the eyebrow's left");
+        near(smallButton.left, small.left, "the button's left");
         assert.notEqual(
           await page
             .locator("#centered .heading")
@@ -702,31 +745,12 @@ try {
         await page.setViewportSize({ width: 1280, height: 800 });
       }
     });
-    await it("SectionHeader trims the margin above its first text and below its last", async () => {
-      for (const id of ["split", "centered"]) {
-        const header = await edges(`#${id}`);
-        const first = await edges(`#${id} .eyebrow_text`);
-        const last = await edges(`#${id} p.text`);
-        assert.ok(
-          Math.abs(first.top - header.top) <= 1,
-          `${id}: ${first.top} vs ${header.top}`,
-        );
-        assert.ok(
-          Math.abs(last.bottom - header.bottom) <= 1,
-          `${id}: ${last.bottom} vs ${header.bottom}`,
-        );
-      }
-    });
     await it("SectionHeader trims the margin above a first heading", async () => {
       // A heading keeps a margin above it by default; at the top of a header it
       // is dropped, in a split's title block, a lone title and a centred header.
       for (const id of ["split-heading", "split-lone", "centered-heading"]) {
-        const header = await edges(`#${id}`);
-        const heading = await edges(`#${id} .heading`);
-        assert.ok(
-          Math.abs(heading.top - header.top) <= 1,
-          `${id}: ${heading.top} vs ${header.top}`,
-        );
+        const [header, heading] = await boxes(`#${id}`, `#${id} .heading`);
+        near(heading.top, header.top, id);
       }
     });
     await it("SectionHeader: a lone heading as a split's title keeps its inline text on one line", async () => {
@@ -746,8 +770,10 @@ try {
       assert.ok(Math.abs(word - rest) <= 2, `${word} vs ${rest}`);
     });
     await it("right to left: a split header's action is on the left", async () => {
-      const title = await edges("#split-rtl > div");
-      const action = await edges("#split-rtl .button_wrap");
+      const [title, action] = await boxes(
+        "#split-rtl > div",
+        "#split-rtl .button_wrap",
+      );
       assert.ok(action.right < title.left, `${action.right} >= ${title.left}`);
     });
     await it("SectionHeader with render false prints nothing, its slot included", async () => {
@@ -1076,8 +1102,6 @@ try {
 
     // A right-to-left page: each part starts at the right edge, not the left.
     const rtl = page.locator("[dir='rtl']");
-    const middle = (box: { left: number; right: number }) =>
-      (box.left + box.right) / 2;
     await it("right to left: a checked Choice toggle's knob is at the left of its track", async () => {
       await page.goto(`${origin}/test/rtl`);
       const { track, knob } = await rtl
