@@ -143,8 +143,23 @@ const thisYear = new Date().getFullYear();
       border-top: var(--border-width) solid var(--border);
     }
 
+    .footer_bottom:has(.footer_legal) {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2) var(--space-6);
+    }
+
     .footer_copyright {
       color: var(--text-2);
+    }
+
+    .footer_legal {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-4);
+      font-size: var(--text-small);
     }
   }
 </style>

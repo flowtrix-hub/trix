@@ -56,7 +56,7 @@ const {
               ))}
             </ul>
             {cta && (
-              <Button element="link" href={cta.href}>
+              <Button element="link" href={cta.href} class="nav_cta">
                 {cta.label}
               </Button>
             )}
@@ -343,6 +343,7 @@ const {
       padding-block: var(--space-2);
     }
 
+    .nav_cta,
     .nav_theme {
       margin: 0 var(--site-margin) var(--space-4);
     }
@@ -412,6 +413,7 @@ const {
         padding-block: 0;
       }
 
+      .nav_cta,
       .nav_theme {
         margin: 0;
       }
