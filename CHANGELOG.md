@@ -77,6 +77,14 @@ Every Trix site is ready for a CMS from its first section.
 - **A site's `test:props` no longer checks the template's home hero.** It
   checked `HeroHome`'s exact props in every site, so a site that changed or
   removed it failed CI; that check now runs only in the Trix repository.
+- **`Badge`** labels a state: `tone` green (live, ready), amber (draft,
+  pending) or quiet, `size="small"`, and a `live` dot before the text. Its
+  text is the slot, so a section passes its own copy prop into it. Every
+  theme gains the `--positive-*` and `--caution-*` roles it fills with, and
+  `tokens.css` a `Components — badge` group.
+- **`Tag`** labels a feature or a step in uppercase, green or neutral, as a
+  `span` or, with `tag="li"`, a list item. Its padding is in
+  `Components — tag`. `Eyebrow`'s `tag` variant stays as it is.
 
 ## 1.2.4 — 2026-12-14
 

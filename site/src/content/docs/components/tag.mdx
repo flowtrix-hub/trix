@@ -1,0 +1,39 @@
+---
+title: Tag
+description: An uppercase label for a feature or a step, green or neutral, on its own or in a list of tags.
+order: 25
+component: typography/Tag
+---
+
+```astro live
+<Tag>Feature</Tag>
+<Tag tone="neutral">Step one</Tag>
+```
+
+Green stands out; neutral recedes into the text around it. `tag="li"` makes
+it a list item, for a row of tags in a `<ul>`. Like an eyebrow, a tag carries
+no margin: the space around it belongs to its container.
+
+Tag is a component of its own, and `Eyebrow`'s `tag` variant stays. That one
+is the label above a heading, filled with the `--tag-*` roles; this one labels
+a feature or a step wherever it sits.
+
+Its text is the default slot, so a content block passes its own copy prop
+into it ([CMS-ready](/docs/guides/cms-ready), rule 1):
+
+```astro
+<Tag tone="neutral">{step}</Tag>
+```
+
+## From the design
+
+Its type is the `eyebrow` text style, uppercase. Green fills with the
+`--positive-background` and `--positive-text` theme roles, as `Badge`'s green
+does; neutral recedes as Badge's quiet does, taking `--text-2` and a ground
+mixed from it. Padding and radius come from the `Components — tag` group of
+`tokens.css`: `--tag-padding-block`, `--tag-padding-inline` and
+`--tag-radius`, the last shared with Eyebrow's `tag` variant.
+
+## Props
+
+<Props of="typography/Tag" />

@@ -124,13 +124,16 @@ from `currentcolor`.
 `color-mix(in lab, currentcolor 60%, transparent)`. The palette itself is only
 raw material for `themes.css`: components never name a palette colour, only the
 roles a theme assigns (`--background`, `--text`, `--button-*`), which is why
-they follow a theme change without edits.
+they follow a theme change without edits. Beside `--button-*`, every theme
+sets `--positive-*` and `--caution-*`, a background and a text each, for a
+state that is going well or needs attention; `Badge` and `Tag` fill with them.
 
-The end of `tokens.css` has four groups for the controls themselves:
+The end of `tokens.css` has five groups for the controls themselves:
 `Components — button` (padding, radius and label settings),
-`Components — field` (padding and radius), `Components — card` and
-`Components — tag` (radius). Change `--button-radius`, `--field-padding-block`
-or `--card-radius` there and every button, field or card on the site follows.
+`Components — field` (padding and radius), `Components — card` (radius),
+`Components — tag` and `Components — badge` (padding and radius). Change
+`--button-radius`, `--field-padding-block` or `--card-radius` there and every
+button, field or card on the site follows.
 
 ## Breakpoints
 

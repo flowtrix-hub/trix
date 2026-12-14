@@ -41,12 +41,14 @@ anywhere with `gridOverlay`.
 
 ## Typography
 
-| Component              | Use it for                | Variants and key props                                                                                |
-| ---------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `Typography/Heading`   | headings                  | `tag` (h1–h6, the level) · `variant` (any text style; defaults to the tag) · `maxWidth` in characters |
-| `Typography/Paragraph` | body text                 | `tag` (p, span, div) · `variant` (any text style) · `maxWidth`                                        |
-| `Typography/Eyebrow`   | the label above a heading | `variant`: default (with marker), tag                                                                 |
-| `Typography/RichText`  | CMS and long-form content | `variant` (base text style)                                                                           |
+| Component              | Use it for                  | Variants and key props                                                                                |
+| ---------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `Typography/Heading`   | headings                    | `tag` (h1–h6, the level) · `variant` (any text style; defaults to the tag) · `maxWidth` in characters |
+| `Typography/Paragraph` | body text                   | `tag` (p, span, div) · `variant` (any text style) · `maxWidth`                                        |
+| `Typography/Eyebrow`   | the label above a heading   | `variant`: default (with marker), tag                                                                 |
+| `Typography/Badge`     | a state: live, ready, draft | `tone`: green, quiet, amber · `size`: main, small · `live` (a dot before the text)                    |
+| `Typography/Tag`       | a feature or step label     | `tone`: green, neutral · `tag` (span, li)                                                             |
+| `Typography/RichText`  | CMS and long-form content   | `variant` (base text style)                                                                           |
 
 ## Actions and items
 

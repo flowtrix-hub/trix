@@ -229,6 +229,32 @@ import Card from "@/components/item/Card.astro";
     </Card>
   </div>
 </Layout>`,
+  "badge-tag.astro": `---
+import Layout from "@/layouts/BaseLayout.astro";
+import Section from "@/components/wrapper/Section.astro";
+import Badge from "@/components/typography/Badge.astro";
+import Tag from "@/components/typography/Tag.astro";
+const long = Array.from({ length: 40 }, () => "word").join(" ");
+---
+<Layout title="Badge and Tag">
+  <div>
+    <Badge id="b-green">Live</Badge>
+    <Badge id="b-quiet" tone="quiet">Preview</Badge>
+    <Badge id="b-amber" tone="amber">Draft</Badge>
+    <Badge id="b-small" size="small">Ready</Badge>
+    <Badge id="b-live" live>Live</Badge>
+    <Tag id="t-green">Feature</Tag>
+    <Tag id="t-neutral" tone="neutral">Step one</Tag>
+    <ul><Tag id="t-li" tag="li">Item</Tag></ul>
+  </div>
+  <div class="theme-dark"><Badge id="b-dark">Live</Badge></div>
+  <div class="theme-brand"><Badge id="b-brand">Live</Badge></div>
+  <div id="empty"><Badge>{""}</Badge><Tag>{undefined}</Tag><Badge render={false}>x</Badge></div>
+  <div id="narrow" style="width: 12rem"><Badge>{long}</Badge><Tag>{long}</Tag></div>
+  <Section dir="rtl" lang="ar">
+    <div><Badge id="b-rtl" live>مباشر</Badge></div>
+  </Section>
+</Layout>`,
   "breadcrumbs-head.astro": `---
 import Layout from "@/layouts/BaseLayout.astro";
 import Breadcrumbs from "@/components/global/Breadcrumbs.astro";
@@ -366,6 +392,124 @@ try {
       assert.equal(await page.locator("#e .card_content").count(), 1);
       assert.equal(await text("#e .heading"), "Only slots");
       assert.equal(await page.locator("#e a, #e button").count(), 0);
+    });
+    // Its tag and classes, a text-style class left out.
+    const shape = (selector: string) =>
+      page
+        .locator(selector)
+        .evaluate((el) => [
+          el.tagName.toLowerCase(),
+          ...[...el.classList].filter((c) => !c.startsWith("text-style-")),
+        ]);
+    await it("Badge: a tone, a size and a live dot are classes beside the root", async () => {
+      await page.goto(`${origin}/test/badge-tag`);
+      assert.deepEqual(await shape("#b-green"), ["span", "badge_wrap"]);
+      assert.deepEqual(await shape("#b-amber"), [
+        "span",
+        "badge_wrap",
+        "amber",
+      ]);
+      assert.deepEqual(await shape("#b-quiet"), [
+        "span",
+        "badge_wrap",
+        "quiet",
+      ]);
+      assert.deepEqual(await shape("#b-small"), [
+        "span",
+        "badge_wrap",
+        "small",
+      ]);
+      assert.deepEqual(await shape("#b-live"), ["span", "badge_wrap", "live"]);
+      const before = (selector: string) =>
+        page
+          .locator(selector)
+          .evaluate((el) => getComputedStyle(el, "::before").content);
+      assert.notEqual(await before("#b-live"), "none", "a dot when live");
+      assert.equal(await before("#b-green"), "none", "no dot otherwise");
+      const grounds = await Promise.all(
+        ["#b-green", "#b-quiet", "#b-amber"].map((selector) =>
+          page
+            .locator(selector)
+            .evaluate((el) => getComputedStyle(el).backgroundColor),
+        ),
+      );
+      assert.equal(new Set(grounds).size, 3, grounds.join(" · "));
+    });
+    await it("Tag: green or neutral, as a span or a list item", async () => {
+      assert.deepEqual(await shape("#t-green"), ["span", "tag_wrap"]);
+      assert.deepEqual(await shape("#t-neutral"), [
+        "span",
+        "tag_wrap",
+        "neutral",
+      ]);
+      assert.deepEqual(await shape("#t-li"), ["li", "tag_wrap"]);
+    });
+    await it("Badge and Tag take the roles of the theme around them", async () => {
+      // The badge's colour, and --positive-text as its parent's theme sets it.
+      const colors = (selector: string) =>
+        page.locator(selector).evaluate((el) => {
+          const parent = el.parentElement!;
+          const role = getComputedStyle(parent)
+            .getPropertyValue("--positive-text")
+            .trim();
+          const probe = parent.appendChild(document.createElement("span"));
+          probe.style.color = role;
+          const expected = getComputedStyle(probe).color;
+          probe.remove();
+          return { role, color: getComputedStyle(el).color, expected };
+        });
+      const light = await colors("#b-green");
+      const dark = await colors("#b-dark");
+      const brand = await colors("#b-brand");
+      for (const theme of [light, dark, brand]) {
+        assert.ok(theme.role, "the theme sets --positive-text");
+        assert.equal(theme.color, theme.expected);
+      }
+      assert.notEqual(dark.color, light.color, "dark differs from light");
+      // Brand sets the same green as light, so only the role is compared.
+    });
+    await it("an empty Badge or Tag prints nothing", async () => {
+      assert.equal(
+        await page.locator("#empty").evaluate((el) => el.children.length),
+        0,
+      );
+    });
+    await it("a long Badge or Tag wraps inside a narrow column", async () => {
+      const { column, rights } = await page
+        .locator("#narrow")
+        .evaluate((narrow) => ({
+          column: narrow.getBoundingClientRect().right,
+          rights: [...narrow.children].map(
+            (child) => child.getBoundingClientRect().right,
+          ),
+        }));
+      assert.equal(rights.length, 2, "a badge and a tag");
+      for (const right of rights)
+        assert.ok(right <= column, `${right} > ${column}`);
+    });
+    await it("right to left: a live Badge's dot comes before its text", async () => {
+      const { box, text, padding, dot } = await page
+        .locator("#b-rtl")
+        .evaluate((badge) => {
+          const words = [...badge.childNodes].find(
+            (node) =>
+              node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+          )!;
+          const range = document.createRange();
+          range.selectNodeContents(words);
+          return {
+            box: badge.getBoundingClientRect().toJSON(),
+            text: range.getBoundingClientRect().toJSON(),
+            padding: parseFloat(getComputedStyle(badge).paddingRight),
+            dot: parseFloat(getComputedStyle(badge, "::before").width),
+          };
+        });
+      // Between the badge's right edge and its text: the padding, then the dot.
+      assert.ok(dot > 0, "a dot");
+      assert.ok(
+        box.right - text.right >= padding + dot,
+        `${box.right - text.right} < ${padding} + ${dot}`,
+      );
     });
     await it("Breadcrumbs prints no JSON-LD; the page's head carries the trail", async () => {
       await page.goto(`${origin}/test/breadcrumbs-head`);

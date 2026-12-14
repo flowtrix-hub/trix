@@ -319,6 +319,88 @@
     "brand-text": {
       "$type": "color",
       "$value": "{color.black}"
+    },
+    "green": {
+      "100": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.8627,
+            0.9882,
+            0.8941
+          ],
+          "alpha": 1,
+          "hex": "#dcfce4"
+        }
+      },
+      "300": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.3412,
+            0.8784,
+            0.4902
+          ],
+          "alpha": 1,
+          "hex": "#57e07d"
+        }
+      },
+      "800": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0745,
+            0.4196,
+            0.1804
+          ],
+          "alpha": 1,
+          "hex": "#136b2e"
+        }
+      }
+    },
+    "amber": {
+      "100": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.9922,
+            0.9451,
+            0.8471
+          ],
+          "alpha": 1,
+          "hex": "#fdf1d8"
+        }
+      },
+      "300": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.9098,
+            0.6902,
+            0.2902
+          ],
+          "alpha": 1,
+          "hex": "#e8b04a"
+        }
+      },
+      "800": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.4784,
+            0.3098,
+            0.0235
+          ],
+          "alpha": 1,
+          "hex": "#7a4f06"
+        }
+      }
     }
   },
   "font": {

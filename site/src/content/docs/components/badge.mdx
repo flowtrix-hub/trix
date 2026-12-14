@@ -1,0 +1,41 @@
+---
+title: Badge
+description: A small label for a state, such as live, ready or draft, in one size of type with three tones and a live dot.
+order: 24
+component: typography/Badge
+---
+
+```astro live
+<Badge>Ready</Badge>
+<Badge tone="quiet">Preview</Badge>
+<Badge tone="amber">Draft</Badge>
+<Badge size="small">Ready</Badge>
+<Badge live>Live</Badge>
+```
+
+Use it wherever a design labels a state, instead of styling a new pill.
+`tone` says which kind of state: green for live or ready, amber for draft or
+pending, quiet for a neutral one that recedes. `size="small"` tightens its
+padding, and `live` puts a dot before the text, at its inline start, so on a
+right-to-left page the dot is on the right.
+
+Its text is the default slot, so a content block passes its own copy prop
+into it ([CMS-ready](/docs/guides/cms-ready), rule 1):
+
+```astro
+<Badge tone="amber">{status}</Badge>
+```
+
+## From the design
+
+Its type is the `text-xsmall` text style, set semibold. Green fills with the
+`--positive-background` and `--positive-text` theme roles, amber with
+`--caution-background` and `--caution-text`, both set in every theme in
+`themes.css` and contrast-checked like the button's. Quiet has no role of its
+own: it takes `--text-2` and a ground mixed from it. Padding and radius come
+from the `Components — badge` group of `tokens.css`: `--badge-padding-block`,
+`--badge-padding-inline` and `--badge-radius`.
+
+## Props
+
+<Props of="typography/Badge" />

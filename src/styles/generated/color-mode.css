@@ -32,6 +32,10 @@
     --selection-text: var(--background);
     --tag-background: var(--text);
     --tag-text: var(--background);
+    --positive-background: color-mix(in lab, var(--green-300) 15%, transparent);
+    --positive-text: var(--green-300);
+    --caution-background: color-mix(in lab, var(--amber-300) 14%, transparent);
+    --caution-text: var(--amber-300);
     --button-background: var(--brand-300);
     --button-border: var(--button-background);
     --button-text: var(--brand-text);
@@ -67,6 +71,10 @@
   --selection-text: var(--background);
   --tag-background: var(--text);
   --tag-text: var(--background);
+  --positive-background: var(--_invert-dark, color-mix(in lab, var(--green-300) 15%, transparent)) var(--_invert-light, var(--green-100));
+  --positive-text: var(--_invert-dark, var(--green-300)) var(--_invert-light, var(--green-800));
+  --caution-background: var(--_invert-dark, color-mix(in lab, var(--amber-300) 14%, transparent)) var(--_invert-light, var(--amber-100));
+  --caution-text: var(--_invert-dark, var(--amber-300)) var(--_invert-light, var(--amber-800));
   --button-background: var(--brand-300);
   --button-border: var(--button-background);
   --button-text: var(--brand-text);
