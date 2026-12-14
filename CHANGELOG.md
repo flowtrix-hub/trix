@@ -74,6 +74,9 @@ Every Trix site is ready for a CMS from its first section.
   stays as it is.
 - **The scaffold's page now reads a field named with spaces** (`"hero image"`)
   as `entry.data["hero image"]`; it wrote `entry.data.["hero image"]` before.
+- **A site's `test:props` no longer checks the template's home hero.** It
+  checked `HeroHome`'s exact props in every site, so a site that changed or
+  removed it failed CI; that check now runs only in the Trix repository.
 
 ## 1.2.4 — 2026-12-14
 

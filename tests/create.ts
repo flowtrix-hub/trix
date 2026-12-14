@@ -21,6 +21,7 @@ import {
   rmSync,
   symlinkSync,
   unlinkSync,
+  writeFileSync,
 } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -231,6 +232,18 @@ try {
       copyFileSync(
         join(site, "src/pages/404.astro"),
         join(site, "src/pages/index.astro"),
+      );
+      // HeroHome is a placeholder each site makes its own.
+      const hero = join(site, "src/components/content/HeroHome.astro");
+      const src = readFileSync(hero, "utf8");
+      const prop = "  eyebrow?: string;\n";
+      assert.ok(src.includes(prop));
+      writeFileSync(
+        hero,
+        src.replace(
+          prop,
+          `${prop}  /** A site's own prop. */\n  note?: string;\n`,
+        ),
       );
       for (const test of ["tests/cms-guide.ts", "tests/props.ts"])
         execFileSync("node", [test], { cwd: site, stdio: "pipe" });
