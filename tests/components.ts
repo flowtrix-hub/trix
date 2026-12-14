@@ -272,6 +272,7 @@ import Heading from "@/components/typography/Heading.astro";
 import Paragraph from "@/components/typography/Paragraph.astro";
 import ButtonWrapper from "@/components/wrapper/ButtonWrapper.astro";
 import Button from "@/components/Button.astro";
+import Badge from "@/components/typography/Badge.astro";
 ---
 <Layout title="SectionHeader">
   <Section>
@@ -325,10 +326,21 @@ import Button from "@/components/Button.astro";
     </SectionHeader>
     <SectionHeader id="centered-block" align="centered">
       <div>
+        <Eyebrow>Label</Eyebrow>
+        <Heading>A centred heading that runs wider than the lede under it</Heading>
+        <Paragraph>One line of support under the heading, long enough to run past sixty characters and wrap.</Paragraph>
+      </div>
+      <Button element="link" href="/">Action</Button>
+    </SectionHeader>
+    <SectionHeader id="centered-label" align="centered">
+      <Badge live>New</Badge>
+      <Heading>A label first</Heading>
+    </SectionHeader>
+    <SectionHeader id="centered-wrapped" align="centered">
+      <div>
         <Heading>Heading first</Heading>
         <Paragraph>Support.</Paragraph>
       </div>
-      <Button element="link" href="/">Action</Button>
     </SectionHeader>
     <SectionHeader id="split-rtl" dir="rtl" lang="ar">
       <div>
@@ -770,40 +782,89 @@ try {
     });
     await it("SectionHeader trims the margin above a first heading", async () => {
       // A heading keeps a margin above it by default; at the top of a header it
-      // is dropped, in a split's title block, a lone title and a centred header.
-      for (const id of ["split-heading", "split-lone", "centered-heading"]) {
+      // is dropped, in a title block under either align, a lone title and a
+      // centred header.
+      for (const id of [
+        "split-heading",
+        "centered-wrapped",
+        "split-lone",
+        "centered-heading",
+      ]) {
         const [header, heading] = await boxes(`#${id}`, `#${id} .heading`);
         near(heading.top, header.top, id);
       }
     });
-    await it("SectionHeader: a title block then an action lay out under either align", async () => {
-      // An editor switches align in place, so split's children work centred.
-      const parts = (id: string) => [
+    // Split's children, a title block then an action, under either align: an
+    // editor switches align in place. #split and #centered-block hold the
+    // same parts.
+    const parts = (id: string) =>
+      boxes(
         `#${id}`,
         `#${id} > div`,
+        `#${id} .eyebrow_wrap`,
         `#${id} .heading`,
+        `#${id} .text`,
         `#${id} > .button_wrap`,
         `:has(> #${id})`,
-      ];
+      );
+    await it("SectionHeader: a centred title block starts at the header's top, as a split's does", async () => {
       try {
-        const [header, title, heading, action, box] = await boxes(
-          ...parts("centered-block"),
-        );
-        near(heading.top, header.top, "the first heading's margin is trimmed");
-        near(action.top - title.bottom, await space("--space-6"), "gap");
-        near(middle(title), middle(box), "the title's centre");
-        near(middle(action), middle(box), "the action's centre");
-        await page.setViewportSize({ width: 390, height: 844 });
-        const gap = await space("--space-6");
-        for (const id of ["split-heading", "centered-block"]) {
-          const [header, title, heading, action] = await boxes(...parts(id));
-          near(heading.top, header.top, `${id}: the heading's top`);
-          near(action.top - title.bottom, gap, `${id}: gap`);
-          near(action.left, title.left, `${id}: the action's left`);
+        for (const width of [1280, 390]) {
+          await page.setViewportSize({ width, height: 844 });
+          for (const id of ["split", "centered-block"]) {
+            const [header, , eyebrow] = await parts(id);
+            near(
+              eyebrow.top,
+              header.top,
+              `${id} at ${width}: the eyebrow's top`,
+            );
+          }
         }
       } finally {
         await page.setViewportSize({ width: 1280, height: 800 });
       }
+    });
+    await it("SectionHeader: on a phone a title block and its action look the same under either align", async () => {
+      try {
+        await page.setViewportSize({ width: 390, height: 844 });
+        const gap = await space("--space-6");
+        const rhythm: number[] = [];
+        for (const id of ["split", "centered-block"]) {
+          const [, title, eyebrow, heading, , action] = await parts(id);
+          rhythm.push(heading.top - eyebrow.bottom);
+          near(action.top - title.bottom, gap, `${id}: gap`);
+          near(action.left, title.left, `${id}: the action's left`);
+        }
+        near(rhythm[1], rhythm[0], "eyebrow to heading, centred vs split");
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
+    });
+    await it("SectionHeader: a centred title block centres each part, a lede wider than 60ch under a wider heading too", async () => {
+      const [, title, eyebrow, , lede, action, box] =
+        await parts("centered-block");
+      near(action.top - title.bottom, await space("--space-6"), "gap");
+      for (const [name, part] of Object.entries({
+        title,
+        eyebrow,
+        lede,
+        action,
+      }))
+        near(middle(part), middle(box), `the ${name}'s centre`);
+    });
+    await it("SectionHeader: an eyebrow or badge given first keeps its dot or marker beside its text", async () => {
+      // A title block is laid out as a column; a label is no title block.
+      for (const label of [
+        "#centered .eyebrow_wrap",
+        "#centered-label .badge_wrap",
+      ])
+        assert.equal(
+          await page
+            .locator(label)
+            .evaluate((el) => getComputedStyle(el).flexDirection),
+          "row",
+          label,
+        );
     });
     await it("SectionHeader: a lone heading as a split's title keeps its inline text on one line", async () => {
       const { word, rest } = await page

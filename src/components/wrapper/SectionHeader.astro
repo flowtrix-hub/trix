@@ -52,13 +52,21 @@ if (extra) classes.push(extra);
 
       /*
         A wrapper holding the title's text lays it out as ContentWrapper's
-        columns do. A heading or text given as the title is left alone: flex
-        would split its inline markup into items.
+        columns do, from the start in a split and centred in a centred header.
+        A heading, text or label given first is left alone: flex would split
+        its inline markup into items.
       */
-      &:not(.centered) > :first-child:not(.heading, .text) {
+      &
+        > :first-child:not(
+          .heading,
+          .text,
+          .eyebrow_wrap,
+          .badge_wrap,
+          .tag_wrap
+        ) {
         display: flex;
         flex-direction: column;
-        align-items: start;
+        align-items: var(--_alignment);
       }
 
       /* A split's action is spaced by the header's gap. */
