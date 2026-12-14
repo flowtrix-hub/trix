@@ -74,6 +74,7 @@ const wrapped = html.trim();
 <RichText data-case="f" set:html={body} />
 <RichText><Fragment data-case="g" set:html={body} /></RichText>
 <p data-case="h" set:html={wrapped} />
+<p data-case="i" set:html={\`<b>\${heading}</b>\`} />
 `;
 const caseLine = (id: string) =>
   probe.split("\n").findIndex((l) => l.includes(`data-case="${id}"`)) + 1;
@@ -89,7 +90,7 @@ writeFileSync(probePath, probe);
 
 ({ ok, out } = check());
 assert.ok(!ok, "a set:html fed by a prop fails while CMS_READY is on");
-for (const id of ["a", "b", "c", "d"])
+for (const id of ["a", "b", "c", "d", "i"])
   assert.ok(named(out, id), `case ${id} is named\n${out}`);
 for (const id of ["e", "f", "g", "h"])
   assert.ok(!named(out, id), `case ${id} (slot HTML, RichText) is not named`);
@@ -104,7 +105,7 @@ for (const setting of ["export const CMS_READY = false;", ""]) {
   ({ ok, out } = check());
   assert.ok(ok, `CMS_READY off (${setting || "unset"}): exits 0\n${out}`);
   assert.match(out, /CMS-ready warnings \(\d+\):/);
-  for (const id of ["a", "b", "c", "d"])
+  for (const id of ["a", "b", "c", "d", "i"])
     assert.ok(
       named(out, id),
       `case ${id} is a warning (${setting || "unset"})`,

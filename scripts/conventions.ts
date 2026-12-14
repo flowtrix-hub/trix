@@ -374,13 +374,19 @@ for (const { path, text } of sources) {
     /\b(?:const|let)\s+([\w$]+)\s*(?::[^=]+)?=\s*([\s\S]*?);\s*(?:\n|$)/g,
   )) {
     // ponytail: a const that names slot HTML counts as slot HTML, even when it
-    // also names a prop; a finer reading needs a real parser.
+    // also names a prop, and a helper function that returns a prop is not
+    // traced; a finer reading needs a real parser.
     if (slotty.test(m[2]) || [...slotHtml].some((n) => hasName(m[2], n)))
       slotHtml.add(m[1]);
     else if (names(m[2])) tainted.add(m[1]);
   }
-  for (const m of markup.matchAll(/set:html=\{([^{}]*)\}/g)) {
-    const name = names(m[1]);
+  for (const m of markup.matchAll(/set:html=\{/g)) {
+    // The expression runs to its matching brace: it can hold `${…}` or an object.
+    let depth = 1;
+    let end = m.index + m[0].length;
+    for (; end < markup.length && depth; end++)
+      depth += markup[end] === "{" ? 1 : markup[end] === "}" ? -1 : 0;
+    const name = names(markup.slice(m.index + m[0].length, end - 1));
     if (!name) continue;
     const at = markupAt + m.index;
     const tagStart = text.lastIndexOf("<", at);
