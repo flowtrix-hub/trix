@@ -33,7 +33,8 @@ owner. Trix recommends its way and asks; it never decides for them.
 `npm create trix-astro` asks the choices below when a project is made, and
 writes each answer into `src/consts.ts` or the file named, and into
 `PROJECT.md` → Choices. Without a terminal it asks nothing and leaves each
-one off; `--recommended` takes them all. An agent asks whatever is still open.
+one off; `--recommended` takes Trix's recommendation for each. An agent asks
+whatever is still open.
 
 | Choice           | Where                                   | Trix recommends |
 | ---------------- | --------------------------------------- | --------------- |
@@ -42,7 +43,7 @@ one off; `--recommended` takes them all. An agent asks whatever is still open.
 | Phosphor icons   | `PHOSPHOR_ICONS`                        | yes             |
 | Sticky nav       | `STICKY_NAV`                            | yes             |
 | Skip link        | `SKIP_LINK`                             | yes             |
-| Focus ring       | `FOCUS_RING`                            | yes             |
+| Focus ring       | `FOCUS_RING`                            | no              |
 | Required marks   | `REQUIRED_MARK`                         | yes             |
 | Prefetch         | `PREFETCH`                              | yes             |
 | Pause buttons    | `PAUSE_BUTTONS`                         | yes             |

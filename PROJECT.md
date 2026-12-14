@@ -25,8 +25,8 @@ keeps its `—`. The project owns this record, and upgrading Trix leaves it alon
 
 ## Choices
 
-The parts of Trix a site may or may not want. Trix recommends each one, and
-none is on until the owner says yes. `npm create trix-astro` asks them; an
+The parts of Trix a site may or may not want, each with Trix's recommendation.
+None is on until the owner says yes. `npm create trix-astro` asks them; an
 agent asks whatever is still open here, and writes the answer, who gave it and
 the date. The setting each one turns on is named in brackets, in
 `src/consts.ts` unless a file is given.
@@ -43,7 +43,7 @@ the date. The setting each one turns on is named in brackets, in
 - **Skip link** (`SKIP_LINK`) — A "Skip to content" link for keyboard and
   screen reader visitors? Trix recommends yes. —
 - **Focus ring** (`FOCUS_RING`) — Trix's keyboard focus ring, or the browser's
-  own? Trix recommends its own. —
+  own? Trix recommends the browser's own. —
 - **Required marks** (`REQUIRED_MARK`) — An asterisk after the label of each
   required form field? Trix recommends yes. —
 - **Prefetch** (`PREFETCH`) — Pages load as soon as a link to them is hovered,

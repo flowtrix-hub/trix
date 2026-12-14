@@ -47,8 +47,8 @@ by hand what the installer does: `name` and `version: "0.1.0"`, the stamp,
 `description` and `repository` removed, and the framework's own parts gone —
 `rm -rf site packages tests/create.ts tests/consent.ts tests/components.ts tests/scratch.ts tests/fixtures/pages .github/scripts .github/workflows/publish-installer.yml .github/workflows/release.yml .github/workflows/update-astro.yml`, the `docs:*`, `test:create`,
 `test:consent` and `test:components` scripts, and `npm uninstall @astrojs/mdx` unless the project writes MDX.
-Such a copy starts with every choice on; it keeps only those the owner says
-yes to in step 3.
+Such a copy starts with every choice at Trix's recommendation; it keeps only
+those the owner says yes to in step 3.
 
 ## 3. The owner's choices
 

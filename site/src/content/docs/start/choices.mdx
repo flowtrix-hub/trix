@@ -18,7 +18,7 @@ recommends its way and asks; only a yes changes anything.
 | Phosphor icons   | `PHOSPHOR_ICONS`                        | yes             | the site's own SVGs only; the build stops on any `<Icon name>`                 |
 | Sticky nav       | `STICKY_NAV`                            | yes             | the nav scrolls away with the page                                             |
 | Skip link        | `SKIP_LINK`                             | yes             | no "Skip to content" link                                                      |
-| Focus ring       | `FOCUS_RING`                            | yes             | the browser's own focus ring                                                   |
+| Focus ring       | `FOCUS_RING`                            | no              | the browser's own focus ring                                                   |
 | Required marks   | `REQUIRED_MARK`                         | yes             | no asterisk; a required field is still announced as required                   |
 | Prefetch         | `PREFETCH`                              | yes             | a page starts loading when its link is clicked                                 |
 | Pause buttons    | `PAUSE_BUTTONS`                         | yes             | no button on `Marquee` or an autoplaying `Video`, unless one has `pauseButton` |
@@ -30,8 +30,7 @@ recommends its way and asks; only a yes changes anything.
 
 A name in capitals is its line in `src/consts.ts`. The theme switch is asked
 only while the colour mode is `auto`, and Cloudflare's logs only with
-Cloudflare. In the Trix repository every one is on, since that is the
-recommendation.
+Cloudflare. The Trix repository is set to every recommendation.
 
 ## When a project is made
 

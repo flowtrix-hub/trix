@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **The focus ring is off by default.** `FOCUS_RING` in `src/consts.ts` is
+  `false`, so the browser draws its own ring, and `npm create trix-astro`
+  recommends no. Say yes for Trix's ring. A migration still keeps whatever
+  the live site does. `/trix-upgrade` leaves an existing site's setting as
+  it is, and only mentions the new default.
+
 ## 1.2.3 — 2026-12-14
 
 Fixes raised by a review of a site conversion, and Astro 7.5.1.
