@@ -176,6 +176,52 @@ assert.ok(
   "the copy probes are gone and the framework passes again",
 );
 
+// Rule 9 reads markup inside `{…}` too: Trix's `{render && (…)}` wraps all of
+// the chrome, and `.map(…)` callbacks hold the repeated items. The copy in
+// them is named; the `) : (` between branches and a `{prop}` are not words;
+// `aria-hidden={true}` hides, and so does it on a component such as `<Link>`.
+const chrome = `---
+const { items, render, name } = Astro.props;
+---
+{render && (
+  <footer>
+    <address>12 Main Street, Springfield</address>
+    <p>Made with care in Berlin</p>
+    <p>{name}</p>
+  </footer>
+)}
+<ul>
+  {items.map((item) => <li>Another line of copy {item}</li>)}
+</ul>
+{render ? (
+  <p>{name}</p>
+) : (
+  <p>{items}</p>
+)}
+<span aria-hidden={true}>three hidden words here</span>
+<Link aria-hidden="true">three more hidden words</Link>
+<Col>three words in Col</Col>
+`;
+const chromeAt = (id: string) =>
+  chrome.split("\n").findIndex((l) => l.includes(id)) + 1;
+writeFileSync(join(copyDir, "ChromeProbe.astro"), chrome);
+({ ok, out } = check());
+assert.ok(ok, `copy inside expressions only warns\n${out}`);
+assert.deepEqual(
+  out
+    .split("\n")
+    .filter((l) => l.includes("ChromeProbe.astro"))
+    .map((l) => l.trim().replace(/ — .*/, "")),
+  [
+    `src/components/content/ChromeProbe.astro:${chromeAt("12 Main")}  hardcoded copy "Main Street, Springfield"`,
+    `src/components/content/ChromeProbe.astro:${chromeAt("Made with")}  hardcoded copy "Made with care in Berlin"`,
+    `src/components/content/ChromeProbe.astro:${chromeAt("Another line")}  hardcoded copy "Another line of copy"`,
+    `src/components/content/ChromeProbe.astro:${chromeAt("<Col>")}  hardcoded copy "three words in Col"`,
+  ],
+  "copy in {render && (…)} and in .map(…) is named; hidden and punctuation are not",
+);
+rmSync(join(copyDir, "ChromeProbe.astro"));
+
 // Rule 10: the same block of 3 or more declarations in three components is
 // one warning, whatever the order, spacing or nested blocks; so is a class
 // role (`_badge`) in three content components. Warnings only.

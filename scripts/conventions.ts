@@ -426,14 +426,41 @@ for (const { path, text } of sources) {
 // more words, outside `aria-hidden="true"` and `role="img"`, is copy that
 // belongs in a prop. The frontmatter, `<script>`, `<style>`, comments and
 // `{…}` expressions are blanked to spaces first, so lines stay true and a
-// `{prop}` is not text. A warning for now; the demo's own components are not
-// CMS content.
+// `{prop}` is not text. An expression that holds a tag (`{render && (<p>…</p>)}`,
+// a `.map(…)` callback) is blanked only before its first tag and after its
+// last `>`, and the markup between is read, its own `{…}` the same way. A
+// warning for now; the demo's own components are not CMS content.
+// ponytail: the first `<` and last `>` of an expression bound the markup, so a
+// comparison before a tag (`a <b`) or a `>` after one reads as markup; a real
+// parser would not.
 const blank = (s: string) => s.replace(/[^\n]/g, " ");
+const strip = (t: string, from: number, to: number): string => {
+  for (let i = t.indexOf("{", from); i >= 0 && i < to; i = t.indexOf("{", i)) {
+    const end = exprEnd(t, i + 1);
+    const body = t.slice(i, end);
+    const first = body.search(/<[A-Za-z]/);
+    const last = body.lastIndexOf(">");
+    if (first < 0 || last < first) {
+      t = t.slice(0, i) + blank(body) + t.slice(end);
+    } else {
+      t =
+        t.slice(0, i) +
+        blank(body.slice(0, first)) +
+        body.slice(first, last + 1) +
+        blank(body.slice(last + 1)) +
+        t.slice(end);
+      t = strip(t, i + first, i + last + 1);
+    }
+    i = end;
+  }
+  return t;
+};
 const isDemo = (path: string) =>
   /\/(StyleGuide\w*|ComponentGallery)\.astro$/.test(path);
 const voids =
-  /^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i;
-const hidden = /\b(aria-hidden\s*=\s*["']true["']|role\s*=\s*["']img["'])/;
+  /^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/;
+const hidden =
+  /\b(aria-hidden\s*=\s*(["']true["']|\{\s*true\s*\})|role\s*=\s*["']img["'])/;
 for (const { path, text: source } of sources) {
   if (
     !/^src\/components\/(content|section|global)\/.*\.astro$/.test(path) ||
@@ -443,18 +470,16 @@ for (const { path, text: source } of sources) {
   let text = source
     .replace(/^---\n[\s\S]*?\n---\n/, blank)
     .replace(/<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1>/g, blank);
-  for (let i = text.indexOf("{"); i >= 0; i = text.indexOf("{", i)) {
-    const end = exprEnd(text, i + 1);
-    text = text.slice(0, i) + blank(text.slice(i, end)) + text.slice(end);
-    i = end;
-  }
+  text = strip(text, 0, text.length);
   // ponytail: a tag walker, not a parser; an unclosed tag pops to its match.
   const stack: { name: string; skip: boolean }[] = [];
   const tag = /<(\/?)([A-Za-z][\w.:-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/g;
   let from = 0;
   const read = (to: number) => {
     const node = text.slice(from, to);
-    const words = node.split(/\s+/).filter((w) => w && !/^&#?\w+;$/.test(w));
+    const words = node
+      .split(/\s+/)
+      .filter((w) => /\p{L}/u.test(w) && !/^&#?\w+;$/.test(w));
     if (words.length >= 3 && !stack.at(-1)?.skip)
       warnings.push(
         `${path}:${lineOf(text, from + node.search(/\S/))}  hardcoded copy "${words.join(" ").slice(0, 40)}" — make it a prop whose default is this text (TRIX.md → CMS-ready, rule 1)`,
@@ -470,7 +495,9 @@ for (const { path, text: source } of sources) {
     } else if (!voids.test(name) && !attrs.endsWith("/"))
       stack.push({
         name,
-        skip: !!stack.at(-1)?.skip || hidden.test(attrs),
+        skip:
+          !!stack.at(-1)?.skip ||
+          hidden.test(source.slice(m.index, m.index + m[0].length)),
       });
   }
   read(text.length);
