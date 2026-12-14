@@ -9,21 +9,31 @@
  *   node .agents/skills/trix-upgrade/visual-check.mjs capture after
  *   node .agents/skills/trix-upgrade/visual-check.mjs compare
  *
- * Run from the project root while the dev server is up. TRIX_BASE overrides
- * the address, http://localhost:4321 by default.
+ * Run from the project root while the dev server is up. The address is the
+ * one `npx astro dev status` gives (http://localhost:4321 when it gives
+ * none); TRIX_BASE overrides it.
  *
  * Needs two things and adds neither: sharp, which comes with Astro, and a
  * headless Chrome, Chromium or Edge, which must be installed on the machine.
  */
-import { execFile } from "node:child_process";
+import { execFile, spawnSync } from "node:child_process";
 import { promisify } from "node:util";
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 
 const FOLDER = ".trix-upgrade";
-const BASE = (process.env.TRIX_BASE || "http://localhost:4321").replace(
-  /\/$/,
-  "",
-);
+// Another project's server may hold 4321, so ask this project's: "Dev server
+// running at http://localhost:4322 (pid …)".
+const running = () => {
+  const { stdout, stderr } = spawnSync("npx", ["astro", "dev", "status"], {
+    encoding: "utf8",
+  });
+  return `${stdout}${stderr}`.match(/running at (https?:\/\/[^\s"]+)/)?.[1];
+};
+const BASE = (
+  process.env.TRIX_BASE ||
+  running() ||
+  "http://localhost:4321"
+).replace(/\/$/, "");
 const VIEWS = [
   { name: "desktop", width: 1440, height: 3200 },
   { name: "mobile", width: 390, height: 3200 },

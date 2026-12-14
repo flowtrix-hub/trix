@@ -40,7 +40,9 @@ type Props = HTMLAttributes<"div"> & {
   playback?: "manual" | "auto";
   /** Where the arrows and dots sit. At `top` they share the first row with the `header` slot. */
   controls?: "bottom" | "top";
-  /** Shows a dot for each place the row can stop at. The arrows stay either way. */
+  /** Shows the previous and next arrows. Set `false` to leave them out: the row still moves by swipe, drag and keyboard. */
+  arrows?: boolean;
+  /** Shows a dot for each place the row can stop at. */
   markers?: boolean;
 };
 
@@ -55,6 +57,7 @@ const {
   loop = true,
   playback = "manual",
   controls = "bottom",
+  arrows = true,
   markers = true,
   class: utilities,
   ...passed
@@ -117,21 +120,23 @@ const modifiers = {
           reaches them first. */}
       <div class="slider_controls">
         {markers && <div class="slider_markers" />}
-        <div class="slider_steps">
-          <Button
-            variant="arrow"
-            emphasis="secondary"
-            direction="back"
-            label="Previous slide"
-            data-step="-1"
-          />
-          <Button
-            variant="arrow"
-            emphasis="secondary"
-            label="Next slide"
-            data-step="1"
-          />
-        </div>
+        {arrows && (
+          <div class="slider_steps">
+            <Button
+              variant="arrow"
+              emphasis="secondary"
+              direction="back"
+              label="Previous slide"
+              data-step="-1"
+            />
+            <Button
+              variant="arrow"
+              emphasis="secondary"
+              label="Next slide"
+              data-step="1"
+            />
+          </div>
+        )}
         {/* Start until the script sets the row going: nothing moves before
             it, nor under reduced motion until the visitor asks. */}
         {playback === "auto" && (
@@ -633,8 +638,10 @@ const modifiers = {
       touch-action: manipulation;
     }
 
+    /* Empty too with no arrows, dots or pause button to hold. */
     .slider_wrap:not(.is-ready) .slider_controls,
-    .slider_controls.is-empty {
+    .slider_controls.is-empty,
+    .slider_controls:not(:has(*)) {
       display: none;
     }
 

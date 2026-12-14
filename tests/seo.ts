@@ -3,8 +3,10 @@
  * `npm run seo`'s structured data count (scripts/seo/audit.ts): a JSON-LD
  * block with `@context` and a `@graph` array is valid, each typed node in it
  * is reported, and only a node without `@type`, a block without `@context` or
- * one that doesn't parse counts as invalid. Runs the audit on a small site in
- * a scratch folder, in Chrome.
+ * one that doesn't parse counts as invalid. A site whose every page is
+ * noindex (`/*` in NOINDEX_ROUTES, before launch) is a warning, and an error
+ * with `--production`. Runs the audit on small sites in a scratch folder, in
+ * Chrome.
  *
  * Usage
  *   npm run test:seo
@@ -83,3 +85,26 @@ assert.deepEqual(schema("array"), {
 assert.deepEqual(schema("broken"), { types: [], invalid: 1 });
 
 console.log("The SEO audit reads structured data as written: 6 cases pass.");
+
+// A site kept out of search until launch: every page noindex.
+const hidden = join(root, "hidden");
+mkdirSync(hidden);
+writeFileSync(
+  join(hidden, "index.html"),
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Soon</title><meta name="robots" content="noindex, nofollow"></head><body><h1>Soon</h1></body></html>`,
+);
+const hiddenSite = (...flags: string[]) => {
+  spawnSync("node", [audit, "--dir", "hidden", ...flags], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  const { findings } = JSON.parse(
+    readFileSync(join(root, ".trix/seo-audit.json"), "utf8"),
+  ) as { findings: { level: string; issue: string }[] };
+  return findings.find((f) => /every page is noindex/.test(f.issue))?.level;
+};
+assert.equal(hiddenSite(), "warning", "before launch, a warning");
+assert.equal(hiddenSite("--production"), "error", "in production, an error");
+console.log(
+  "A site kept out of search: a warning, and an error in production.",
+);

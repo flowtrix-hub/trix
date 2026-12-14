@@ -41,6 +41,10 @@ export const SITE_SOCIALS: string[] = [];
  * every page so marked, here or by its own `noindex`. An entry is one route;
  * one ending in `/*` (`/blog/page/*`) is every page below it. `seo.ts`
  * evens out the slashes at both ends of each entry before comparing.
+ *
+ * `/*` on its own is every page, the home page too: the switch that keeps a
+ * site out of search until launch. `npm run seo -- --production` fails while
+ * it is here.
  */
 export const NOINDEX_ROUTES: string[] = ["/404", "/style-guide", "/components"];
 

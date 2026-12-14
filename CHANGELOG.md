@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+- **`Slider`** takes `arrows={false}`, for a design without them. The row
+  still moves by swipe, drag and keyboard, and with `markers={false}` as well
+  no controls are drawn at all. Its "Slide 3 of 5" line was always for screen
+  readers only.
+- **`Marquee`** scrolls while it holds still under reduced motion, and Tab
+  reaches it. Items past the edge were out of reach until Play was pressed,
+  and for good on a strip without a pause button.
+- `/*` on its own in `NOINDEX_ROUTES` keeps the whole site, home page
+  included, out of search until launch. `npm run seo` warns while every page
+  is noindex, and fails with `--production`.
+- `/trix-upgrade`'s visual check reads the dev server's address from
+  `npx astro dev status`, rather than photographing whatever holds 4321.
+  `TRIX_BASE` still overrides it.
+- Astro 7.5.1, `@astrojs/mdx` 8.2.0, `@astrojs/sitemap` 3.7.8 and Wrangler
+  4.173.1.
+
 ## 1.2.2 — 2026-12-09
 
 Two fixes found since 1.2.1, one of them by the first site upgraded to it,

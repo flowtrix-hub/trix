@@ -75,14 +75,22 @@ const count = Math.max(topElements(markup).length, 1);
   const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
   mount(".marquee_wrap", (marquee, signal) => {
-    const button = marquee.querySelector("[data-marquee-toggle]");
-    if (!button) return;
+    const viewport = marquee.querySelector(":scope > .marquee_viewport");
+    const button = marquee.querySelector(":scope > [data-marquee-toggle]");
 
     // The button names what a press does: the opposite of the state.
     const enter = (state: "playing" | "paused") => {
       marquee.dataset.state = state;
-      button.toggleAttribute("data-playing", state === "playing");
-      button.setAttribute("aria-label", state === "playing" ? "Pause" : "Play");
+      button?.toggleAttribute("data-playing", state === "playing");
+      button?.setAttribute(
+        "aria-label",
+        state === "playing" ? "Pause" : "Play",
+      );
+      // Held still under reduced motion, the strip scrolls instead, and Tab
+      // reaches it so a keyboard can scroll it too.
+      if (lessMotion.matches && state === "paused")
+        viewport?.setAttribute("tabindex", "0");
+      else viewport?.removeAttribute("tabindex");
     };
     // The system setting decides at the start, and again each time it
     // changes, over whatever the visitor chose in between.
@@ -91,7 +99,7 @@ const count = Math.max(topElements(markup).length, 1);
       enter(marquee.dataset.state === "playing" ? "paused" : "playing");
     fromSystem();
     lessMotion.addEventListener("change", fromSystem, { signal });
-    button.addEventListener("click", flip);
+    button?.addEventListener("click", flip);
   });
 </script>
 
@@ -148,10 +156,22 @@ const count = Math.max(topElements(markup).length, 1);
       animation-play-state: paused;
     }
 
-    /* Under reduced motion the strip holds still until Play is pressed. */
+    /* Under reduced motion the strip holds still until Play is pressed, and
+       scrolls instead, so no item is ever out of reach. The copy is only
+       there to close the loop, so it goes. */
     @media (prefers-reduced-motion: reduce) {
-      .marquee_wrap:not([data-state="playing"]) .marquee_track {
-        animation-play-state: paused;
+      .marquee_wrap:not([data-state="playing"]) {
+        .marquee_viewport {
+          overflow-x: auto;
+        }
+
+        .marquee_track {
+          animation: none;
+        }
+
+        .marquee_panel[aria-hidden="true"] {
+          display: none;
+        }
       }
     }
 

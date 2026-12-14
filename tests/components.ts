@@ -135,6 +135,15 @@ import Slider from "@/components/interactive/Slider.astro";
     {[1, 2, 3, 4].map((n) => <p>Slide {n}</p>)}
   </Slider>
 </Layout>`,
+  "slider-bare.astro": `---
+import Layout from "@/layouts/BaseLayout.astro";
+import Slider from "@/components/interactive/Slider.astro";
+---
+<Layout title="Slider bare">
+  <Slider label="Bare" arrows={false} markers={false}>
+    {[1, 2, 3, 4].map((n) => <p>Slide {n}</p>)}
+  </Slider>
+</Layout>`,
   "modal-photos.astro": `---
 import Layout from "@/layouts/BaseLayout.astro";
 import Button from "@/components/Button.astro";
@@ -324,6 +333,67 @@ try {
       const before = await offset();
       await page.waitForTimeout(300);
       assert.notEqual(await offset(), before);
+    });
+    await it("a Marquee under reduced motion holds still and scrolls, Tab reaching it, until Play", async () => {
+      const calm = await browser.newPage({
+        viewport: { width: 375, height: 800 },
+        reducedMotion: "reduce",
+      });
+      calm.on("pageerror", (error) => errors.push(error.message));
+      try {
+        await calm.goto(`${origin}/test/marquee-text`);
+        await calm.waitForFunction(
+          () =>
+            (document.querySelector(".marquee_wrap") as HTMLElement)?.dataset
+              .state === "paused",
+        );
+        const strip = calm.locator(".marquee_wrap");
+        const viewport = strip.locator(".marquee_viewport");
+        assert.equal(await viewport.getAttribute("tabindex"), "0");
+        assert.ok(
+          await viewport.evaluate((v) => v.scrollWidth > v.clientWidth),
+          "the text runs past the edge, and the strip scrolls to it",
+        );
+        assert.equal(
+          await strip
+            .locator(".marquee_panel[aria-hidden]")
+            .evaluate((copy) => getComputedStyle(copy).display),
+          "none",
+          "the copy that closes the loop is gone while it scrolls",
+        );
+        await strip.locator("[data-marquee-toggle]").click();
+        assert.equal(await viewport.getAttribute("tabindex"), null);
+        const offset = () =>
+          strip
+            .locator(".marquee_track")
+            .evaluate((track) => track.getBoundingClientRect().x);
+        const before = await offset();
+        await calm.waitForTimeout(300);
+        assert.notEqual(await offset(), before, "Play sets it moving");
+      } finally {
+        await calm.close();
+      }
+    });
+    await it("a Slider without arrows or dots draws no controls, and its row still scrolls", async () => {
+      await page.goto(`${origin}/test/slider-bare`);
+      await page.waitForFunction(() =>
+        document.querySelector(".slider_wrap")?.classList.contains("is-ready"),
+      );
+      assert.equal(await page.locator(".slider_wrap button").count(), 0);
+      assert.equal(
+        await page
+          .locator(".slider_controls")
+          .evaluate((bar) => getComputedStyle(bar).display),
+        "none",
+      );
+      const list = page.locator(".slider_list");
+      await list.focus();
+      await page.keyboard.press("ArrowRight");
+      await page.waitForFunction(
+        () => document.querySelector(".slider_list")!.scrollLeft > 0,
+        null,
+        { timeout: 3000 },
+      );
     });
 
     // A right-to-left page: each part starts at the right edge, not the left.

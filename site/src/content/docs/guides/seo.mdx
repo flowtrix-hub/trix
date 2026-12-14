@@ -26,7 +26,9 @@ Pass the page's metadata to the layout; `BaseHead` writes the rest.
   trail and its `BreadcrumbList`.
 - **Sitemap and robots** — generated. A page marked `noindex`, by its own
   prop or by `NOINDEX_ROUTES`, stays out of the sitemap. An entry ending in
-  `/*` (`/blog/page/*`) covers every page below it.
+  `/*` (`/blog/page/*`) covers every page below it. `/*` on its own covers
+  the whole site, home page included: the way to keep a site out of search
+  until launch. `npm run seo -- --production` fails while it is there.
 
 ## The audit
 

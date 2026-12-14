@@ -47,7 +47,8 @@ The owner's choices).
   migration lists here every page the source kept out of search with its
   robots tag (`.trix/inventory.json` holds each page's), or sets `noindex` on
   the page. Either way the page leaves the sitemap, which reads each built
-  page's robots tag.
+  page's robots tag. `/*` on its own is the whole site, home page included:
+  how a site stays out of search until launch, if the owner wants that.
 
 `src/pages/robots.txt.ts` writes `robots.txt`: `Allow: /` and the sitemap. A
 migration carries the source's own rules into it as they were, each
@@ -146,7 +147,7 @@ reports, in `.trix/seo-audit.md`:
   or canonical, a relative canonical, no `lang`, no h1, an image without
   `alt`, structured data that does not parse, a noindex page in the sitemap.
   With `--production`: a placeholder `SITE_URL`, a `robots.txt` that blocks
-  the site, and Trix's own `og-image.jpg`, `favicon.ico`, `favicon.svg` or
+  the site, every page noindex (`/*` still in `NOINDEX_ROUTES`), and Trix's own `og-image.jpg`, `favicon.ico`, `favicon.svg` or
   `apple-touch-icon.png` still in `public/`.
 - **Warnings** — long titles, short or long descriptions, duplicates across
   pages, a canonical pointing elsewhere, several h1s, skipped heading levels,
