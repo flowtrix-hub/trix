@@ -272,6 +272,13 @@ Across 1.3.0, which makes every site CMS-ready (`TRIX.md` → CMS-ready):
 - **`Img` without `alt` adds `aria-hidden="true"`.** Nothing to do; it
   changes nothing a visitor meets. List it in the report.
 
+- **`Card`'s `eyebrow`, `heading` and `text` are plain text.** Where a
+  `Card` call passes markup in one of them, move it to
+  `<Fragment slot="eyebrow">`, `<Fragment slot="heading">` or
+  `<Fragment slot="text">`; plain text stays as a prop. Adopt it without
+  asking, since the output is the same. Name each page changed under
+  Migrated.
+
 Across 1.2.0, two more:
 
 - **The demo pages moved.** `style-guide.astro` and `components.astro` left

@@ -22,6 +22,10 @@ Every Trix site is ready for a CMS from its first section.
 - **`Breadcrumbs` no longer prints JSON-LD.** Pass
   `breadcrumbTrail(items, Astro.url)` to the layout's `schema`; its `schema`
   prop is gone.
+- **`Card`'s `eyebrow`, `heading` and `text` are plain text.** Markup goes in
+  the slot of the same name (`<Fragment slot="heading">`), which wins over
+  the prop; a card with only slots counts as worded. `/trix-upgrade` moves
+  a call's markup into slots.
 - **`Img` without `alt` adds `aria-hidden="true"`**, so the audit reads it as
   ornament.
 

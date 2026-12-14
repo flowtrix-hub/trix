@@ -202,6 +202,21 @@ import logo from "@/assets/logo/logo.svg";
     <Img src="/og-image.jpg" width={1200} height={630} role="img" aria-label="Sales by month" />
   </div>
 </Layout>`,
+  "card-slots.astro": `---
+import Layout from "@/layouts/BaseLayout.astro";
+import Card from "@/components/item/Card.astro";
+---
+<Layout title="Card slots">
+  <div id="a"><Card heading="A & B" text="Plain" buttonLabel="Read" buttonHref="/a" /></div>
+  <div id="b">
+    <Card buttonLabel="Read" buttonHref="/b">
+      <Fragment slot="eyebrow">New <em>here</em></Fragment>
+      <Fragment slot="heading">Built <em>fast</em></Fragment>
+      <Fragment slot="text">One<br />two</Fragment>
+    </Card>
+  </div>
+  <div id="c"><Card heading="<em>raw</em>" /></div>
+</Layout>`,
   "breadcrumbs-head.astro": `---
 import Layout from "@/layouts/BaseLayout.astro";
 import Breadcrumbs from "@/components/global/Breadcrumbs.astro";
@@ -308,6 +323,19 @@ try {
         ["Trix", null],
         ["", null],
       ]);
+    });
+    await it("Card prints its props as text and takes markup in slots", async () => {
+      await page.goto(`${origin}/test/card-slots`);
+      const text = async (selector: string) =>
+        ((await page.locator(selector).first().textContent()) ?? "").trim();
+      assert.equal(await text("#a .heading"), "A & B");
+      assert.equal(await text("#a .sr-only"), ": A & B");
+      assert.equal(await page.locator("#b .eyebrow_text em").count(), 1);
+      assert.equal(await page.locator("#b .heading em").count(), 1);
+      assert.equal(await page.locator("#b .card_content p br").count(), 1);
+      assert.equal(await text("#b .sr-only"), ": Built fast");
+      assert.equal(await page.locator("#c .heading em").count(), 0);
+      assert.equal(await text("#c .heading"), "<em>raw</em>");
     });
     await it("Breadcrumbs prints no JSON-LD; the page's head carries the trail", async () => {
       await page.goto(`${origin}/test/breadcrumbs-head`);

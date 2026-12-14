@@ -53,7 +53,7 @@ anywhere with `gridOverlay`.
 | Component   | Use it for              | Variants and key props                                                                                                                                                  |
 | ----------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Button`    | links and buttons       | `variant`: main, link, arrow, play, close · `emphasis`: primary, secondary · `element`: button, link (with `href`) · `size`: small, main, large · `direction` for arrow |
-| `Item/Card` | a repeated content item | `variant`: default, cover, stacked · `theme` (inherit, a theme, invert) · `image`                                                                                       |
+| `Item/Card` | a repeated content item | `variant`: default, cover, stacked · `theme` (inherit, a theme, invert) · `image` · `eyebrow`, `heading` and `text` slots for markup                                    |
 
 ## Media
 
