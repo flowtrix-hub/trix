@@ -745,6 +745,11 @@ steps.
 `npm run snapshot:diff` builds again and names every file that differs. Moving
 copy into props should change nothing.
 
+A site built before 1.3.0 is made CMS-ready by `/trix-cms-ready`, which does
+exactly that and proves it. `npm run cms:guide` writes the site's own
+`docs/cms-import.md`: its routes, their sections in order, and each section's
+props. Rerun it after the sections change; its `## Notes` are kept.
+
 ## Components you build yourself
 
 A content block holds one band of a page and its copy, as props

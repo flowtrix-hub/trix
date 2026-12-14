@@ -14,6 +14,13 @@ Every Trix site is ready for a CMS from its first section.
   makes them warnings, and `/trix-upgrade` brings a site in at `false`.
 - **`npm run snapshot` and `npm run snapshot:diff`** save the build and name
   every file a change altered, to prove a refactor changed nothing.
+- **`/trix-cms-ready`** makes a site built before 1.3.0 CMS-ready: its copy
+  becomes props that default to the live copy, the build is proved unchanged
+  with the snapshot diff, `CMS_READY` is switched on, and the import guide is
+  written.
+- **`npm run cms:guide`** writes the site's own `docs/cms-import.md`: every
+  route with its sections in order, each section's props with their docs, and
+  the shared parts, for an import to read. Its `## Notes` are kept on rerun.
 - **`Nav` and `Footer` take their copy as props**: `links`, a `cta` and
   `menuLabel` on Nav; `links`, `legal` and `copyright` on Footer. Without
   them, both render as before.
