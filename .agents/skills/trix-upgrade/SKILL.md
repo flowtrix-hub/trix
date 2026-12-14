@@ -249,7 +249,7 @@ Across 1.3.0, which makes every site CMS-ready (`TRIX.md` → CMS-ready):
   checks then only warn. It is how the site is built, not an owner's choice,
   so it never goes under **Choices** in `PROJECT.md`. Say so in the report,
   under Still open, and point to `/trix-cms-ready`, which converts the site
-  and sets it to `true`.
+  and sets it to `true` once the checks pass.
 - **`Breadcrumbs` lost its `schema` prop**, and its JSON-LD moved to the
   head. This one is the exception to the rule above: it doesn't go to the
   owner, since search reads the same data from the head. Drop `schema` from
