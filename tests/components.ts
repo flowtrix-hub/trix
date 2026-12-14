@@ -241,6 +241,11 @@ const links = [{ label: "Pricing", href: "/pricing" }];
   legal={[{ label: "Privacy", href: "/privacy" }]}
   copyright="Acme"
 />`,
+  "chrome-consent.astro": `---
+import Footer from "@/components/global/Footer.astro";
+---
+<Footer consentLabel="Cookie settings" />
+<Footer consentLabel="Cookie settings" links={[]} />`,
   "chrome-empty.astro": `---
 import Nav from "@/components/global/Nav.astro";
 ---
@@ -371,6 +376,7 @@ try {
       assert.deepEqual(await texts(".nav_links a"), demo);
       assert.deepEqual(await texts(".footer_links a"), demo);
       assert.equal(await page.locator(".footer_legal").count(), 0);
+      assert.equal(await page.locator("[data-consent-open]").count(), 0);
       await page.goto(`${origin}/test/chrome-custom`);
       assert.deepEqual(await texts(".nav_links a"), ["Pricing"]);
       assert.equal(
@@ -386,6 +392,25 @@ try {
         (await page.locator(".footer_copyright").textContent()) ?? "",
         /Acme/,
       );
+    });
+    await it("Footer's consentLabel adds the reopen button last in the links, even with none", async () => {
+      await page.goto(`${origin}/test/chrome-consent`);
+      const lists = page.locator(".footer_links");
+      assert.equal(await lists.count(), 2);
+      for (const i of [0, 1]) {
+        const item = lists.nth(i).locator("li").last();
+        assert.equal(await item.getAttribute("data-consent-open"), "");
+        assert.equal(await item.isHidden(), true);
+        const button = item.locator("button.footer_link");
+        assert.equal(await button.getAttribute("type"), "button");
+        assert.equal(
+          await button.getAttribute("data-modal-open"),
+          "consent-settings",
+        );
+        assert.equal(await button.textContent(), "Cookie settings");
+      }
+      assert.equal(await lists.nth(1).locator("li").count(), 1);
+      assert.equal((await lists.nth(0).locator("li a").count()) > 0, true);
     });
     await it("the theme switch sits in the bar: left of the menu button on a phone, after the links when wide", async () => {
       const box = (selector: string) =>

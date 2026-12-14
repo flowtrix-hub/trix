@@ -262,6 +262,15 @@ Across 1.3.0, which makes every site CMS-ready (`TRIX.md` → CMS-ready):
   `links` the layout passes. A group of links (a `Dropdown` with its
   `nav_sub` list) stays as markup in Nav's list, after the links. Keep the
   owner's other edits to the two files.
+- **Consent copy is props.** A site with `/trix-consent` installed hand-added
+  `<li hidden data-consent-open>` to `Footer.astro`. Remove it and pass the
+  button's wording as `consentLabel` on `<Footer>` in `BaseLayout`. Its
+  `ConsentBanner.astro` hardcodes its copy: bring in the new template, then
+  move each of the site's own words (the button labels, the panel heading and
+  text) into the banner's props (`rejectLabel`, `acceptLabel`, `chooseLabel`,
+  `panelHeading`, `panelText` and the rest), keeping the site's wording. A
+  `panelText` that names the footer button says what `consentLabel` says.
+  Name both under Migrated.
 - **The template's home and 404 became content blocks**, `HeroHome` and
   `NotFound`. `src/pages` is the owner's, so the site's pages stay as they
   are and the two components arrive unused: list them under Taken from

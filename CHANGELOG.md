@@ -17,6 +17,11 @@ Every Trix site is ready for a CMS from its first section.
 - **`Nav` and `Footer` take their copy as props**: `links`, a `cta` and
   `menuLabel` on Nav; `links`, `legal` and `copyright` on Footer. Without
   them, both render as before.
+- **Consent copy is props.** `Footer` takes `consentLabel`, the button that
+  reopens the cookie settings, so `/trix-consent` no longer writes it into
+  `Footer.astro`. `ConsentBanner` takes its words as props (`rejectLabel`,
+  `acceptLabel`, `panelHeading`, `panelText` and more), each defaulting to
+  today's text, and passes `npm run check` with no warnings.
 - **The theme switch stays in the bar** on a phone, left of the menu button,
   instead of inside the menu.
 - **`Breadcrumbs` no longer prints JSON-LD.** Pass

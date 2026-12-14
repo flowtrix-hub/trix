@@ -18,6 +18,14 @@ text is all props, so a CMS can fill it.
 />
 ```
 
+`consentLabel` is for `/trix-consent`. Set, `Footer` ends its links with a
+button that reopens the cookie settings. Hidden until there are settings to
+open. Unset, there is no button.
+
+```astro
+<Footer consentLabel="Cookie settings" />
+```
+
 Anything more, an address or a newsletter form, goes into it from the same
 pieces as any section — `Row` and `Col`, `Paragraph`, `Icon` — with its text
 as props as well.
