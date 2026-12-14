@@ -233,8 +233,13 @@ try {
     const dir = join(tmp, "taken");
     const consts = readFileSync(join(dir, "src/consts.ts"), "utf8");
     assert.match(consts, /COLOR_MODE: [^=]+= "auto";/);
+    // Every switch Trix recommends is on; the focus ring it recommends off.
     for (const name of choices)
-      assert.match(consts, new RegExp(`${name}: boolean = true;`), name);
+      assert.match(
+        consts,
+        new RegExp(`${name}: boolean = ${name !== "FOCUS_RING"};`),
+        name,
+      );
     assert.match(consts, /"\/style-guide", "\/components"\]/);
     assert.match(
       readFileSync(join(dir, "public/_headers"), "utf8"),

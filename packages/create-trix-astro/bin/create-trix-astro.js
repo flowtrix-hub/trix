@@ -40,8 +40,9 @@ const COMPAT_DATE = "2026-08-13";
 const WITHHELD = /^(site|packages|ROADMAP\.md)(\/|$)/;
 
 // The parts of Trix a site may or may not want, as PROJECT.md → Choices lists
-// them. Trix recommends each; none is on until the owner says yes. A key in
-// capitals is its line in src/consts.ts; `when` asks it only if it matters.
+// them, each with Trix's recommendation; none is on until the owner says yes.
+// A key in capitals is its line in src/consts.ts; `when` asks it only if it
+// matters.
 const CHOICES = [
   {
     key: "COLOR_MODE",
@@ -76,6 +77,8 @@ const CHOICES = [
     key: "FOCUS_RING",
     label: "Focus ring",
     ask: "Trix's keyboard focus ring? No keeps the browser's own.",
+    // The browser's own ring, unless the owner wants Trix's.
+    recommended: "no",
   },
   {
     key: "REQUIRED_MARK",
@@ -268,7 +271,7 @@ async function pick(rl, question, options, hint = "Enter = later") {
  */
 async function askChoices(rl) {
   console.log(
-    `\n${bold("Your choices.")} Trix recommends each of these, and none is on unless you say yes:\n`,
+    `\n${bold("Your choices.")} Trix's recommendation is beside each, and none is on unless you say yes:\n`,
   );
   for (const c of CHOICES)
     console.log(`  ${c.label.padEnd(18)}${dim(c.recommended)}`);

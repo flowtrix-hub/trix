@@ -101,9 +101,10 @@ export const SKIP_LINK: boolean = true;
 
 /**
  * Trix's keyboard focus ring, drawn from `--focus-width` and
- * `--focus-offset` in the text colour. `false` leaves the browser's own ring.
+ * `--focus-offset` in the text colour. `false`, Trix's recommendation, leaves
+ * the browser's own ring.
  */
-export const FOCUS_RING: boolean = true;
+export const FOCUS_RING: boolean = false;
 
 /**
  * An asterisk after the label of each required form field. `false` leaves
