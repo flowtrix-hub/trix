@@ -64,15 +64,19 @@ assert.doesNotMatch(
 );
 
 // Rule 8: `set:html` takes slot HTML, never a prop. A prop renamed in the
-// destructure, read off `Astro.props` or built into a `const` still counts;
+// destructure, typed or not, read off `Astro.props`, built into a `const`, or
+// reached through an array callback (`items.map((item) => …)`) still counts;
 // `slotContent(…)` output and `<RichText set:html>` do not.
 let ok: boolean, out: string;
 const probePath = join(root, "src/components/content/HtmlProbe.astro");
 const probe = `---
-const { heading, text: body } = Astro.props;
+const { heading, text: body, items } = Astro.props;
+const { lead }: Props = Astro.props;
 const shown = heading.trim();
 const html = render ? await slotContent(Astro.slots) : "";
 const wrapped = html.trim();
+const either = lead || (await slotContent(Astro.slots));
+const gated = lead ? await slotContent(Astro.slots) : "";
 ---
 <p data-case="a" set:html={heading} />
 <p data-case="b" set:html={body} />
@@ -83,7 +87,14 @@ const wrapped = html.trim();
 <RichText><Fragment data-case="g" set:html={body} /></RichText>
 <p data-case="h" set:html={wrapped} />
 <p data-case="i" set:html={\`<b>\${heading}</b>\`} />
+{items.map((item) => <p data-case="j" set:html={item.answer} />)}
+{items.filter(Boolean).map(({ answer }) => <p data-case="k" set:html={answer} />)}
+<p data-case="l" set:html={lead} />
+<p data-case="m" set:html={either} />
+<p data-case="n" set:html={gated} />
 `;
+const flagged = ["a", "b", "c", "d", "i", "j", "k", "l", "m"];
+const slotHtml = ["e", "f", "g", "h", "n"];
 const caseLine = (id: string) =>
   probe.split("\n").findIndex((l) => l.includes(`data-case="${id}"`)) + 1;
 const named = (out: string, id: string) =>
@@ -98,9 +109,9 @@ writeFileSync(probePath, probe);
 
 ({ ok, out } = check());
 assert.ok(!ok, "a set:html fed by a prop fails while CMS_READY is on");
-for (const id of ["a", "b", "c", "d", "i"])
+for (const id of flagged)
   assert.ok(named(out, id), `case ${id} is named\n${out}`);
-for (const id of ["e", "f", "g", "h"])
+for (const id of slotHtml)
   assert.ok(!named(out, id), `case ${id} (slot HTML, RichText) is not named`);
 assert.doesNotMatch(
   out,
@@ -113,12 +124,12 @@ for (const setting of ["export const CMS_READY = false;", ""]) {
   ({ ok, out } = check());
   assert.ok(ok, `CMS_READY off (${setting || "unset"}): exits 0\n${out}`);
   assert.match(out, /CMS-ready warnings \(\d+\):/);
-  for (const id of ["a", "b", "c", "d", "i"])
+  for (const id of flagged)
     assert.ok(
       named(out, id),
       `case ${id} is a warning (${setting || "unset"})`,
     );
-  for (const id of ["e", "f", "g", "h"]) assert.ok(!named(out, id));
+  for (const id of slotHtml) assert.ok(!named(out, id));
 }
 writeFileSync(consts, constsText);
 rmSync(probePath);

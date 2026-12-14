@@ -343,11 +343,14 @@ const exprEnd = (text: string, from: number) => {
 };
 
 // 8. No HTML props (TRIX.md → CMS-ready, rule 3). A name is tainted when it is
-// a local unpacked from `Astro.props` (the right side of `key: local`), or a
-// `const` built from a tainted name or from `Astro.props`, unless it is built
-// from `slotContent(` or `Astro.slots.render(`: that is slot HTML, whatever
-// else it names (`render ? await slotContent(Astro.slots) : ""`), and so is
-// a `const` built from that. A `set:html`
+// a local unpacked from `Astro.props` (the right side of `key: local`, typed
+// or not), the first parameter of a callback handed to a method of a tainted
+// name (`items.map((item) => …)`), or a `const` built from a tainted name or
+// from `Astro.props`, unless it is built from `slotContent(` or
+// `Astro.slots.render(`: that is slot HTML, though a prop in its condition
+// (`render ? await slotContent(Astro.slots) : ""`) does not change that, and so
+// is a `const` built from that. A prop as one of its values (`heading || await
+// slotContent(Astro.slots)`) does taint it. A `set:html`
 // that names a tainted name is a finding. Exempt: `<RichText set:html>` and a
 // `<Fragment set:html>` directly inside `<RichText>` (rule 3's rich-text
 // exception), and `<script>`, `<style>` and `<svg>`, which carry code and
@@ -372,17 +375,21 @@ for (const { path, text } of sources) {
     /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text) ?? [];
   const markupAt = text.length - markup.length;
   const tainted = new Set<string>();
-  for (const m of frontmatter.matchAll(/\}\s*=\s*Astro\.props\b/g)) {
+  // The locals of a destructure's entries (`key: local`, `...rest`).
+  const unpack = (list: string) => {
+    for (const entry of topLevel(list)) {
+      const local = /^\s*(?:\.\.\.)?\s*(?:[\w$]+\s*:\s*)?([\w$]+)/.exec(entry);
+      if (local) tainted.add(local[1]);
+    }
+  };
+  for (const m of frontmatter.matchAll(/\}\s*(?::[^=]+)?=\s*Astro\.props\b/g)) {
     let depth = 0;
     let open = m.index;
     for (; open >= 0; open--) {
       if (frontmatter[open] === "}") depth++;
       else if (frontmatter[open] === "{" && !--depth) break;
     }
-    for (const entry of topLevel(frontmatter.slice(open + 1, m.index))) {
-      const local = /^\s*(?:\.\.\.)?\s*(?:[\w$]+\s*:\s*)?([\w$]+)/.exec(entry);
-      if (local) tainted.add(local[1]);
-    }
+    unpack(frontmatter.slice(open + 1, m.index));
   }
   const hasName = (code: string, n: string) =>
     new RegExp(`(?<![\\w$.])${n.replace(/\$/g, "\\$")}(?![\\w$])`).test(code);
@@ -392,15 +399,62 @@ for (const { path, text } of sources) {
       : [...tainted].find((n) => hasName(code, n));
   const slotHtml = new Set<string>();
   const slotty = /slotContent\(|Astro\.slots\.render\(/;
-  for (const m of frontmatter.matchAll(
-    /\b(?:const|let)\s+([\w$]+)\s*(?::[^=]+)?=\s*([\s\S]*?);\s*(?:\n|$)/g,
-  )) {
-    // ponytail: a const that names slot HTML counts as slot HTML, even when it
-    // also names a prop, and a helper function that returns a prop is not
-    // traced; a finer reading needs a real parser.
-    if (slotty.test(m[2]) || [...slotHtml].some((n) => hasName(m[2], n)))
-      slotHtml.add(m[1]);
-    else if (names(m[2])) tainted.add(m[1]);
+  // What a `const` takes as its value: a condition (before a lone `?`, or
+  // before the last `&&`) only decides, so a prop there is not copied in; a string is not a name.
+  const valued = (raw: string) => {
+    const code = raw.replace(/(["'])(?:\\.|(?!\1)[^\\])*\1/g, '""');
+    const ask = /(?<!\?)\?(?![?.])/.exec(code);
+    const and = code.lastIndexOf("&&");
+    return code.slice(ask ? ask.index + 1 : and < 0 ? 0 : and + 2);
+  };
+  // The start of the call chain that ends at `at` (`items.filter(f).map`).
+  const chainStart = (code: string, at: number) => {
+    let i = at;
+    for (;;) {
+      if (")]".includes(code[i - 1])) {
+        let depth = 0;
+        do {
+          const c = code[--i];
+          depth += ")]".includes(c) ? 1 : "([".includes(c) ? -1 : 0;
+        } while (depth);
+      }
+      const word = /[\w$]+\??$/.exec(code.slice(0, i));
+      if (!word) return i;
+      i -= word[0].length;
+      if (code[i - 1] !== ".") return i;
+      i--;
+    }
+  };
+  const all = frontmatter + "\n" + markup;
+  for (let size = -1; size !== tainted.size + slotHtml.size;) {
+    size = tainted.size + slotHtml.size;
+    for (const m of frontmatter.matchAll(
+      /\b(?:const|let)\s+([\w$]+)\s*(?::[^=]+)?=\s*([\s\S]*?);\s*(?:\n|$)/g,
+    )) {
+      // ponytail: a const built from `slotContent(…)` is slot HTML unless a
+      // prop is one of its values (`a || await slotContent(…)`); one built
+      // from slot HTML counts as slot HTML, whatever else it names. A helper
+      // function that returns a prop is not traced; a finer reading needs a
+      // real parser.
+      if (slotty.test(m[2])) {
+        if (names(valued(m[2]))) tainted.add(m[1]);
+        else slotHtml.add(m[1]);
+      } else if ([...slotHtml].some((n) => hasName(m[2], n)))
+        slotHtml.add(m[1]);
+      else if (names(m[2])) tainted.add(m[1]);
+    }
+    // The first parameter of a callback handed to a method of a tainted
+    // chain (`items.map((item) => …)`, `({ answer }) => …`) is tainted too.
+    // ponytail: names are file-wide, not scoped; one name reused for a prop
+    // and for slot HTML is read as the prop.
+    for (const m of all.matchAll(
+      /\.[\w$]+\(\s*(?:async\s+)?(?:\(([^()]*)\)|([\w$]+))\s*=>/g,
+    )) {
+      if (!names(all.slice(chainStart(all, m.index), m.index))) continue;
+      const first = topLevel(m[1] ?? m[2])[0].trim();
+      if (first.startsWith("{")) unpack(first.slice(1, first.lastIndexOf("}")));
+      else unpack(first);
+    }
   }
   for (const m of markup.matchAll(/set:html=\{/g)) {
     const end = exprEnd(markup, m.index + m[0].length);
