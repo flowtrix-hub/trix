@@ -61,8 +61,9 @@ at a breakpoint token. Fluid values between the breakpoints (what Trix's
   measures 24px at the same width. Where no step does, the gap keeps its
   24px, with `/* kept from the source — why */` on its line; never the nearest
   step.
-- **Components and variants.** Each Framer component becomes a Trix component;
-  its variants become the component's `variant` prop, and hover/pressed
+- **Components and variants.** Each Framer component becomes a Trix component,
+  and the words and images of its layers its props' defaults; its variants
+  become the component's `variant` prop, and hover/pressed
   variants become `:hover` / `:active` rules.
 - **Images.** `framerusercontent.com/images/<id>.png?scale-down-to=1024` —
   download the original (drop the query) into its page's folder in

@@ -16,7 +16,7 @@ source has it, and anything Trix would do better is a suggestion for the owner
 3. **Content** — whatever the platform exports:
    - **Wix** — blog: Settings → Export (limited); CMS collections: CMS →
      collection → ⋯ → Export to CSV. Static pages: rebuilt from the rendered
-     page; text copied from the inventory.
+     page; the inventory's text becomes prop defaults.
    - **Squarespace** — Settings → Import & Export → Export (WordPress WXR:
      blog posts and pages; read it with `references/wordpress.md`'s content
      steps). Products and events do not export; the owner decides whether
@@ -43,7 +43,8 @@ Platform markup (`comp-kz1x0y2`, `sqs-block-*`, deeply nested `div` soup) is
 not ported. Each section is rebuilt from:
 
 - its measured styles (`design.ts` with `--pages` on that page),
-- its content (inventory headings, links, images, forms),
+- its content (inventory headings, links, images, forms), which becomes the
+  defaults of the content block's props,
 - its screenshot at desktop and phone.
 
 Name each component for what it is (`HeroHome`, `PricingTable`), never for the

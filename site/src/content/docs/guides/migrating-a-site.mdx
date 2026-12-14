@@ -76,6 +76,14 @@ link, focus ring, pause buttons and the rest — and for anything the source
 never had, such as a cookie banner or structured data: Trix recommends, and
 the owner decides.
 
+## Ready for a CMS
+
+The rebuild is CMS-ready, and the source is never asked about it. Each block of
+the source becomes a content block whose copy is props, with the source's own
+text as their defaults. A page writes only those blocks. Where the owner keeps
+what the checks reject, such as two `<h1>`s, `CMS_READY` stays off, and
+`PROJECT.md` records why.
+
 ## What has no direct equivalent
 
 E-commerce, memberships, logic and automations, native site search and

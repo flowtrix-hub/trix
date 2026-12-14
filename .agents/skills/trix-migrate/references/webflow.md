@@ -57,8 +57,8 @@ The scanner flags Ecommerce through `w-commerce` and `w-checkout`.
   passes 1 and 2 and stops at the pilot sign-off (`SKILL.md` → Pilot
   sign-off), whose Webflow checks are under
   [Before the second page](#before-the-second-page).
-  Its CMS list items stay as static markup on Trix components, with no
-  `w-dyn-*` class left, until pass 3 brings in the collections. Every other
+  Its CMS list items stay as static items, their copy the defaults of props,
+  with no `w-dyn-*` class left, until pass 3 brings in the collections. Every other
   page waits for the owner to approve the pilot, then takes the same passes,
   each page finished before the next starts.
 - Before a second page starts, the owner reviews the pilot. Expect several
@@ -461,7 +461,7 @@ These edits land in one change:
 
 | File                                                  | Edit                                                                                                                                |
 | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| the page file                                         | the export markup becomes the component tag, with no export class left                                                              |
+| the page file                                         | the export markup becomes the content block's tag, with no export class left                                                        |
 | the component file, shipped or [new](#new-components) | the rules pasted in the [moved-CSS form](#moved-css); each tally value as a prop option ([Props and variants](#props-and-variants)) |
 | `site.webflow.css`                                    | the same rules cut out                                                                                                              |
 | `tokens.css`                                          | each margin's value ([Margin tokens](#margin-tokens))                                                                               |
@@ -494,11 +494,12 @@ A group it still lists is CSS still held globally.
 - Decorative artwork made of real elements, resizing as one unit, goes to
   `/trix-scaling-graphic`.
 
-| Part   | Source                                                               | Into the component |
-| ------ | -------------------------------------------------------------------- | ------------------ |
-| CSS    | `site.webflow.css`; the family's `split-css --prefix <group>` output | `<style>`          |
-| JS     | `u-embed-js` code, or its counterpart in `webflow.js`                | `<script>`         |
-| markup | the page's stack of divs                                             | the template       |
+| Part   | Source                                                               | Into the component                     |
+| ------ | -------------------------------------------------------------------- | -------------------------------------- |
+| CSS    | `site.webflow.css`; the family's `split-css --prefix <group>` output | `<style>`                              |
+| JS     | `u-embed-js` code, or its counterpart in `webflow.js`                | `<script>`                             |
+| markup | the page's stack of divs                                             | the template                           |
+| copy   | the text and images in that markup                                   | props, each default the source's value |
 
 All three move in one edit, after which the page holds just the component's
 tag.
