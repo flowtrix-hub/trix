@@ -9,19 +9,20 @@ import Button from "@/components/Button.astro";
 import ButtonWrapper from "@/components/wrapper/ButtonWrapper.astro";
 import Img from "@/components/media/Img.astro";
 import Overlay from "@/components/media/Overlay.astro";
+import { slotContent } from "@/utils/slots.ts";
 
 type ImageSource = ImageMetadata | string;
 
 interface CardFields extends HTMLAttributes<"article"> {
   /** Set `false` to output nothing. */
   render?: boolean;
-  /** The short label above the heading. Takes inline markup. */
+  /** The short label above the heading. Plain text; markup goes in the slot of the same name. */
   eyebrow?: string;
-  /** Title text, set in the card's heading. Takes inline markup. */
+  /** Title text, set in the card's heading. Plain text; markup goes in the slot of the same name. */
   heading?: string;
   /** HTML tag for the heading. */
   headingTag?: "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
-  /** The body text. Takes inline markup. */
+  /** The body text. Plain text; markup goes in the slot of the same name. */
   text?: string;
   /** The button's words. Without them the card has no button. */
   buttonLabel?: string;
@@ -103,7 +104,19 @@ if (render && import.meta.env.DEV)
     if (notice) console.warn(`[trix] ${notice}`);
 
 const picture = variant === "default" ? null : image;
-const worded = [eyebrow, heading, text, buttonLabel].some(Boolean);
+// A slot wins over the prop of the same name.
+const eyebrowHtml = render ? await slotContent(Astro.slots, "eyebrow") : "";
+const headingHtml = render ? await slotContent(Astro.slots, "heading") : "";
+const textHtml = render ? await slotContent(Astro.slots, "text") : "";
+const worded = [
+  eyebrow,
+  heading,
+  text,
+  buttonLabel,
+  eyebrowHtml,
+  headingHtml,
+  textHtml,
+].some(Boolean);
 const cover = variant === "cover";
 let rootClass = variant === "default" ? "card_wrap" : `card_wrap ${variant}`;
 if (theme !== "inherit" && variant !== "stacked")
@@ -116,9 +129,9 @@ const buttonLook = {
   stacked: { variant: "link" },
 } as const;
 // The button names its card for anyone moving through links alone.
-const named =
-  heading &&
-  `: ${heading
+const namedHtml =
+  headingHtml &&
+  `: ${headingHtml
     .replace(/<[^>]*>/g, " ")
     .replace(/\s+/g, " ")
     .trim()}`;
@@ -143,16 +156,34 @@ const target = buttonHref
       ) : null}
       {worded ? (
         <div class="card_content margin-trim">
-          {eyebrow ? <Eyebrow set:html={eyebrow} /> : null}
-          {heading ? (
-            <Heading set:html={heading} tag={headingTag} variant="h5" />
-          ) : null}
-          {text ? <Paragraph set:html={text} /> : null}
+          {eyebrowHtml ? (
+            <Eyebrow set:html={eyebrowHtml} />
+          ) : (
+            eyebrow && <Eyebrow>{eyebrow}</Eyebrow>
+          )}
+          {headingHtml ? (
+            <Heading set:html={headingHtml} tag={headingTag} variant="h5" />
+          ) : (
+            heading && (
+              <Heading tag={headingTag} variant="h5">
+                {heading}
+              </Heading>
+            )
+          )}
+          {textHtml ? (
+            <Paragraph set:html={textHtml} />
+          ) : (
+            text && <Paragraph>{text}</Paragraph>
+          )}
           {buttonLabel ? (
             <ButtonWrapper>
               <Button {...buttonLook[variant]} {...target}>
                 {buttonLabel}
-                {named ? <span class="sr-only" set:html={named} /> : null}
+                {namedHtml ? (
+                  <span class="sr-only" set:html={namedHtml} />
+                ) : (
+                  heading && <span class="sr-only">: {heading}</span>
+                )}
               </Button>
             </ButtonWrapper>
           ) : null}

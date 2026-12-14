@@ -36,8 +36,18 @@ import background from "@/assets/shared/graphics/background.svg";
 </Grid>
 ```
 
-A card is an `<article>`. `heading`, `eyebrow` and `text` accept inline
-markup. A card with a button is clickable anywhere: the button's target covers
+A card is an `<article>`. `heading`, `eyebrow` and `text` are plain text:
+`<` and `&` print as themselves. Inline markup goes in the slot of the same
+name, and a slot wins over its prop.
+
+```astro
+<Card buttonLabel="Read more" buttonHref="/docs">
+  <Fragment slot="heading">Built <em>fast</em></Fragment>
+  <Fragment slot="text">Two lines<br />of copy.</Fragment>
+</Card>
+```
+
+A card with only slots counts as worded. A card with a button is clickable anywhere: the button's target covers
 the card, while other links inside stay on top of it. Its name is its label
 then the heading — "Read more: Stacked" — so a page of "Read more" links can
 be told apart in a screen reader's list. With `buttonHref` the button is a

@@ -470,6 +470,19 @@ CSP on.
 7. **Notices:** each folder in `src/assets/fonts/` holds its licence file and
    has its section in `THIRD-PARTY-NOTICES.md`, and every file the notices
    point at exists.
+8. **No HTML props:** `set:html` never takes a prop's value
+   ([CMS-ready](#cms-ready), rule 3).
+9. **No hardcoded copy:** a text node of three or more words in a content,
+   section or chrome component is a prop's default (rule 1). Warning.
+10. **No repeated CSS:** the same declarations in three components, or the same
+    class role in three content or section components. Warning.
+11. **Prop docs:** every prop of a content, section or chrome component has a
+    one-line doc comment, and so does every field of its types, item types
+    included. `class` is the exception.
+
+Rules 8 and 11 are warnings while `CMS_READY` is `false`; 9 and 10 always are.
+Warnings print under `CMS-ready warnings (N):` and never fail the run.
+[CMS-ready](#cms-ready) has the detail.
 
 `npm run seo`, after the build, checks what search engines read and the
 CMS-ready rules it can see in the built pages ([CMS-ready](#cms-ready)).
@@ -649,9 +662,11 @@ site, a migration included.
    `<style>` or `slot=` child between them.
 6. **JSON-LD lives in the head.** Components never print structured data. The
    page builds it with `src/utils/schema.ts` and passes it to the layout's
-   `schema`; `breadcrumbTrail()` gives `Breadcrumbs`' trail.
-7. **Chrome takes props too.** `Nav` and `Footer` take their copy as props,
-   with defaults.
+   `schema`; `breadcrumbTrail()` gives `Breadcrumbs`' trail, and an FAQ's
+   `faqPage()` goes the same way.
+7. **Chrome takes props too.** `Nav` and `Footer` take their copy as props
+   (addresses, email, legal links, CTA labels), with defaults. Chrome is the
+   layout: `BaseLayout` renders `Nav` and `Footer`, never a page.
 8. **Decoration is marked, not modelled.** An illustration or mock-up is
    `aria-hidden`, or `role="img"` with a label prop, and nothing inside it is
    a CMS field. `Img` without `alt` marks itself `aria-hidden`.
@@ -678,6 +693,28 @@ from a migrated source, it stays `false`, and `PROJECT.md` records why. The
 demo routes are left out while `DEMO_PAGES` is on. Anything a page would place
 on its own, a `Modal` or a framework island, goes inside a content block, so
 `<main>` still holds only sections.
+
+**What `npm run check` checks.** Four checks read the source of the components
+([Checks](#checks), rules 8 to 11). **No HTML props** fails a `set:html` that
+takes a prop's value, however the prop is renamed on the way; HTML from a slot
+is fine, and so is `RichText`. **Prop docs** fails a prop of a content,
+section or chrome component with no one-line doc comment, and a field of its
+types, item types included (`links?: { label: string; href: string }[]`),
+because the CMS import guide lists them; `class` explains itself and is
+excepted. While `CMS_READY` is
+`false`, or when `src/consts.ts` doesn't set it, both are warnings. Two more
+only ever warn. **Hardcoded copy** is a text node of three or more words in a
+content, section or chrome component, outside `aria-hidden` and `role="img"`,
+inside a `{render && (…)}` or a `.map(…)` as much as beside them: make it a prop
+whose default is that text. **Repeated CSS** is the same block
+of three or more declarations in three components, or the same class role
+(`_badge` in `price_badge`) in three content or section components: share it
+as a component or a variant, or compare the rules and keep a look-alike. A
+shared class name alone is not a copy. Warnings print under `CMS-ready
+warnings (N):` and never fail the run. A new project prints none. The demo's
+own components are not CMS content, so the copy, class and repeated-CSS checks
+skip them; repeated CSS also leaves out `@property` bodies and `@keyframes`
+steps.
 
 **Proving a refactor.** `npm run snapshot` saves the build; after the change,
 `npm run snapshot:diff` builds again and names every file that differs. Moving

@@ -49,8 +49,9 @@ and content plumbing that Trix could have produced from the start.
 ## Non-goals
 
 - No BetterCMS code in Trix: no adapters, sync or editor integration.
-- The hardcoded-copy check stays a warning. Turning it into a failure is
-  later, once the skills produce clean output.
+- The hardcoded-copy check starts as a warning (the proposal's "warn first,
+  fail later"). Phase 6 makes it an error while `CMS_READY` is `true`, once
+  phase 3's skills write clean output (the proposal's step 6).
 - No client site is converted from here. Sites run `trix-cms-ready`
   themselves.
 
@@ -122,9 +123,14 @@ today, so nothing new is wired.
 | One h1            | `seo`               | zero h1s (already an error) or more than one (today a warning; becomes an error)                                                                           | error   |
 | Content image alt | `seo`               | an `<img>` with empty `alt` outside `[aria-hidden="true"]` or `[role="img"]`                                                                               | error   |
 | Hardcoded copy    | `check` (templates) | a text node of 3+ words in `src/components/content/`, `section/` or `global/` markup, outside `aria-hidden` or `role="img"`, that is not a `{}` expression | warning |
-| No HTML props     | `check`             | `set:html` takes a value from `Astro.props`                                                                                                                | error   |
+| No HTML props     | `check`             | `set:html` takes a value from `Astro.props` in a component (`RichText`'s rich text excepted, rule 3)                                                       | error   |
 | Repeated CSS      | `check`             | the same declaration block, or the same class root such as `_badge`, in three or more components                                                           | warning |
-| Prop docs         | `audit-props`       | a prop has no doc comment: already reported today, so only documented                                                                                      | —       |
+| Prop docs         | `check`             | a prop of a content, section or chrome component has no doc comment (the proposal lists it among the checks; `audit-props` reports it but runs in no gate) | error   |
+
+The two source errors follow `CMS_READY` like the built-output checks: while
+it is `false` they warn. A shared class root alone is not a copy (the
+proposal's "count copies by comparing rule bodies, not class names"), so that
+half of the repeated-CSS warning says to compare the rules before merging.
 
 **`CMS_READY`, a switch for existing sites.** A new setting in
 `src/consts.ts`, `true` in the template. While it is `false`, the
@@ -190,7 +196,8 @@ refactoring tool used by `trix-cms-ready` and the skills, not part of
 - **New `trix-cms-ready`**: an audit-and-fix pass for sites built before
   1.3.0. It runs the checks, lists each section's hardcoded copy, converts it
   to props, proves the output unchanged with the snapshot diff, then sets
-  `CMS_READY` to `true`. It gets its `.claude/skills` link and its line in
+  `CMS_READY` to `true` and records an "Import-ready" decision in
+  `PROJECT.md`, as the ads site did. It gets its `.claude/skills` link and its line in
   `AGENTS.md`.
 
 ## Import guide
@@ -199,11 +206,15 @@ refactoring tool used by `trix-cms-ready` and the skills, not part of
 sections in order, and each section's props with their docs (from
 `scripts/props.ts`). It reads the page templates, the top-level components
 inside the layout, and lists dynamic routes by their file pattern. The ads
-site's hand-written `docs/cms-import.md` is the model for its layout.
+site's hand-written `docs/cms-import.md` (`0de2dbb`) is the model for its
+layout: a pages table (route, file, sections in order), a note that page SEO
+goes to the CMS's page fields, the structure rules, each section's props, the
+shared parts with their variants, what is not content, and known limits.
 
 ## Shared components
 
-- **Badge**, with tone and size variants (the ads site's is the reference).
+- **Badge**, with tone and size variants and a `live` dot (the ads site's
+  is the reference: `tone` green, quiet or amber; `size` md or sm; `live`).
   Trix has no status colours, so two roles join every theme in `themes.css`:
   a positive one (green) and a caution one (amber), each a background and
   text pair. The contrast check covers them and the style guide shows them.
@@ -225,13 +236,14 @@ implementation.
 
 1. The rules in TRIX.md, `CMS_READY`, the built-output checks, Breadcrumbs,
    Nav and Footer props, and the snapshot scripts. Trix's own pages pass.
-2. The source checks (hardcoded copy, no HTML props, repeated CSS), and Card's
-   markup moving into slots.
+2. The source checks (hardcoded copy, no HTML props, repeated CSS, prop docs),
+   and Card's markup moving into slots.
 3. The skills: `trix-build`, `trix-import-figma` with the inventory step,
    `trix-migrate`, and the `trix-cms` reference.
 4. `trix-cms-ready` and the import guide.
 5. Badge, Tag, SectionHeader, and the library audit.
-6. Release 1.3.0, then the review artifact for Himanshu.
+6. The hardcoded-copy check becomes an error while `CMS_READY` is `true`;
+   release 1.3.0, then the review artifact for Himanshu.
 
 Each phase updates its docs site pages, `CHANGELOG.md` (Unreleased) and its
 tests: `tests/seo.ts` for every built-output check, `tests/conventions.ts`

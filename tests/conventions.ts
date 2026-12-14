@@ -7,8 +7,17 @@
  * `div`s with ARIA roles fails, a real `<table>` passes. Rules 1 and 3: a px
  * length or media query marked `kept from the source` passes. Rule 7: a font
  * folder without its licence file or its section in THIRD-PARTY-NOTICES.md
- * fails, and so does a notice pointing at a file that is gone. Runs on a copy
- * of src/.
+ * fails, and so does a notice pointing at a file that is gone. Rule 8: a
+ * `set:html` fed by a prop, by name, renamed, reached through `Astro.props` or
+ * built into a `const`, fails while `CMS_READY` is on and only warns while it
+ * is off or unset; HTML from a slot does not. Rule 9: a text node of three or
+ * more words warns as hardcoded copy, unless it sits in `aria-hidden` or
+ * `role="img"`, is a `{prop}`, a comment or entities, or lives in the demo's
+ * components. Rule 10: the same block of three or more declarations in three
+ * components, or a class role such as `_badge` in three content components,
+ * warns as repeated CSS. Rule 11: a content prop with no doc comment, the
+ * picked ones read from the component they come from, fails while `CMS_READY`
+ * is on and only warns while it is off. Runs on a copy of src/.
  *
  * Usage
  *   npm run test:conventions
@@ -30,7 +39,8 @@ import { join } from "node:path";
 const root = mkdtempSync(join(tmpdir(), "trix-conventions-"));
 cpSync("src", join(root, "src"), { recursive: true });
 mkdirSync(join(root, "scripts"));
-cpSync("scripts/conventions.ts", join(root, "scripts/conventions.ts"));
+for (const file of ["conventions", "props"])
+  cpSync(`scripts/${file}.ts`, join(root, `scripts/${file}.ts`));
 for (const file of [
   "astro.config.mjs",
   "package.json",
@@ -47,6 +57,343 @@ const check = () => {
 };
 
 assert.ok(check().ok, "the framework passes as it is");
+assert.doesNotMatch(
+  check().out,
+  /CMS-ready warnings/,
+  "and prints no CMS-ready warning",
+);
+
+// Rule 8: `set:html` takes slot HTML, never a prop. A prop renamed in the
+// destructure, typed or not, read off `Astro.props`, built into a `const`, or
+// reached through an array callback (`items.map((item) => …)`) still counts;
+// `slotContent(…)` output and `<RichText set:html>` do not.
+let ok: boolean, out: string;
+const probePath = join(root, "src/components/content/HtmlProbe.astro");
+const probe = `---
+const { heading, text: body, items } = Astro.props;
+const { lead }: Props = Astro.props;
+const shown = heading.trim();
+const html = render ? await slotContent(Astro.slots) : "";
+const wrapped = html.trim();
+const either = lead || (await slotContent(Astro.slots));
+const gated = lead ? await slotContent(Astro.slots) : "";
+---
+<p data-case="a" set:html={heading} />
+<p data-case="b" set:html={body} />
+<p data-case="c" set:html={Astro.props.note} />
+<p data-case="d" set:html={shown} />
+<p data-case="e" set:html={html} />
+<RichText data-case="f" set:html={body} />
+<RichText><Fragment data-case="g" set:html={body} /></RichText>
+<p data-case="h" set:html={wrapped} />
+<p data-case="i" set:html={\`<b>\${heading}</b>\`} />
+{items.map((item) => <p data-case="j" set:html={item.answer} />)}
+{items.filter(Boolean).map(({ answer }) => <p data-case="k" set:html={answer} />)}
+<p data-case="l" set:html={lead} />
+<p data-case="m" set:html={either} />
+<p data-case="n" set:html={gated} />
+`;
+const flagged = ["a", "b", "c", "d", "i", "j", "k", "l", "m"];
+const slotHtml = ["e", "f", "g", "h", "n"];
+const caseLine = (id: string) =>
+  probe.split("\n").findIndex((l) => l.includes(`data-case="${id}"`)) + 1;
+const named = (out: string, id: string) =>
+  new RegExp(
+    `HtmlProbe\\.astro:${caseLine(id)} {2}set:html takes the prop`,
+  ).test(out);
+const consts = join(root, "src/consts.ts");
+const constsText = readFileSync(consts, "utf8");
+const ready = "export const CMS_READY: boolean = true;";
+assert.ok(constsText.includes(ready), "the template sets CMS_READY");
+writeFileSync(probePath, probe);
+
+({ ok, out } = check());
+assert.ok(!ok, "a set:html fed by a prop fails while CMS_READY is on");
+for (const id of flagged)
+  assert.ok(named(out, id), `case ${id} is named\n${out}`);
+for (const id of slotHtml)
+  assert.ok(!named(out, id), `case ${id} (slot HTML, RichText) is not named`);
+assert.doesNotMatch(
+  out,
+  /CMS-ready warnings/,
+  "an error is not also a warning",
+);
+
+for (const setting of ["export const CMS_READY = false;", ""]) {
+  writeFileSync(consts, constsText.replace(ready, setting));
+  ({ ok, out } = check());
+  assert.ok(ok, `CMS_READY off (${setting || "unset"}): exits 0\n${out}`);
+  assert.match(out, /CMS-ready warnings \(\d+\):/);
+  for (const id of flagged)
+    assert.ok(
+      named(out, id),
+      `case ${id} is a warning (${setting || "unset"})`,
+    );
+  for (const id of slotHtml) assert.ok(!named(out, id));
+}
+writeFileSync(consts, constsText);
+rmSync(probePath);
+assert.ok(check().ok, "the probe is gone and the framework passes again");
+
+// Rule 9: a text node of 3 or more words outside `aria-hidden` and
+// `role="img"` is hardcoded copy, and only warns. A `{prop}`, a comment, an
+// entity, two words, and the demo's own components do not count; a node split
+// over lines counts as one.
+const copy = `---
+const { text, label, year, name } = Astro.props;
+const note = "a frontmatter string of many words";
+---
+<h2>Built for teams that ship</h2>
+<p>{text}</p>
+<p>Two words</p>
+<div aria-hidden="true"><span>Sample chart label text</span><img src="/x.png" alt="" /><br /></div>
+<div role="img" aria-label={label}><p>Inside a mock up here</p><svg><g><circle /></g></svg></div>
+{/* a comment of many words */}
+<!-- another comment of many words -->
+<p>&copy; {year}&nbsp;{name}</p>
+<p>
+  Split across
+  two lines
+</p>
+<script>
+  const words = "a script with many words";
+</script>
+`;
+const copyAt = (id: string) =>
+  copy.split("\n").findIndex((l) => l.includes(id)) + 1;
+const copyDir = join(root, "src/components/content");
+for (const name of ["CopyProbe", "StyleGuideProbe"])
+  writeFileSync(join(copyDir, `${name}.astro`), copy);
+({ ok, out } = check());
+assert.ok(ok, `hardcoded copy only warns\n${out}`);
+assert.match(out, /CMS-ready warnings \(\d+\):/);
+const copyLines = out.split("\n").filter((l) => l.includes("CopyProbe.astro"));
+assert.deepEqual(
+  copyLines.map((l) => l.trim()),
+  [
+    `src/components/content/CopyProbe.astro:${copyAt("Built for")}  hardcoded copy "Built for teams that ship" — make it a prop whose default is this text (TRIX.md → CMS-ready, rule 1)`,
+    `src/components/content/CopyProbe.astro:${copyAt("Split across")}  hardcoded copy "Split across two lines" — make it a prop whose default is this text (TRIX.md → CMS-ready, rule 1)`,
+  ],
+  "the heading and the split paragraph, and nothing else",
+);
+assert.ok(
+  !out.includes("StyleGuideProbe"),
+  "the demo's components are not checked",
+);
+for (const name of ["CopyProbe", "StyleGuideProbe"])
+  rmSync(join(copyDir, `${name}.astro`));
+assert.ok(
+  check().ok,
+  "the copy probes are gone and the framework passes again",
+);
+
+// Rule 9 reads markup inside `{…}` too: Trix's `{render && (…)}` wraps all of
+// the chrome, and `.map(…)` callbacks hold the repeated items. The copy in
+// them is named; the `) : (` between branches and a `{prop}` are not words;
+// `aria-hidden={true}` hides, and so does it on a component such as `<Link>`.
+const chrome = `---
+const { items, render, name } = Astro.props;
+---
+{render && (
+  <footer>
+    <address>12 Main Street, Springfield</address>
+    <p>Made with care in Berlin</p>
+    <p>{name}</p>
+  </footer>
+)}
+<ul>
+  {items.map((item) => <li>Another line of copy {item}</li>)}
+</ul>
+{render ? (
+  <p>{name}</p>
+) : (
+  <p>{items}</p>
+)}
+<span aria-hidden={true}>three hidden words here</span>
+<Link aria-hidden="true">three more hidden words</Link>
+<Col>three words in Col</Col>
+`;
+const chromeAt = (id: string) =>
+  chrome.split("\n").findIndex((l) => l.includes(id)) + 1;
+writeFileSync(join(copyDir, "ChromeProbe.astro"), chrome);
+({ ok, out } = check());
+assert.ok(ok, `copy inside expressions only warns\n${out}`);
+assert.deepEqual(
+  out
+    .split("\n")
+    .filter((l) => l.includes("ChromeProbe.astro"))
+    .map((l) => l.trim().replace(/ — .*/, "")),
+  [
+    `src/components/content/ChromeProbe.astro:${chromeAt("12 Main")}  hardcoded copy "Main Street, Springfield"`,
+    `src/components/content/ChromeProbe.astro:${chromeAt("Made with")}  hardcoded copy "Made with care in Berlin"`,
+    `src/components/content/ChromeProbe.astro:${chromeAt("Another line")}  hardcoded copy "Another line of copy"`,
+    `src/components/content/ChromeProbe.astro:${chromeAt("<Col>")}  hardcoded copy "three words in Col"`,
+  ],
+  "copy in {render && (…)} and in .map(…) is named; hidden and punctuation are not",
+);
+rmSync(join(copyDir, "ChromeProbe.astro"));
+
+// Rule 10: the same block of 3 or more declarations in three components is
+// one warning, whatever the order, spacing or nested blocks; so is a class
+// role (`_badge`) in three content components. Warnings only.
+const badge = (family: string, decls: string[], hover: string) =>
+  `<span class="${family}_badge"></span>
+<style is:global>
+  @layer components {
+    .${family}_badge {
+      ${decls.join("\n      ")}
+      &:hover { opacity: ${hover}; }
+      @media (width >= 48rem) { padding: 2rem; }
+    }
+  }
+</style>
+`;
+const four = [
+  "display: inline-flex;",
+  "padding: 0.25rem 0.75rem;",
+  "border-radius: 99rem;",
+  "background-color: var(--background);",
+];
+const probes = {
+  PriceProbe: badge("price", four, "0.8"),
+  TeamProbe: badge("team", [...four].reverse(), "0.8"),
+  FaqProbe: badge(
+    "faq",
+    [
+      "Border-Radius :  99rem;",
+      "background-color:var(--background);",
+      "display:  inline-flex;",
+      "padding: 0.25rem   0.75rem;",
+    ],
+    "0.5",
+  ),
+};
+for (const [name, text] of Object.entries(probes))
+  writeFileSync(join(copyDir, `${name}.astro`), text);
+({ ok, out } = check());
+assert.ok(ok, `repeated CSS only warns\n${out}`);
+const files3 = Object.keys(probes)
+  .sort()
+  .map((n) => `src/components/content/${n}.astro`);
+const same = out.split("\n").filter((l) => l.includes("same declarations"));
+assert.deepEqual(
+  same.map((l) => l.trim()),
+  [
+    `same declarations in ${files3.join(", ")} — make it one component or a variant (TRIX.md → Variants over new components)`,
+  ],
+  "one warning for the block, nested blocks, order and spacing aside",
+);
+const role = out.split("\n").filter((l) => l.includes("_badge in"));
+assert.deepEqual(
+  role.map((l) => l.trim()),
+  [
+    `_badge in ${files3.join(", ")} — compare their rules; a shared part becomes a library component or a variant, a look-alike stays`,
+  ],
+  "one warning for the role",
+);
+
+// One file with three of the four declarations no longer shares the block, but
+// still uses the role.
+writeFileSync(
+  join(copyDir, "FaqProbe.astro"),
+  badge("faq", four.slice(0, 3), "0.8"),
+);
+({ ok, out } = check());
+assert.ok(ok, "still only a warning");
+assert.ok(!out.includes("same declarations"), "three of four is another block");
+assert.match(out, /_badge in .*FaqProbe\.astro.* — compare their rules/);
+
+for (const name of Object.keys(probes)) rmSync(join(copyDir, `${name}.astro`));
+({ ok, out } = check());
+assert.ok(ok, "the CSS probes are gone and the framework passes again");
+assert.ok(
+  !out.includes("same declarations") && !out.includes("compare their rules"),
+  "the template repeats no CSS",
+);
+
+// Rule 10a leaves out the demo's components (the template already repeats a
+// block between StyleGuideComponents and Filter, and an `@property` body
+// between StyleGuideIndex and Tabs, which a site cannot fold), `@property`
+// bodies, and the steps inside `@keyframes`.
+const lone = `<div class="lone_row"></div>
+<style is:global>
+  @layer components {
+    .lone_row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-3);
+    }
+  }
+  @property --lone-start {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+  }
+</style>
+`;
+const steps = (n: string) => `<i class="${n}_i"></i>
+<style is:global>
+  @keyframes ${n}-in {
+    from { opacity: 0; translate: 0 1rem; scale: 0.9; }
+    to { opacity: 1; translate: 0; scale: 1; }
+  }
+</style>
+`;
+const alone = ["LoneProbe", "StepOneProbe", "StepTwoProbe", "StepThreeProbe"];
+writeFileSync(join(copyDir, "LoneProbe.astro"), lone);
+for (const n of ["One", "Two", "Three"])
+  writeFileSync(join(copyDir, `Step${n}Probe.astro`), steps(n.toLowerCase()));
+({ ok, out } = check());
+assert.ok(ok, "still only a warning");
+assert.ok(
+  !out.includes("same declarations"),
+  `demo components, @property and @keyframes are not repeated CSS\n${out}`,
+);
+for (const n of alone) rmSync(join(copyDir, `${n}.astro`));
+assert.ok(check().ok, "the probes are gone and the framework passes again");
+
+// Rule 11: every prop of a content, section or global component has a one
+// line doc comment, a `Pick` read from the component it picks from. An error
+// while `CMS_READY` is on, a warning while it is off.
+const docPath = join(copyDir, "DocProbe.astro");
+writeFileSync(
+  docPath,
+  `---
+import type { ComponentProps } from "astro/types";
+import Section from "@/components/wrapper/Section.astro";
+interface Props extends Pick<ComponentProps<typeof Section>, "render"> {
+  /** Shown above. */
+  eyebrow?: string;
+  heading?: string;
+  class?: string;
+}
+const { eyebrow, heading } = Astro.props;
+---
+<p>{eyebrow}{heading}</p>
+`,
+);
+({ ok, out } = check());
+assert.ok(!ok, "a prop with no doc comment fails while CMS_READY is on");
+assert.match(
+  out,
+  /DocProbe\.astro {2}prop "heading" has no doc comment — one line on what it holds; the CMS import guide reads it/,
+);
+assert.doesNotMatch(
+  out,
+  /prop "(eyebrow|render|class)"/,
+  "documented props pass, and `class` explains itself",
+);
+writeFileSync(
+  consts,
+  constsText.replace(ready, "export const CMS_READY = false;"),
+);
+({ ok, out } = check());
+assert.ok(ok, `CMS_READY off: exits 0\n${out}`);
+assert.match(out, /CMS-ready warnings[\s\S]*prop "heading" has no doc comment/);
+writeFileSync(consts, constsText);
+rmSync(docPath);
+assert.ok(check().ok, "the doc probe is gone and the framework passes again");
 
 mkdirSync(join(root, "src/components/probe"));
 writeFileSync(
@@ -75,7 +422,7 @@ import Three from "three";
 `,
 );
 
-let { ok, out } = check();
+({ ok, out } = check());
 assert.ok(!ok, "a library, a remote script or a Finsweet attribute fails");
 for (const found of [
   "imports three",
