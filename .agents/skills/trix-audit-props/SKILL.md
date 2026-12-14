@@ -39,6 +39,9 @@ node .agents/skills/trix-audit-props/audit-props.mjs src/components --json
 | Missing tooltips  | Props shown in editor suggestions with no tooltip. `class` needs none.                                                                                                                                        | Write the tooltip.                                                                                                                                                                       | Yes                           |
 | Destructure order | `const { … } = Astro.props` unpacking names in an order unlike their declaration.                                                                                                                             | Unpack in declaration order.                                                                                                                                                             | Yes                           |
 
+In content, section and chrome components an undocumented prop also fails
+`npm run check` (while `CMS_READY` is on), through the same reader.
+
 ## Tooltips that pass
 
 A tooltip names no value; the values live in the type. A prop offering a choice

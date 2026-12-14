@@ -25,7 +25,10 @@ The full list is in `TRIX.md` → CMS-ready. In short:
   `src/components/content/`, and a page writes only those, one after another.
   A section's script goes inside its root.
 - **Structured data lives in the head**, built with `src/utils/schema.ts`
-  and passed to the layout's `schema`.
+  and passed to the layout's `schema`, an FAQ's `faqPage()` included.
+- **Chrome is the layout.** `BaseLayout` renders `Nav` and `Footer`, never a
+  page, and both take their copy (addresses, email, legal links, CTA labels)
+  as props with defaults.
 - **Decoration is marked**: `aria-hidden`, or `role="img"` with a label, and
   nothing inside it is a CMS field.
 
@@ -53,6 +56,24 @@ framework island goes inside a content block, never straight on the page.
 `false`, the same findings are warnings. An upgrade brings an existing site
 in at `false`, so its CI stays green, and it stays `false` where the owner
 keeps something a check rejects, such as two h1s from a migrated source.
+
+`npm run check` reads the components' source for four more:
+
+- **No HTML props** fails a `set:html` that takes a prop's value, however the
+  prop is renamed on the way. HTML from a slot is fine, and so is `RichText`.
+- **Prop docs** fails a prop of a content, section or chrome component with no
+  one-line doc comment. The CMS import guide reads them.
+- **Hardcoded copy** warns on a text node of three or more words in a
+  content, section or chrome component, outside `aria-hidden` and
+  `role="img"`. Make it a prop whose default is that text.
+- **Repeated CSS** warns on the same block of three or more declarations in
+  three components, or the same class role (`_badge`) in three content or
+  section components. Share it as a component or a variant, or compare the
+  rules and keep a look-alike: a shared class name alone is not a copy.
+
+The first two are warnings while `CMS_READY` is `false`, like the `seo`
+findings. The other two are always warnings. They print under `CMS-ready
+warnings`, never fail the run, and a new project prints none.
 
 ## Proving a refactor
 

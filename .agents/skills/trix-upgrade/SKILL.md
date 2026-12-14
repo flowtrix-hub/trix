@@ -271,13 +271,18 @@ Across 1.3.0, which makes every site CMS-ready (`TRIX.md` → CMS-ready):
   the change.
 - **`Img` without `alt` adds `aria-hidden="true"`.** Nothing to do; it
   changes nothing a visitor meets. List it in the report.
-
 - **`Card`'s `eyebrow`, `heading` and `text` are plain text.** Where a
   `Card` call passes markup in one of them, move it to
   `<Fragment slot="eyebrow">`, `<Fragment slot="heading">` or
   `<Fragment slot="text">`; plain text stays as a prop. Adopt it without
   asking, since the output is the same. Name each page changed under
   Migrated.
+- **`npm run check` reads the components' source for CMS-ready rules.** The
+  site's own components may now print `CMS-ready warnings`: copy written into
+  the markup, repeated CSS, a prop with no doc comment, a `set:html` that
+  takes a prop. While `CMS_READY` is `false`, none of them fails the run. List
+  them in the report under Still open, for `/trix-cms-ready`, and fix none
+  here.
 
 Across 1.2.0, two more:
 

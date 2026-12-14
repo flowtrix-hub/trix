@@ -29,6 +29,20 @@ Every Trix site is ready for a CMS from its first section.
   prints as `&#39;` with the same rendered text.
 - **`Img` without `alt` adds `aria-hidden="true"`**, so the audit reads it as
   ornament.
+- **`npm run check` fails a `set:html` that takes a prop's value**, so copy
+  stays plain text and markup goes in a slot. A warning while `CMS_READY` is
+  `false`.
+- **`npm run check` warns on hardcoded copy**: a text node of three or more
+  words in a content, section or chrome component belongs in a prop whose
+  default is that text.
+- **`npm run check` warns on repeated CSS**: the same block of declarations in
+  three components, or the same class role in three content or section
+  components.
+- **`npm run check` fails a prop with no doc comment** in a content, section
+  or chrome component. A warning while `CMS_READY` is `false`.
+- **Rules 6 and 7 are sharper**: an FAQ's `faqPage()` goes to the layout's
+  `schema`, and `Nav` and `Footer` expose addresses, email, legal links and
+  CTA labels as props, rendered by the layout and never by a page.
 
 ## 1.2.4 — 2026-12-14
 

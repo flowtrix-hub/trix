@@ -122,6 +122,10 @@ npm run build
 npm run seo     # what search engines read, page by page
 ```
 
+Read the `CMS-ready warnings` block `npm run check` prints before calling a
+section done: hardcoded copy, repeated CSS, and a prop with no doc comment each
+mean the section is not yet a content block (`TRIX.md` → CMS-ready).
+
 Then look at it: 390px and 1440px, every theme the page uses, the grid
 overlay (Shift+G) against the design, and with reduced motion on. A change
 checked only at desktop in one theme is not checked. If no browser is
