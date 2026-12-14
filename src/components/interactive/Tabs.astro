@@ -43,6 +43,31 @@ const tabList = (await slotContent(Astro.slots, "links")).replace(
 const panels = topElements(await slotContent(Astro.slots));
 const rotates = playback === "auto";
 const side = variant === "side";
+
+// Without scripting the tabs cannot switch, so the bar and controls go and
+// every panel shows. It prints inside the root, with the component and only
+// with it.
+const noscriptCss = `<style>
+.tabs_bar,
+.tabs_controls {
+  display: none;
+}
+
+.tabs_wrap {
+  grid-template-columns: none;
+}
+
+.tabs_panels {
+  display: grid;
+  gap: var(--space-6);
+  overflow: visible;
+}
+
+.tabs_panel[hidden] {
+  display: block;
+  content-visibility: visible;
+}
+</style>`;
 ---
 
 {
@@ -100,33 +125,10 @@ const side = variant === "side";
           />
         </div>
       )}
+      <noscript set:html={noscriptCss} />
     </div>
   )
 }
-
-<noscript>
-  <style>
-    .tabs_bar,
-    .tabs_controls {
-      display: none;
-    }
-
-    .tabs_wrap {
-      grid-template-columns: none;
-    }
-
-    .tabs_panels {
-      display: grid;
-      gap: var(--space-6);
-      overflow: visible;
-    }
-
-    .tabs_panel[hidden] {
-      display: block;
-      content-visibility: visible;
-    }
-  </style>
-</noscript>
 
 <script>
   import { slug } from "@/utils/slug.ts";

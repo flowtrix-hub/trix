@@ -352,6 +352,17 @@ import Footer from "@/components/global/Footer.astro";
 ---
 <Footer consentLabel="Cookie settings" />
 <Footer consentLabel="Cookie settings" links={[]} />`,
+  "tabs-off.astro": `---
+import Layout from "@/layouts/BaseLayout.astro";
+import Tabs from "@/components/interactive/Tabs.astro";
+import TabLink from "@/components/interactive/TabLink.astro";
+---
+<Layout title="Tabs off">
+  <Tabs render={false}>
+    <Fragment slot="links"><TabLink>One</TabLink></Fragment>
+    <p>One</p>
+  </Tabs>
+</Layout>`,
   "chrome-empty.astro": `---
 import Nav from "@/components/global/Nav.astro";
 ---
@@ -927,6 +938,19 @@ try {
       await blocks.nth(1).locator(".tabs_link").nth(2).click();
       await page.reload();
       assert.deepEqual([await selected(0), await selected(1)], [1, 2]);
+    });
+    await it("Tabs: its noscript is inside its root, and render false prints none", async () => {
+      for (const path of ["tabs-scripts", "tabs-two"]) {
+        await page.goto(`${origin}/test/${path}`);
+        const outside = await page.evaluate(
+          () =>
+            document.querySelectorAll("noscript").length -
+            document.querySelectorAll(".tabs_wrap noscript").length,
+        );
+        assert.equal(outside, 0, `${path}: a noscript sits outside .tabs_wrap`);
+      }
+      await page.goto(`${origin}/test/tabs-off`);
+      assert.equal(await page.locator("noscript").count(), 0);
     });
     await it("a component inside a Marquee binds once: its Video's button pauses it", async () => {
       await page.goto(`${origin}/test/marquee-video`);

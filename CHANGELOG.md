@@ -90,6 +90,10 @@ Every Trix site is ready for a CMS from its first section.
   bottoms aligned, and `align="centered"` centres one column from 48rem. On a
   phone both stack and align left. The text keeps its own margins, trimmed at
   the header's top and bottom.
+- **The library was checked against rules 3 and 4**: every `set:html` takes
+  slot content, a constant or JSON, and every component renders one root.
+  `Tabs`' `<noscript>` now prints inside its root, and only with it: nothing
+  prints when `render` is `false`.
 
 ## 1.2.4 — 2026-12-14
 
