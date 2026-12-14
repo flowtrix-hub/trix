@@ -743,13 +743,15 @@ steps.
 
 **Proving a refactor.** `npm run snapshot` saves the build; after the change,
 `npm run snapshot:diff` builds again and names every file that differs. Moving
-copy into props should change nothing.
+copy into props should change nothing but the escaping, since Astro escapes a
+prop's text; `/trix-cms-ready` → Prove names what may differ.
 
 A site built before 1.3.0 is made CMS-ready by `/trix-cms-ready`: it moves each
 section's copy into props, proves the build unchanged, and switches `CMS_READY`
 on once the checks pass. `npm run cms:guide` writes the site's own
 `docs/cms-import.md`: its routes, their sections in order, and each section's
-props. Rerun it after the sections change; its `## Notes` are kept.
+props and its items' fields. Rerun it after the sections change; its
+`## Notes` are kept.
 
 ## Components you build yourself
 

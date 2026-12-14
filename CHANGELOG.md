@@ -19,8 +19,10 @@ Every Trix site is ready for a CMS from its first section.
   with the snapshot diff, `CMS_READY` is switched on once the checks pass, and
   the import guide is written.
 - **`npm run cms:guide`** writes the site's own `docs/cms-import.md`: every
-  route with its sections in order, each section's props with their docs, and
-  the shared parts, for an import to read. Its `## Notes` are kept on rerun.
+  route with its sections in order, each section's props with their docs, its
+  items' fields in a table of their own, and the shared parts, for an import
+  to read, formatted as the site's Prettier formats it. Its `## Notes` are
+  kept on rerun.
 - **`Nav` and `Footer` take their copy as props**: `links`, a `cta` and
   `menuLabel` on Nav; `links`, `legal` and `copyright` on Footer. Without
   them, both render as before.

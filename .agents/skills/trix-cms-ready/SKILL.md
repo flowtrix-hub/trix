@@ -82,8 +82,9 @@ file:
   `<main>`, JSON-LD in `<body>`, an empty `alt` on content, more than one h1.
 
 Then read every content, section and chrome component (in
-`src/components/content/`, `section/` and `global/`) for the copy the check
-can't see, and add it to the list:
+`src/components/content/`, `section/` and `global/`), and every component of
+the site's own that one of them imports, for the copy the check can't see, and
+add it to the list:
 
 - frontmatter `const`s and arrays whose strings reach the markup;
 - string literals mapped into markup, such as `{["Fast", "Clear"].map(…)}`;
@@ -118,6 +119,14 @@ CMS-ready:
 - Loose markup on a page moves into a section component that prints the same
   HTML, so the page holds only sections.
 - JSON-LD moves to the layout's `schema`.
+- A view that several routes draw takes the page id rule 11 names, each route
+  passing its own. The guide's Known limits (step 3) name each such view.
+- A collection page (`[slug].astro`) moves its markup into a content block
+  whose props are its entry's fields, modelled on the
+  `src/components/content/<Name>Entry.astro` that the CMS scaffold writes
+  (`scripts/cms/write.ts --scaffold`). Those props take their values from
+  `entry.data`, so the only defaults to prove are the page's own fixed text,
+  such as a back link's label.
 - The site's own `Nav` and `Footer` copy moves into their props. Convert them
   last: an escape in them (step 5) marks every page.
 - Decoration stays in code. A mock-up that isn't marked yet, with words in its
@@ -145,12 +154,17 @@ npm run snapshot:diff
 
 Every file must be identical but for three kinds of difference, which stay:
 
-- **Escaping.** Astro escapes a prop's text, so a `'`, `"` or `&` the markup
-  wrote plain prints as `&#39;`, `&quot;` or `&amp;`, and an entity the markup
-  spelled out (`&nbsp;`, `&mdash;`) prints as its character. The page says the
-  same thing.
+- **Escaping.** Astro escapes a prop's text, so a `'`, `"`, `&`, `<` or `>`
+  the markup wrote plain prints as `&#39;`, `&quot;`, `&amp;`, `&lt;` or
+  `&gt;`, and an entity the markup spelled out (`&nbsp;`, `&mdash;`) prints as
+  its character. The page says the same thing.
 - **A structure fix** that moved an element without changing it: JSON-LD into
-  the head, a `<script>` into its section's root.
+  the head, a `<script>` into its section's root. A wrapper retagged or added
+  as a `<section>`, its attributes and content unchanged, counts too (a
+  `<div>` or `<header>` in `<main>`, a block whose root is a `<div>`, a page's
+  `Modal` moved into a block), once a grep of `src/` finds no CSS or script
+  that selects the old tag. If one does, the change is a question for the
+  owner (step 6).
 - **A change the owner chose** in step 6, such as an added `aria-hidden`.
 
 For every file the diff names, on the list below or not, print the words that
@@ -158,7 +172,7 @@ changed. The built HTML is one long line, so a plain word diff prints the
 whole page:
 
 ```bash
-git diff --no-index --word-diff=porcelain .trix/snapshot/<file> dist/<file> | grep -E '^[-+][^-+]'
+git diff --no-index --word-diff=porcelain .trix/snapshot/<file> dist/<file> | sed -n '/^@@/,$p' | grep -E '^[-+]'
 ```
 
 An `added:` line and a `removed:` line together are a script bundle renamed
@@ -204,7 +218,7 @@ recommends, in a line why, and what no keeps.
 
 - **Yes:** make the change, write the answer, who gave it and the date under
   `PROJECT.md` → Decisions, add its files to step 5's list with the change,
-  and run this step again.
+  run step 5, then this step again.
 - **The owner keeps it:** `CMS_READY` goes back to `false`, `PROJECT.md` →
   Decisions records what was kept and why, and step 8 is skipped.
 - **No answer, or working unattended:** `CMS_READY` goes back to `false`, the
@@ -239,15 +253,17 @@ Add one dated line to `PROJECT.md` → Decisions, in this shape:
   decoration stays in code. `CMS_READY` is `true`.
 ```
 
-Where step 5's list holds any file, the line names those files in place of
-"byte for byte".
+Where step 5's list holds any file, the line names those files and their causes
+in place of "byte for byte". A cause every page shares, such as an escape in
+the footer, is named once: "every page: the footer's apostrophe".
 
 ### 9. Report
 
 - **Converted:** each component, with the props it gained.
 - **Stays in code:** decoration, and anything else left out of the props, each
   with its reason.
-- **Kept differences:** each file on step 5's list, with its cause.
+- **Kept differences:** each file on step 5's list, with its cause; a cause
+  every page shares is named once.
 - **Still open:** true CSS copies, what breaks rules 9 and 10, unanswered
   questions, and Known limits the Notes don't settle. Say whether `CMS_READY`
   ended `true` or `false`, and why.
