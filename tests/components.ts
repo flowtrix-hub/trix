@@ -210,6 +210,25 @@ const items = [{ label: "Home", href: "/" }, { label: "Here" }];
 <Layout title="Breadcrumbs head" schema={[breadcrumbTrail(items, Astro.url)]}>
   <Breadcrumbs items={items} />
 </Layout>`,
+  "chrome-custom.astro": `---
+import Nav from "@/components/global/Nav.astro";
+import Footer from "@/components/global/Footer.astro";
+const links = [{ label: "Pricing", href: "/pricing" }];
+---
+<Nav
+  links={links}
+  menuLabel="Open menu"
+  cta={{ label: "Book a call", href: "/book" }}
+/>
+<Footer
+  links={links}
+  legal={[{ label: "Privacy", href: "/privacy" }]}
+  copyright="Acme"
+/>`,
+  "chrome-empty.astro": `---
+import Nav from "@/components/global/Nav.astro";
+---
+<Nav links={[]} />`,
 };
 
 const root = resolve(import.meta.dirname, "..");
@@ -313,6 +332,35 @@ try {
         trail.itemListElement.at(-1).item,
         /\/test\/breadcrumbs-head$/,
       );
+    });
+    await it("Nav and Footer render their default links unchanged, and take others", async () => {
+      const texts = async (selector: string) =>
+        (await page.locator(selector).allTextContents()).map((s) => s.trim());
+      await page.goto(`${origin}/test/img-alt`);
+      const demo = ["Home", "Style Guide", "Components"];
+      assert.deepEqual(await texts(".nav_links a"), demo);
+      assert.deepEqual(await texts(".footer_links a"), demo);
+      assert.equal(await page.locator(".footer_legal").count(), 0);
+      await page.goto(`${origin}/test/chrome-custom`);
+      assert.deepEqual(await texts(".nav_links a"), ["Pricing"]);
+      assert.equal(
+        await page.locator(".nav_toggle").getAttribute("aria-label"),
+        "Open menu",
+      );
+      assert.deepEqual(await texts('.nav_menu a[href="/book"]'), [
+        "Book a call",
+      ]);
+      assert.deepEqual(await texts(".footer_links a"), ["Pricing"]);
+      assert.deepEqual(await texts(".footer_legal a"), ["Privacy"]);
+      assert.match(
+        (await page.locator(".footer_copyright").textContent()) ?? "",
+        /Acme/,
+      );
+    });
+    await it("a Nav with no links still builds", async () => {
+      await page.goto(`${origin}/test/chrome-empty`);
+      assert.equal(await page.locator(".nav_wrap").count(), 1);
+      assert.equal(await page.locator(".nav_links a").count(), 0);
     });
     await it("tab labels in any script: the page opens at the top", async () => {
       await page.goto(`${origin}/test/tabs-scripts`);

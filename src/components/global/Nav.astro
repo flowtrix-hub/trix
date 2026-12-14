@@ -2,17 +2,31 @@
 import Icon from "@/components/media/Icon.astro";
 import NavLink from "@/components/global/NavLink.astro";
 import ThemeToggle from "@/components/interactive/ThemeToggle.astro";
+import Button from "@/components/Button.astro";
 import logo from "@/assets/logo/logo.svg";
-import { DEMO_PAGES, SITE_NAME, STICKY_NAV, THEME_TOGGLE } from "@/consts.ts";
+import { SITE_NAME, STICKY_NAV, THEME_TOGGLE } from "@/consts.ts";
+import { type NavItem, defaultLinks } from "@/utils/nav.ts";
 
 interface Props {
   /** Set `false` to output nothing. */
   render?: boolean;
   /** Turn on when the first section runs behind the bar, as a full-bleed hero does; that section then needs `paddingTop="navoverlap"`. */
   overlap?: boolean;
+  /** The menu's links, in order. Defaults to the home page, and the demo pages while `DEMO_PAGES` is on. */
+  links?: NavItem[];
+  /** A button after the links, such as "Book a call". */
+  cta?: NavItem;
+  /** What a screen reader calls the button that opens the menu on small screens. Defaults to `Menu`. */
+  menuLabel?: string;
 }
 
-const { render = true, overlap = false } = Astro.props;
+const {
+  render = true,
+  overlap = false,
+  links = defaultLinks(),
+  cta,
+  menuLabel = "Menu",
+} = Astro.props;
 ---
 
 {
@@ -28,7 +42,7 @@ const { render = true, overlap = false } = Astro.props;
           <button
             class="nav_toggle"
             type="button"
-            aria-label="Menu"
+            aria-label={menuLabel}
             aria-expanded="false"
             aria-controls="nav-menu"
             popovertarget="nav-menu"
@@ -37,14 +51,15 @@ const { render = true, overlap = false } = Astro.props;
           </button>
           <div class="nav_menu" id="nav-menu" popover="auto">
             <ul class="nav_links">
-              <NavLink href="/">Home</NavLink>
-              {DEMO_PAGES && (
-                <>
-                  <NavLink href="/style-guide">Style Guide</NavLink>
-                  <NavLink href="/components">Components</NavLink>
-                </>
-              )}
+              {links.map(({ label, href }) => (
+                <NavLink href={href}>{label}</NavLink>
+              ))}
             </ul>
+            {cta && (
+              <Button element="link" href={cta.href}>
+                {cta.label}
+              </Button>
+            )}
             {THEME_TOGGLE && <ThemeToggle class="nav_theme" />}
           </div>
         </nav>
