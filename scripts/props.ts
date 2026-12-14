@@ -283,10 +283,6 @@ export function parseProps(
 // from the component it is built on: read them there, in the order picked.
 const picked = /Pick<\s*ComponentProps<typeof (\w+)>,\s*((?:"\w+"\s*\|?\s*)+)>/;
 
-/** The prop names a component's `Pick<ComponentProps<…>, …>` takes, in order. */
-export const pickedNames = (src: string) =>
-  [...(picked.exec(src)?.[2].matchAll(/"(\w+)"/g) ?? [])].map((m) => m[1]);
-
 // `@/` is the src folder the file sits in.
 const resolve = (file: string, spec: string) =>
   spec.startsWith("@/")

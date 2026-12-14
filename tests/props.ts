@@ -16,13 +16,12 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
-  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { parseProps, pickedNames, readComponent } from "../scripts/props.ts";
+import { parseProps, readComponent } from "../scripts/props.ts";
 
 const shape = (i: { name: string; fields: { name: string }[] }) => ({
   name: i.name,
@@ -47,11 +46,6 @@ if (existsSync("packages/create-trix-astro")) {
   );
   assert.equal(hero.multiBlock, false, "one block of its own");
   assert.deepEqual(
-    pickedNames(readFileSync(file, "utf8")),
-    ["render", "theme", "paddingTop", "paddingBottom"],
-    "the names a Pick takes, in order",
-  );
-  assert.deepEqual(
     readComponent("src/components/global/Nav.astro").items.map(shape),
     [{ name: "NavItem", fields: ["label", "href"] }],
     "an item type brought in with `type` is read from the file it comes from",
@@ -62,11 +56,6 @@ const section = readComponent("src/components/wrapper/Section.astro");
 assert.ok(
   section.props.some((p) => p.name === "render"),
   "a component without Pick reads as before",
-);
-assert.deepEqual(
-  pickedNames("const { a } = Astro.props;"),
-  [],
-  "no Pick, none",
 );
 
 // An item type's fields are its own: they never join the props, and a field
