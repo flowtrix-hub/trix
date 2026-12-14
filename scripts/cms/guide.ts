@@ -187,11 +187,24 @@ function table(head: string[], rows: string[][]) {
   ].join("\n");
 }
 
-// `render` and `class` are not content.
-const content = (file: string) =>
-  readComponent(file).props.filter(
-    (p) => p.name !== "render" && p.name !== "class",
+// A component's own props: what it unpacks from `Astro.props`, plus what it
+// picks from another component (those pass through `...rest`). A type's
+// fields, such as an item's, are unpacked inside a map, so they drop out. With
+// no unpacking to go by, every prop counts. `render` and `class` are not content.
+const picks = /Pick<\s*ComponentProps<typeof \w+>,\s*((?:"\w+"\s*\|?\s*)+)>/;
+const content = (file: string) => {
+  const { props, destructured } = readComponent(file);
+  const picked = [
+    ...(picks.exec(readFileSync(file, "utf8"))?.[1].matchAll(/"(\w+)"/g) ?? []),
+  ].map((m) => m[1]);
+  const own = new Set([...destructured, ...picked]);
+  return props.filter(
+    (p) =>
+      p.name !== "render" &&
+      p.name !== "class" &&
+      (!destructured.length || own.has(p.name)),
   );
+};
 
 const propsTable = (props: Prop[]) =>
   props.length
@@ -349,11 +362,7 @@ These come from \`TRIX.md\` → CMS-ready.
 
 ${sorted.map(([file, n]) => `### ${n}\n\n\`${file}\`\n\n${propsTable(content(join(root, file)))}`).join("\n\n")}
 
-## Chrome
-
-${chrome.map((f) => `### ${name(f)}\n\n\`${f}\`\n\n${propsTable(content(join(root, f)))}`).join("\n\n")}
-
-${sharedRows.length ? `## Shared parts\n\n${table(["Component", "Variants", "Used in"], sharedRows)}\n\n` : ""}## Not content
+${chrome.length ? `## Chrome\n\n${chrome.map((f) => `### ${name(f)}\n\n\`${f}\`\n\n${propsTable(content(join(root, f)))}`).join("\n\n")}\n\n` : ""}${sharedRows.length ? `## Shared parts\n\n${table(["Component", "Variants", "Used in"], sharedRows)}\n\n` : ""}## Not content
 
 Anything \`aria-hidden\`, anything inside \`role="img"\`, and decoration stay in code with no field. A mock-up's label prop is a field.
 

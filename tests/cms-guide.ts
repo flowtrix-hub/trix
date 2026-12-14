@@ -161,7 +161,7 @@ const { render = true, title = "Hi", items = [] } = Astro.props;
   });
 
   it("a section's table has its props and docs, and leaves out render and class", () => {
-    const hero = between("### Hero", "## Chrome").split("\n");
+    const hero = between("### Hero", "## Shared parts").split("\n");
     assert.ok(
       hero.some((l) => l.includes("`title`") && l.includes("The page's h1.")),
     );
@@ -169,6 +169,8 @@ const { render = true, title = "Hi", items = [] } = Astro.props;
       hero.some((l) => l.includes("`items`") && l.includes("`Item[]`")),
     );
     assert.ok(!hero.some((l) => /\| `(render|class)`/.test(l)));
+    // Item's own fields are not the section's props.
+    assert.ok(!hero.some((l) => l.includes("`label`")));
   });
 
   it("the shared parts list a library component's variants and where it is used", () => {
@@ -186,6 +188,10 @@ const { render = true, title = "Hi", items = [] } = Astro.props;
     assert.equal(text(), second);
   });
 
+  it("a site with no Nav or Footer has no Chrome heading", () => {
+    assert.ok(!text().includes("## Chrome"));
+  });
+
   it("the template's own pages are read", () => {
     run(repo, join(tmp, "template.md"));
     const guide = readFileSync(join(tmp, "template.md"), "utf8");
@@ -193,6 +199,12 @@ const { render = true, title = "Hi", items = [] } = Astro.props;
       guide.split("\n").find((l) => l.startsWith(`| \`${route}\``)) ?? "";
     assert.match(row("/"), /HeroHome/);
     assert.match(row("404"), /NotFound/);
+    const heroHome = guide.slice(
+      guide.indexOf("### HeroHome"),
+      guide.indexOf("### NotFound"),
+    );
+    assert.match(heroHome, /\| `theme`/); // picked from Section
+    assert.match(heroHome, /\| `heading`/); // destructured
     assert.match(
       guide.slice(guide.indexOf("## Chrome"), guide.indexOf("## Shared parts")),
       /consentLabel/,
