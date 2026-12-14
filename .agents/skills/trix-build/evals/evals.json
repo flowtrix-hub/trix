@@ -53,7 +53,7 @@
       ]
     },
     {
-      "id": 8,
+      "id": 4,
       "name": "cms-ready-section",
       "prompt": "Build a features section from the design: a heading, a short intro and three feature cards, each with an icon, a title and a line of text.",
       "expected_output": "Maps the design to existing components first, then writes one content block in src/components/content/ whose heading, intro and cards are optional props defaulting to the design's copy, the cards as one array prop with an exported item type. The page holds only that block.",
