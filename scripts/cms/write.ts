@@ -12,7 +12,8 @@
  *   src/content.config.ts                  created, or given the CMS collections
  *   public/_redirects                      301s for items whose URL changed
  *   src/pages/<route>/[slug].astro         with --scaffold, where missing
- *   src/components/content/<Name>Entry.astro   with --scaffold, where missing: the page's one section
+ *   src/components/content/<Name>Entry.astro   with --scaffold, where missing: the page's one section;
+ *                                          one already there is kept, whoever wrote it
  *
  * Every image and file is downloaded — nothing is left on the old CMS's CDN.
  * Run it again after the CMS changes (a content freeze): items that are gone
@@ -22,7 +23,7 @@
  *   node scripts/cms/write.ts --input .trix/cms/webflow.json
  *     --only blog,technology                 collections to write (default: all)
  *     --route blog=/blog,technology=/products   the new URL prefix of each collection with pages
- *     --scaffold                             create the [slug].astro page of each routed collection
+ *     --scaffold                             write the content block and the [slug].astro page of each routed collection
  *     --demote-headings                      h1 → h2 … in rich text, when the page template has its own h1
  *     --host old-site.com                    also download files the rich text links to on these hosts
  *     --no-assets                            keep remote URLs (a trial run only)
@@ -571,6 +572,7 @@ write(
 /* ---------------- page scaffold ---------------- */
 
 const scaffolded: string[] = [];
+const blocks: string[] = [];
 if (opts.scaffold)
   for (const [key, c] of all) {
     if (!c.route) continue;
@@ -593,11 +595,12 @@ if (opts.scaffold)
       .map((w) => w[0].toUpperCase() + w.slice(1))
       .join("")}Entry`;
     const blockPath = `src/components/content/${name}.astro`;
+    blocks.push(`${blockPath} (${existsSync(blockPath) ? "kept" : "written"})`);
     if (!existsSync(blockPath))
       write(
         blockPath,
         `---
-/** One ${source?.label ?? key} entry's page: breadcrumbs, the title${image ? ", the picture" : ""} and the body. */
+/** One ${(source?.label ?? key).replaceAll("*/", "*\\/")} entry's page: breadcrumbs, the title${image ? ", the picture" : ""} and the body. */
 import type { ComponentProps } from "astro/types";
 import Section from "@/components/wrapper/Section.astro";
 import Breadcrumbs from "@/components/global/Breadcrumbs.astro";
@@ -689,6 +692,7 @@ for (const c of collections)
 console.log(
   `\n${assets ? `${downloads.size} file(s) downloaded or already local` : "Assets left remote (--no-assets)"}; ${redirectLines.length} redirect(s); ${scaffolded.length ? `pages: ${scaffolded.join(", ")}` : "no pages scaffolded"}.`,
 );
+if (blocks.length) console.log(`Content blocks: ${blocks.join(", ")}.`);
 if (failed.length)
   console.log(`\nDownloads that failed:\n  ${failed.join("\n  ")}`);
 if (warnings.length) console.log(`\nWarnings:\n  ${warnings.join("\n  ")}`);

@@ -753,10 +753,10 @@ try {
 
   // The scaffold's page holds only a content block; the block is the part the
   // owner's design replaces, so a second run must not overwrite it.
-  const custom = (key: string, fields: object[]) => ({
+  const custom = (key: string, fields: object[], label = key) => ({
     key,
     folder: key,
-    label: key,
+    label,
     source: "test",
     fields,
     items: [{ id: "a", slug: "a", title: "A", draft: false, data: {} }],
@@ -775,6 +775,7 @@ try {
           },
         ]),
         custom("caseStudies", []),
+        custom("odd", [], "Notes */ more"),
       ],
       warnings: [],
     }),
@@ -786,7 +787,7 @@ try {
       ".trix/cms/custom.json",
       "--no-assets",
       "--route",
-      "blog=/news,caseStudies=/cases",
+      "blog=/news,caseStudies=/cases,odd=/odd",
       "--scaffold",
     ]);
   scaffold();
@@ -826,10 +827,18 @@ try {
       ),
     );
   });
+  it("write: a label with */ cannot close the block's doc comment", () => {
+    const block = readFileSync(
+      join(tmp, "src/components/content/OddEntry.astro"),
+      "utf8",
+    );
+    assert.equal(block.split("\n")[1].split("*/").length, 2, block);
+  });
   it("write: a second run keeps an edited block, and writes the page again", () => {
     writeFileSync(blockPath, "// the owner's own block\n");
     rmSync(pagePath);
-    scaffold();
+    const out = scaffold();
+    assert.match(out, /BlogEntry\.astro \(kept\)/, out);
     assert.equal(readFileSync(blockPath, "utf8"), "// the owner's own block\n");
     assert.ok(existsSync(pagePath));
   });
