@@ -753,6 +753,35 @@ try {
         near(heading.top, header.top, id);
       }
     });
+    await it("SectionHeader: a title block then an action lay out under either align", async () => {
+      // An editor switches align in place, so split's children work centred.
+      const parts = (id: string) => [
+        `#${id}`,
+        `#${id} > div`,
+        `#${id} .heading`,
+        `#${id} > .button_wrap`,
+        `:has(> #${id})`,
+      ];
+      try {
+        const [header, title, heading, action, box] = await boxes(
+          ...parts("centered-block"),
+        );
+        near(heading.top, header.top, "the first heading's margin is trimmed");
+        near(action.top - title.bottom, await space("--space-6"), "gap");
+        near(middle(title), middle(box), "the title's centre");
+        near(middle(action), middle(box), "the action's centre");
+        await page.setViewportSize({ width: 390, height: 844 });
+        const gap = await space("--space-6");
+        for (const id of ["split-heading", "centered-block"]) {
+          const [header, title, heading, action] = await boxes(...parts(id));
+          near(heading.top, header.top, `${id}: the heading's top`);
+          near(action.top - title.bottom, gap, `${id}: gap`);
+          near(action.left, title.left, `${id}: the action's left`);
+        }
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
+    });
     await it("SectionHeader: a lone heading as a split's title keeps its inline text on one line", async () => {
       const { word, rest } = await page
         .locator("#split-lone .heading")

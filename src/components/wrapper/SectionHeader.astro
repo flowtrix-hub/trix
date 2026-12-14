@@ -24,7 +24,7 @@ if (extra) classes.push(extra);
     /*
       Layout only: the section passes its own heading, text and action into
       it. The first and last margins are trimmed as .margin-trim does, on the
-      header's children and, in a split, on its title block's.
+      header's children and on theirs, a title block's in either align.
     */
     .section-header_wrap {
       --_alignment: start;
@@ -35,12 +35,12 @@ if (extra) classes.push(extra);
       gap: var(--space-6);
 
       & > :first-child,
-      &:not(.centered) > * > :first-child {
+      & > * > :first-child {
         margin-top: 0;
       }
 
       & > :last-child,
-      &:not(.centered) > * > :last-child {
+      & > * > :last-child {
         margin-bottom: 0;
       }
 
@@ -76,9 +76,16 @@ if (extra) classes.push(extra);
         }
       }
 
-      /* The text keeps its own rhythm; the heading and the lede set the space. */
+      /*
+        The text keeps its own rhythm; the heading and the lede set the space.
+        A bare action takes the space a ButtonWrapper has above it.
+      */
       &.centered {
         gap: 0;
+
+        & > .button_wrap:not(:first-child) {
+          margin-top: var(--space-6);
+        }
 
         @media (width >= 48rem) {
           --_alignment: center;

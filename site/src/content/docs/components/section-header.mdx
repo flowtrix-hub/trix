@@ -18,12 +18,12 @@ component: wrapper/SectionHeader
 
 ```astro live stage="full"
 <SectionHeader align="centered">
-  <Eyebrow>Journal</Eyebrow>
-  <Heading tag="h2" variant="h3">Notes from the studio</Heading>
-  <Paragraph>What we are making, and what we learned making it.</Paragraph>
-  <ButtonWrapper>
-    <Button element="link" href="/docs">All notes</Button>
-  </ButtonWrapper>
+  <div>
+    <Eyebrow>Journal</Eyebrow>
+    <Heading tag="h2" variant="h3">Notes from the studio</Heading>
+    <Paragraph>What we are making, and what we learned making it.</Paragraph>
+  </div>
+  <Button element="link" href="/docs">All notes</Button>
 </SectionHeader>
 ```
 
@@ -38,10 +38,11 @@ so no empty header takes a gap in the section.
 
 The default. From 48rem the title block sits at the start and the action at
 the end of one row, their bottoms aligned; below it they stack, left aligned.
-A split wants the title block in one element, so the action can sit beside it
-as a unit: a `<div>` around the eyebrow, heading and lede, which the header
-lays out as a column. A lone `Heading` or `Paragraph` is a title block on its
-own and is left as it is:
+Write the children as a title block, then the action, in either align: the
+title block in one element, so the action can sit beside it as a unit, a
+`<div>` around the eyebrow, heading and lede, which the header lays out as a
+column. A lone `Heading` or `Paragraph` is a title block on its own and is
+left as it is:
 
 ```astro
 <SectionHeader>
@@ -59,17 +60,19 @@ left.
 
 ## Centered
 
-`align="centered"` puts the eyebrow, heading, lede and buttons in one column
-and centres them from 48rem. The children are direct children of the header.
-On a phone it aligns left.
+`align="centered"` puts the title block and the action in one column and
+centres them from 48rem; on a phone it aligns left. It takes the same
+children as a split, so switching `align` changes the look and nothing else.
+The eyebrow, heading, lede and buttons can also be direct children of the
+header, with no title block around them.
 
 ## Spacing
 
 The space between the parts is the text's own rhythm, set by each text
-style's margins, and a split's gap between the title block and its action is
-`--space-6`. The margin above the first text and below the last is trimmed, as
-`margin-trim` does, so the header's edges are its content's edges and the
-section's `gap` is the only space around it.
+style's margins, and the space between the title block and its action is
+`--space-6`, in either align. The margin above the first text and below the
+last is trimmed, as `margin-trim` does, so the header's edges are its
+content's edges and the section's `gap` is the only space around it.
 
 ## Props
 
