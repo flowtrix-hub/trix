@@ -1,7 +1,5 @@
 ---
 import type { HTMLAttributes } from "astro/types";
-import JsonLd from "@/components/utility/JsonLd.astro";
-import { breadcrumbList } from "@/utils/schema.ts";
 import { pagePath } from "@/utils/seo.ts";
 
 interface Props extends HTMLAttributes<"nav"> {
@@ -9,17 +7,9 @@ interface Props extends HTMLAttributes<"nav"> {
   render?: boolean;
   /** Every step from the home page down to this one. The final step is this page, which can leave out `href`. */
   items: { label: string; href?: string }[];
-  /** Writes the same trail as BreadcrumbList structured data for search engines. */
-  schema?: boolean;
 }
 
-const {
-  render = true,
-  items,
-  schema = true,
-  class: extra,
-  ...rest
-} = Astro.props;
+const { render = true, items, class: extra, ...rest } = Astro.props;
 
 const shown = render && items.length > 0;
 const lastIndex = items.length - 1;
@@ -27,15 +17,6 @@ const lastIndex = items.length - 1;
 // The last step is this page: without an href, it links to where it is.
 // An earlier step without one is plain text, and has no URL to give.
 const here = pagePath(Astro.url);
-const trail =
-  shown && schema
-    ? breadcrumbList(
-        items.map(({ label, href }, index) => ({
-          name: label,
-          url: href ?? (index === lastIndex ? here : undefined),
-        })),
-      )
-    : undefined;
 ---
 
 {
@@ -69,7 +50,6 @@ const trail =
     </nav>
   )
 }
-{trail && <JsonLd data={trail} />}
 
 <style is:global>
   @layer components {

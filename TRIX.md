@@ -316,7 +316,8 @@ procedure for each platform.
 
 A page hands `BaseLayout` its `title`, `description`, `image` and `schema`.
 Build the JSON-LD with the helpers in `src/utils/schema.ts`, and breadcrumbs
-with `<Breadcrumbs>`. `npm run seo` audits the built output. In a project's CI,
+with `<Breadcrumbs>` for the trail and `breadcrumbTrail()` for its data in
+`schema`. `npm run seo` audits the built output. In a project's CI,
 add `--production`: it also fails on a placeholder `SITE_URL` and on Trix's
 own share image and icons still in `public/`. `/trix-seo`
 covers the per-page rules, the checks that keep a migrated site's rankings, and

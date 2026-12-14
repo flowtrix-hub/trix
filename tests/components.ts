@@ -201,6 +201,15 @@ import logo from "@/assets/logo/logo.svg";
     <Img src={logo} alt="Trix" />
   </div>
 </Layout>`,
+  "breadcrumbs-head.astro": `---
+import Layout from "@/layouts/BaseLayout.astro";
+import Breadcrumbs from "@/components/global/Breadcrumbs.astro";
+import { breadcrumbTrail } from "@/utils/schema.ts";
+const items = [{ label: "Home", href: "/" }, { label: "Here" }];
+---
+<Layout title="Breadcrumbs head" schema={[breadcrumbTrail(items, Astro.url)]}>
+  <Breadcrumbs items={items} />
+</Layout>`,
 };
 
 const root = resolve(import.meta.dirname, "..");
@@ -278,6 +287,32 @@ try {
         ["", "true"],
         ["Trix", null],
       ]);
+    });
+    await it("Breadcrumbs prints no JSON-LD; the page's head carries the trail", async () => {
+      await page.goto(`${origin}/test/breadcrumbs-head`);
+      assert.equal(
+        await page.locator('body script[type="application/ld+json"]').count(),
+        0,
+      );
+      const trail = await page.evaluate(() =>
+        [
+          ...document.querySelectorAll(
+            'head script[type="application/ld+json"]',
+          ),
+        ]
+          .flatMap((s) => [JSON.parse(s.textContent ?? "")].flat())
+          .flatMap((node) => node["@graph"] ?? [node])
+          .find((node) => node["@type"] === "BreadcrumbList"),
+      );
+      assert.ok(trail, "a BreadcrumbList in the head");
+      assert.deepEqual(
+        trail.itemListElement.map((step: { name: string }) => step.name),
+        ["Home", "Here"],
+      );
+      assert.match(
+        trail.itemListElement.at(-1).item,
+        /\/test\/breadcrumbs-head$/,
+      );
     });
     await it("tab labels in any script: the page opens at the top", async () => {
       await page.goto(`${origin}/test/tabs-scripts`);

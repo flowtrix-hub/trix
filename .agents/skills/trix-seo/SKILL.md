@@ -116,14 +116,14 @@ rebuilt with these helpers. A row the source lacked is a suggestion, and on a
 no the page stays as the source had it. That includes the home, whose
 `organization()` and `website()` come with `index.astro` and leave on a no.
 
-| Page                          | Trix recommends                                                                                                                                       |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Home                          | `organization()`, `website()` (already on `index.astro`)                                                                                              |
-| Any page below the home       | `<Breadcrumbs items={…}>` — renders the trail and emits `BreadcrumbList`; the data without a visible trail is `<JsonLd data={breadcrumbList([…])} />` |
-| Blog post, case study         | `article({ type: "BlogPosting", … })` from the collection entry                                                                                       |
-| An office, shop, branch       | `localBusiness({ address, telephone, openingHours, … })`                                                                                              |
-| Something sold, with price    | `product({ offer: { price, priceCurrency, availability } })`                                                                                          |
-| Visible questions and answers | `faqPage([...])` — the text must match the page word for word                                                                                         |
+| Page                          | Trix recommends                                                                                                                                                                                  |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Home                          | `organization()`, `website()` (already on `index.astro`)                                                                                                                                         |
+| Any page below the home       | `<Breadcrumbs items={trail}>` for the trail, and `breadcrumbTrail(trail, Astro.url)` in `schema` for its `BreadcrumbList`; the data without a visible trail is `breadcrumbList([…])` in `schema` |
+| Blog post, case study         | `article({ type: "BlogPosting", … })` from the collection entry                                                                                                                                  |
+| An office, shop, branch       | `localBusiness({ address, telephone, openingHours, … })`                                                                                                                                         |
+| Something sold, with price    | `product({ offer: { price, priceCurrency, availability } })`                                                                                                                                     |
+| Visible questions and answers | `faqPage([...])` — the text must match the page word for word                                                                                                                                    |
 
 Only describe what is on the page. FAQ rich results now show only for
 authoritative government and health sites, but the data stays valid.
