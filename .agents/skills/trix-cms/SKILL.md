@@ -55,6 +55,9 @@ Ask the owner once, and write the answer in `PROJECT.md` → **CMS**:
 | Cost       | the CMS can be cancelled                     | the CMS plan stays                   | the old plan ends; the new one starts                              |
 | Command    | `write.ts`                                   | `write.ts --headless`                | `convert.ts sanity`, [headless-cms.md](references/headless-cms.md) |
 
+To import the site's pages and sections into a CMS, see
+[importing.md](references/importing.md).
+
 Files and headless use the same importers and the same schemas, so a project
 can start headless and move to files later (or back) without touching a page.
 A new headless CMS uses the same import too: its converter reads
