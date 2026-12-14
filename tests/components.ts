@@ -188,6 +188,19 @@ import Section from "@/components/wrapper/Section.astro";
     <img id="hero" src="/og-image.jpg" width="1200" height="630" alt="" fetchpriority="high" />
   </Section>
 </Layout>`,
+  "img-alt.astro": `---
+import Layout from "@/layouts/BaseLayout.astro";
+import Img from "@/components/media/Img.astro";
+import logo from "@/assets/logo/logo.svg";
+---
+<Layout title="Img alt">
+  <div id="imgs">
+    <Img src="/og-image.jpg" width={1200} height={630} />
+    <Img src="/og-image.jpg" width={1200} height={630} alt="A dome" />
+    <Img src={logo} />
+    <Img src={logo} alt="Trix" />
+  </div>
+</Layout>`,
 };
 
 const root = resolve(import.meta.dirname, "..");
@@ -253,6 +266,19 @@ try {
     );
 
   try {
+    await it("an Img without alt is hidden as ornament; one with alt is not", async () => {
+      await page.goto(`${origin}/test/img-alt`);
+      const imgs = page.locator("#imgs img");
+      const hidden = await imgs.evaluateAll((all) =>
+        all.map((i) => [i.getAttribute("alt"), i.getAttribute("aria-hidden")]),
+      );
+      assert.deepEqual(hidden, [
+        ["", "true"],
+        ["A dome", null],
+        ["", "true"],
+        ["Trix", null],
+      ]);
+    });
     await it("tab labels in any script: the page opens at the top", async () => {
       await page.goto(`${origin}/test/tabs-scripts`);
       await page.waitForTimeout(300);
