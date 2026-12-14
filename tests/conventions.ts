@@ -13,7 +13,9 @@
  * is off or unset; HTML from a slot does not. Rule 9: a text node of three or
  * more words warns as hardcoded copy, unless it sits in `aria-hidden` or
  * `role="img"`, is a `{prop}`, a comment or entities, or lives in the demo's
- * components. Runs on a copy of src/.
+ * components. Rule 10: the same block of three or more declarations in three
+ * components, or a class role such as `_badge` in three content components,
+ * warns as repeated CSS. Runs on a copy of src/.
  *
  * Usage
  *   npm run test:conventions
@@ -169,6 +171,84 @@ for (const name of ["CopyProbe", "StyleGuideProbe"])
 assert.ok(
   check().ok,
   "the copy probes are gone and the framework passes again",
+);
+
+// Rule 10: the same block of 3 or more declarations in three components is
+// one warning, whatever the order, spacing or nested blocks; so is a class
+// role (`_badge`) in three content components. Warnings only.
+const badge = (family: string, decls: string[], hover: string) =>
+  `<span class="${family}_badge"></span>
+<style is:global>
+  @layer components {
+    .${family}_badge {
+      ${decls.join("\n      ")}
+      &:hover { opacity: ${hover}; }
+      @media (width >= 48rem) { padding: 2rem; }
+    }
+  }
+</style>
+`;
+const four = [
+  "display: inline-flex;",
+  "padding: 0.25rem 0.75rem;",
+  "border-radius: 99rem;",
+  "background-color: var(--background);",
+];
+const probes = {
+  PriceProbe: badge("price", four, "0.8"),
+  TeamProbe: badge("team", [...four].reverse(), "0.8"),
+  FaqProbe: badge(
+    "faq",
+    [
+      "Border-Radius :  99rem;",
+      "background-color:var(--background);",
+      "display:  inline-flex;",
+      "padding: 0.25rem   0.75rem;",
+    ],
+    "0.5",
+  ),
+};
+for (const [name, text] of Object.entries(probes))
+  writeFileSync(join(copyDir, `${name}.astro`), text);
+({ ok, out } = check());
+assert.ok(ok, `repeated CSS only warns\n${out}`);
+const files3 = Object.keys(probes)
+  .sort()
+  .map((n) => `src/components/content/${n}.astro`);
+const same = out.split("\n").filter((l) => l.includes("same declarations"));
+assert.deepEqual(
+  same.map((l) => l.trim()),
+  [
+    `same declarations in ${files3.join(", ")} — make it one component or a variant (TRIX.md → Variants over new components)`,
+  ],
+  "one warning for the block, nested blocks, order and spacing aside",
+);
+const role = out.split("\n").filter((l) => l.includes("_badge in"));
+assert.deepEqual(
+  role.map((l) => l.trim()),
+  [
+    `_badge in ${files3.join(", ")} — compare their rules; a shared part becomes a library component or a variant, a look-alike stays`,
+  ],
+  "one warning for the role",
+);
+
+// One file with three of the four declarations no longer shares the block, but
+// still uses the role.
+writeFileSync(
+  join(copyDir, "FaqProbe.astro"),
+  badge("faq", four.slice(0, 3), "0.8"),
+);
+({ ok, out } = check());
+assert.ok(ok, "still only a warning");
+assert.ok(!out.includes("same declarations"), "three of four is another block");
+assert.match(out, /_badge in .*FaqProbe\.astro.* — compare their rules/);
+
+for (const name of Object.keys(probes)) rmSync(join(copyDir, `${name}.astro`));
+({ ok, out } = check());
+assert.ok(ok, "the CSS probes are gone and the framework passes again");
+assert.ok(
+  !out.includes("same declarations") && !out.includes("compare their rules"),
+  "the template repeats no CSS",
 );
 
 mkdirSync(join(root, "src/components/probe"));

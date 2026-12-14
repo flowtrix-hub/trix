@@ -26,6 +26,10 @@
  *      section or global component is a prop's default, not markup (a
  *      warning for now).
  *
+ *  10. No repeated CSS: the same block of three or more declarations in three
+ *      components, or the same class role (`_badge`) in three content or
+ *      section components, is a warning to share it or compare the rules.
+ *
  *   The CMS-ready rules fail the run while `CMS_READY` is true in
  *   src/consts.ts, and only print as warnings while it is false or unset.
  */
@@ -420,13 +424,15 @@ for (const { path, text } of sources) {
 // `{prop}` is not text. A warning for now; the demo's own components are not
 // CMS content.
 const blank = (s: string) => s.replace(/[^\n]/g, " ");
+const isDemo = (path: string) =>
+  /\/(StyleGuide\w*|ComponentGallery)\.astro$/.test(path);
 const voids =
   /^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i;
 const hidden = /\b(aria-hidden\s*=\s*["']true["']|role\s*=\s*["']img["'])/;
 for (const { path, text: source } of sources) {
   if (
     !/^src\/components\/(content|section|global)\/.*\.astro$/.test(path) ||
-    /\/(StyleGuide\w*|ComponentGallery)\.astro$/.test(path)
+    isDemo(path)
   )
     continue;
   let text = source
@@ -464,6 +470,68 @@ for (const { path, text: source } of sources) {
   }
   read(text.length);
 }
+
+// 10. Repeated CSS (TRIX.md → CMS-ready). A warning, never an error.
+// (a) A rule's own declarations (nested blocks left out) of three or more,
+// the same in three components once the property is lowercased, the spacing
+// collapsed and the order ignored. (b) A class role, the part after the
+// family's `_` (`price_badge` → `badge`, `_wrap` excepted), in three content or
+// section components: only their rules can say whether it is a copy.
+// ponytail: a brace-depth walker, not a CSS parser; a `;` inside a url() splits.
+const blocks = new Map<string, Set<string>>();
+const cssRoles = new Map<string, Set<string>>();
+for (const { path, text } of sources) {
+  if (!/^src\/components\/.*\.astro$/.test(path)) continue;
+  const inLibrary =
+    /^src\/components\/(content|section)\//.test(path) && !isDemo(path);
+  for (const [, css] of text.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)) {
+    const clean = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    const own: string[][] = [[]];
+    let buf = "";
+    const decl = () => {
+      const i = buf.indexOf(":");
+      if (i > 0)
+        own.at(-1)!.push(
+          `${buf.slice(0, i).trim().toLowerCase()}:${buf
+            .slice(i + 1)
+            .trim()
+            .replace(/\s+/g, " ")}`,
+        );
+      buf = "";
+    };
+    for (const c of clean) {
+      if (c === ";") decl();
+      else if (c === "{") {
+        buf = "";
+        own.push([]);
+      } else if (c === "}") {
+        decl();
+        const rule = own.pop() ?? [];
+        if (rule.length >= 3) {
+          const key = rule.sort().join(";");
+          blocks.set(key, (blocks.get(key) ?? new Set()).add(path));
+        }
+      } else buf += c;
+    }
+    if (inLibrary)
+      for (const [, role] of clean.matchAll(
+        /\.[a-z][a-z0-9-]*(_[a-z][a-z0-9-]*)/g,
+      ))
+        if (role !== "_wrap")
+          cssRoles.set(role, (cssRoles.get(role) ?? new Set()).add(path));
+  }
+}
+const list = (set: Set<string>) => [...set].sort().join(", ");
+for (const paths of blocks.values())
+  if (paths.size >= 3)
+    warnings.push(
+      `same declarations in ${list(paths)} — make it one component or a variant (TRIX.md → Variants over new components)`,
+    );
+for (const [role, paths] of cssRoles)
+  if (paths.size >= 3)
+    warnings.push(
+      `${role} in ${list(paths)} — compare their rules; a shared part becomes a library component or a variant, a look-alike stays`,
+    );
 
 if (notes.length)
   console.log(`Contrast kept below AA on purpose:\n  ${notes.join("\n  ")}`);
