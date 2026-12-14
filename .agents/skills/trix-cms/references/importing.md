@@ -31,13 +31,15 @@ reject, `CMS_READY` stays `false` and `PROJECT.md` says why.
 | title, description, canonical, share image   | the CMS's own page SEO fields, not block fields                     |
 | the variant props (`theme`, `align`, `size`) | a choice on the block; the look changes, never the content's shape  |
 
-A prop left empty renders its default, so a block never needs every field.
+A prop the page leaves out renders the design's default. An empty string or
+`null` renders empty. So the import leaves out a field the editor left blank,
+or the CMS sends nothing for it.
 
 ## What is not content
 
-Anything `aria-hidden`, and anything inside a `role="img"` mock-up. They are
-decoration, and the CMS gets no field for them. A mock-up's `label` prop is
-its screen-reader text: it is a field, and it changes when the content does.
+Anything `aria-hidden`, and anything inside a `role="img"` mock-up is decoration.
+Nothing in them is a field. The `label` prop that names a mock-up for screen
+readers is a field, and it changes with the content.
 
 ## A shared view
 
