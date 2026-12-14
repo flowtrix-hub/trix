@@ -255,6 +255,59 @@ const long = Array.from({ length: 40 }, () => "word").join(" ");
     <div><Badge id="b-rtl" live>مباشر</Badge></div>
   </Section>
 </Layout>`,
+  "section-header.astro": `---
+import Layout from "@/layouts/BaseLayout.astro";
+import Section from "@/components/wrapper/Section.astro";
+import SectionHeader from "@/components/wrapper/SectionHeader.astro";
+import Eyebrow from "@/components/typography/Eyebrow.astro";
+import Heading from "@/components/typography/Heading.astro";
+import Paragraph from "@/components/typography/Paragraph.astro";
+import ButtonWrapper from "@/components/wrapper/ButtonWrapper.astro";
+import Button from "@/components/Button.astro";
+---
+<Layout title="SectionHeader">
+  <Section>
+    <SectionHeader id="split">
+      <div>
+        <Eyebrow>Label</Eyebrow>
+        <Heading>A heading that says what the section is for</Heading>
+        <Paragraph>One line of support under it, as a lede.</Paragraph>
+      </div>
+      <Button element="link" href="/">Action</Button>
+    </SectionHeader>
+    <SectionHeader id="split-bare">
+      <div>
+        <Eyebrow>Label</Eyebrow>
+        <Heading>A title with no action</Heading>
+      </div>
+    </SectionHeader>
+    <SectionHeader id="split-two">
+      <div>
+        <Eyebrow>Label</Eyebrow>
+        <Heading>A title with two actions</Heading>
+        <Paragraph>Support.</Paragraph>
+      </div>
+      <ButtonWrapper>
+        <Button element="link" href="/">One</Button>
+        <Button element="link" href="/" emphasis="secondary">Two</Button>
+      </ButtonWrapper>
+    </SectionHeader>
+    <SectionHeader id="centered" align="centered">
+      <Eyebrow>Label</Eyebrow>
+      <Heading>A centred heading</Heading>
+      <Paragraph>One line of support under it, as a lede.</Paragraph>
+    </SectionHeader>
+    <SectionHeader id="split-rtl" dir="rtl" lang="ar">
+      <div>
+        <Eyebrow>تسمية</Eyebrow>
+        <Heading>عنوان القسم</Heading>
+        <Paragraph>سطر واحد تحته.</Paragraph>
+      </div>
+      <Button element="link" href="/">إجراء</Button>
+    </SectionHeader>
+    <div id="off"><SectionHeader render={false}><p>Never printed</p></SectionHeader></div>
+  </Section>
+</Layout>`,
   "breadcrumbs-head.astro": `---
 import Layout from "@/layouts/BaseLayout.astro";
 import Breadcrumbs from "@/components/global/Breadcrumbs.astro";
@@ -522,6 +575,131 @@ try {
       assert.ok(
         box.right - text.right >= padding + dot,
         `${box.right - text.right} < ${padding} + ${dot}`,
+      );
+    });
+    // A box's edges, in the page's coordinates.
+    const edges = (selector: string) =>
+      page
+        .locator(selector)
+        .evaluate((el) => el.getBoundingClientRect().toJSON());
+    await it("SectionHeader split: the action beside the title, bottoms aligned; stacked on a phone", async () => {
+      try {
+        await page.goto(`${origin}/test/section-header`);
+        assert.equal(
+          await page.locator("header.section-header_wrap#split").count(),
+          1,
+        );
+        const wide = {
+          title: await edges("#split > div"),
+          action: await edges("#split .button_wrap"),
+        };
+        assert.ok(
+          wide.action.left > wide.title.right,
+          `${wide.action.left} <= ${wide.title.right}`,
+        );
+        assert.ok(
+          Math.abs(wide.action.bottom - wide.title.bottom) <= 1,
+          `${wide.action.bottom} vs ${wide.title.bottom}`,
+        );
+        await page.setViewportSize({ width: 390, height: 844 });
+        const phone = {
+          title: await edges("#split > div"),
+          action: await edges("#split .button_wrap"),
+        };
+        assert.ok(
+          phone.action.top >= phone.title.bottom,
+          `${phone.action.top} < ${phone.title.bottom}`,
+        );
+        assert.equal(phone.action.left, phone.title.left);
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
+    });
+    await it("SectionHeader split with no action or two buttons", async () => {
+      const bare = {
+        header: await edges("#split-bare"),
+        title: await edges("#split-bare > div"),
+      };
+      assert.ok(
+        Math.abs(bare.title.width - bare.header.width) <= 1,
+        `${bare.title.width} vs ${bare.header.width}`,
+      );
+      const title = await edges("#split-two > :first-child");
+      const [one, two] = await Promise.all([
+        edges("#split-two .button_wrap >> nth=0"),
+        edges("#split-two .button_wrap >> nth=1"),
+      ]);
+      assert.equal(one.top, two.top);
+      assert.ok(one.left > title.right && two.left > title.right);
+    });
+    await it("SectionHeader centered: centred from 48rem, left on a phone", async () => {
+      try {
+        assert.equal(
+          await page
+            .locator("#centered")
+            .evaluate((el) => el.classList.contains("centered")),
+          true,
+        );
+        assert.equal(
+          await page
+            .locator("#split")
+            .evaluate((el) => el.classList.contains("centered")),
+          false,
+        );
+        assert.equal(
+          await page
+            .locator("#centered .heading")
+            .evaluate((el) => getComputedStyle(el).textAlign),
+          "center",
+        );
+        const header = await edges("#centered");
+        const eyebrow = await edges("#centered .eyebrow_wrap");
+        assert.ok(
+          Math.abs(
+            eyebrow.left + eyebrow.width / 2 - (header.left + header.width / 2),
+          ) <= 1,
+          `${eyebrow.left} ${eyebrow.width} in ${header.left} ${header.width}`,
+        );
+        await page.setViewportSize({ width: 390, height: 844 });
+        const small = {
+          header: await edges("#centered"),
+          eyebrow: await edges("#centered .eyebrow_wrap"),
+        };
+        assert.equal(small.eyebrow.left, small.header.left);
+        assert.notEqual(
+          await page
+            .locator("#centered .heading")
+            .evaluate((el) => getComputedStyle(el).textAlign),
+          "center",
+        );
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
+    });
+    await it("SectionHeader trims the margin above its first text and below its last", async () => {
+      for (const id of ["split", "centered"]) {
+        const header = await edges(`#${id}`);
+        const first = await edges(`#${id} .eyebrow_text`);
+        const last = await edges(`#${id} p.text`);
+        assert.ok(
+          Math.abs(first.top - header.top) <= 1,
+          `${id}: ${first.top} vs ${header.top}`,
+        );
+        assert.ok(
+          Math.abs(last.bottom - header.bottom) <= 1,
+          `${id}: ${last.bottom} vs ${header.bottom}`,
+        );
+      }
+    });
+    await it("right to left: a split header's action is on the left", async () => {
+      const title = await edges("#split-rtl > div");
+      const action = await edges("#split-rtl .button_wrap");
+      assert.ok(action.right < title.left, `${action.right} >= ${title.left}`);
+    });
+    await it("SectionHeader with render false prints nothing, its slot included", async () => {
+      assert.equal(
+        await page.locator("#off").evaluate((el) => el.children.length),
+        0,
       );
     });
     await it("Breadcrumbs prints no JSON-LD; the page's head carries the trail", async () => {

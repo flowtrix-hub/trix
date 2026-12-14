@@ -1,0 +1,87 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"header"> & {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** `split` puts the action beside the title block from 48rem; `centered` centres one column from 48rem. */
+  align?: "split" | "centered";
+};
+
+const { render = true, align = "split", class: extra, ...passed } = Astro.props;
+
+const classes = ["section-header_wrap"];
+if (align !== "split") classes.push(align);
+if (extra) classes.push(extra);
+---
+
+{
+  render && (
+    <header class={classes.join(" ")} {...passed}>
+      <slot />
+    </header>
+  )
+}
+
+<style is:global>
+  @layer components {
+    /*
+      Layout only: the section passes its own heading, text and action into
+      it. The first and last margins are trimmed as .margin-trim does, on the
+      header's children and, in a split, on its title block's.
+    */
+    .section-header_wrap {
+      --_alignment: start;
+      display: flex;
+      flex-direction: column;
+      align-items: start;
+      gap: var(--space-6);
+
+      & > :first-child,
+      &:not(.centered) > * > :first-child {
+        margin-top: 0;
+      }
+
+      & > :last-child,
+      &:not(.centered) > * > :last-child {
+        margin-bottom: 0;
+      }
+
+      /* The title block lays its text out as ContentWrapper's columns do. */
+      &:not(.centered) > :first-child {
+        display: flex;
+        flex-direction: column;
+        align-items: start;
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+
+      /* A split's action is spaced by the header's gap. */
+      &:not(.centered) > .button-wrapper {
+        margin-top: 0;
+      }
+
+      @media (width >= 48rem) {
+        flex-direction: row;
+        align-items: end;
+        justify-content: space-between;
+
+        & > :is(.button_wrap, .button-wrapper) {
+          flex: none;
+        }
+      }
+
+      /* The text keeps its own rhythm; the heading and the lede set the space. */
+      &.centered {
+        gap: 0;
+
+        @media (width >= 48rem) {
+          --_alignment: center;
+          flex-direction: column;
+          align-items: center;
+          text-align: center;
+        }
+      }
+    }
+  }
+</style>

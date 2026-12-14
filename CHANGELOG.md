@@ -85,6 +85,11 @@ Every Trix site is ready for a CMS from its first section.
 - **`Tag`** labels a feature or a step in uppercase, green or neutral, as a
   `span` or, with `tag="li"`, a list item. Its padding is in
   `Components — tag`. `Eyebrow`'s `tag` variant stays as it is.
+- **`SectionHeader`** is the header at the top of a section, with layout and
+  no copy: `align="split"` puts the action beside the title block from 48rem,
+  bottoms aligned, and `align="centered"` centres one column from 48rem. On a
+  phone both stack and align left. The text keeps its own margins, trimmed at
+  the header's top and bottom.
 
 ## 1.2.4 — 2026-12-14
 
