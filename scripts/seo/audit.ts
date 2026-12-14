@@ -54,17 +54,20 @@ const max = Number(opts.max ?? 500);
 
 // The CMS-ready checks judge a Trix project's own build, never a source site
 // read with --url.
-const cmsReady =
+const consts =
   typeof opts.dir === "string" &&
   opts.cms !== "off" &&
   existsSync("src/consts.ts")
-    ? readFileSync("src/consts.ts", "utf8").match(
-        /export const CMS_READY\b[^=]*=\s*(true|false)/,
-      )?.[1]
-    : undefined;
-// The demo routes show every component at once, not a run of sections.
+    ? readFileSync("src/consts.ts", "utf8")
+    : "";
+const setting = (name: string) =>
+  new RegExp(`export const ${name}\\b[^=]*=\\s*(true|false)`).exec(consts)?.[1];
+const cmsReady = setting("CMS_READY");
+// While DEMO_PAGES is on, the demo routes show every component at once, not
+// a run of sections. With it off, those paths are the site's own pages.
+const demo = setting("DEMO_PAGES") === "true";
 const cmsLeftOut = (path: string) =>
-  /^\/(style-guide|components)(\/|$)/.test(path);
+  demo && /^\/(style-guide|components)(\/|$)/.test(path);
 
 type Finding = { level: "error" | "warning"; page: string; issue: string };
 const findings: Finding[] = [];
@@ -259,19 +262,22 @@ const visit = async (page: import("playwright-core").Page, path: string) => {
           (i) =>
             (i as HTMLImageElement).currentSrc || i.getAttribute("src") || "",
         ),
-        // Anything but a section, a loose script or style included. JSON-LD
-        // has a check of its own.
-        mainChildren: [...(q("main")?.children ?? [])]
-          .filter(
-            (el) =>
-              el.tagName !== "SECTION" &&
-              !el.matches('script[type="application/ld+json"]'),
-          )
-          .map((el) =>
-            [el.tagName.toLowerCase(), el.classList[0]]
+        // Anything but a section, loose text, a script or a style included.
+        // JSON-LD has a check of its own.
+        mainChildren: [...(q("main")?.childNodes ?? [])].flatMap((node) => {
+          if (node.nodeType === Node.TEXT_NODE) {
+            const text = node.textContent?.trim().replace(/\s+/g, " ");
+            return text ? [`text "${text.slice(0, 30)}"`] : [];
+          }
+          if (!(node instanceof Element) || node.tagName === "SECTION")
+            return [];
+          if (node.matches('script[type="application/ld+json"]')) return [];
+          return [
+            [node.tagName.toLowerCase(), node.classList[0]]
               .filter(Boolean)
               .join("."),
-          ),
+          ];
+        }),
         ldInBody: document.querySelectorAll(
           'body script[type="application/ld+json"]',
         ).length,

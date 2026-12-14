@@ -127,7 +127,7 @@ writeFileSync(
   join(cms, "dist/index.html"),
   doc(
     "Home",
-    `<main><section><h1>One</h1></section><div class="x y"></div><script>1</script><section><h1>Two</h1></section></main>` +
+    `<main><section><h1>One</h1></section>Loose words<div class="x y"></div><script>1</script><section><h1>Two</h1></section></main>` +
       ld(`{ ${context}, "@type": "Organization" }`) +
       `<img alt="" src="a.png"><span aria-hidden="true"><img alt="" src="b.png"></span>` +
       `<a href="/plain">plain</a> <a href="/style-guide">style guide</a>`,
@@ -161,12 +161,21 @@ const inBody = /JSON-LD block\(s\) in <body>/;
 const emptyAlt = /content image with empty alt/;
 const manyH1 = /h1 elements/;
 
-const on = cmsFindings("export const CMS_READY: boolean = true;");
+const ready =
+  "export const CMS_READY: boolean = true;\nexport const DEMO_PAGES: boolean = true;";
+const on = cmsFindings(ready);
 assert.equal(find(on, between)?.level, "error", "a div between sections");
-assert.match(find(on, between)!.issue, /div\.x/);
+assert.ok(
+  on.some((f) => /<main> holds div\.x between/.test(f.issue)),
+  "named by its tag and first class",
+);
 assert.ok(
   on.some((f) => /<main> holds script between/.test(f.issue)),
   "a loose script between sections is flagged too: it belongs inside its section",
+);
+assert.ok(
+  on.some((f) => /<main> holds text "Loose words" between/.test(f.issue)),
+  "loose text between sections is flagged too",
 );
 assert.equal(find(on, inBody)?.level, "error", "JSON-LD in the body");
 assert.equal(find(on, emptyAlt)?.level, "error", "a content image, alt empty");
@@ -184,7 +193,21 @@ assert.equal(
 assert.equal(
   find(on, between, "/style-guide"),
   undefined,
-  "the demo routes are left out",
+  "the demo routes are left out while DEMO_PAGES is on",
+);
+assert.equal(
+  find(
+    cmsFindings(
+      ready.replace(
+        "DEMO_PAGES: boolean = true",
+        "DEMO_PAGES: boolean = false",
+      ),
+    ),
+    between,
+    "/style-guide",
+  )?.level,
+  "error",
+  "with DEMO_PAGES off, /style-guide is one of the site's own pages",
 );
 
 const off = cmsFindings("export const CMS_READY = false;");
