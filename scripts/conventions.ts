@@ -620,12 +620,13 @@ for (const [role, paths] of cssRoles)
     );
 
 // 11. Prop docs (TRIX.md → CMS-ready). A prop with no doc comment tells the CMS
-// import guide nothing about what it holds.
+// import guide nothing about what it holds; `class` explains itself, as it does
+// to audit-props.
 for (const { path } of sources) {
   if (!/^src\/components\/(content|section|global)\/.*\.astro$/.test(path))
     continue;
   for (const { name, doc } of readComponent(join(root, path)).props)
-    if (doc === null)
+    if (doc === null && name !== "class")
       cmsProblem(
         `${path}  prop "${name}" has no doc comment — one line on what it holds; the CMS import guide reads it`,
       );

@@ -324,6 +324,7 @@ interface Props extends Pick<ComponentProps<typeof Section>, "render"> {
   /** Shown above. */
   eyebrow?: string;
   heading?: string;
+  class?: string;
 }
 const { eyebrow, heading } = Astro.props;
 ---
@@ -336,7 +337,11 @@ assert.match(
   out,
   /DocProbe\.astro {2}prop "heading" has no doc comment — one line on what it holds; the CMS import guide reads it/,
 );
-assert.doesNotMatch(out, /prop "(eyebrow|render)"/, "documented props pass");
+assert.doesNotMatch(
+  out,
+  /prop "(eyebrow|render|class)"/,
+  "documented props pass, and `class` explains itself",
+);
 writeFileSync(
   consts,
   constsText.replace(ready, "export const CMS_READY = false;"),
