@@ -115,16 +115,16 @@ alt. Checks that
 read source join `scripts/conventions.ts` (`npm run check`). Both run in CI
 today, so nothing new is wired.
 
-| Check                  | Runs in             | Fails when                                                                                                     | Level   |
-| ---------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------- | ------- |
-| Sections only          | `seo` (built HTML)  | `<main>` has a child that is not a `<section>`, a sibling `<script>` included                                  | error   |
-| JSON-LD in head        | `seo`               | an `application/ld+json` script sits inside `<body>`                                                           | error   |
-| One h1                 | `seo`               | zero h1s (already an error) or more than one (today a warning; becomes an error)                              | error   |
-| Content image alt      | `seo`               | an `<img>` with empty `alt` outside `[aria-hidden="true"]` or `[role="img"]`                                   | error   |
-| Hardcoded copy         | `check` (templates) | a text node of 3+ words in `src/components/content/`, `section/` or `global/` markup, outside `aria-hidden` or `role="img"`, that is not a `{}` expression | warning |
-| No HTML props          | `check`             | `set:html` takes a value from `Astro.props`                                                                    | error   |
-| Repeated CSS           | `check`             | the same declaration block, or the same class root such as `_badge`, in three or more components               | warning |
-| Prop docs              | `audit-props`       | a prop has no doc comment: already reported today, so only documented                                          | —       |
+| Check             | Runs in             | Fails when                                                                                                                                                 | Level   |
+| ----------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Sections only     | `seo` (built HTML)  | `<main>` has a child that is not a `<section>`, a sibling `<script>` included                                                                              | error   |
+| JSON-LD in head   | `seo`               | an `application/ld+json` script sits inside `<body>`                                                                                                       | error   |
+| One h1            | `seo`               | zero h1s (already an error) or more than one (today a warning; becomes an error)                                                                           | error   |
+| Content image alt | `seo`               | an `<img>` with empty `alt` outside `[aria-hidden="true"]` or `[role="img"]`                                                                               | error   |
+| Hardcoded copy    | `check` (templates) | a text node of 3+ words in `src/components/content/`, `section/` or `global/` markup, outside `aria-hidden` or `role="img"`, that is not a `{}` expression | warning |
+| No HTML props     | `check`             | `set:html` takes a value from `Astro.props`                                                                                                                | error   |
+| Repeated CSS      | `check`             | the same declaration block, or the same class root such as `_badge`, in three or more components                                                           | warning |
+| Prop docs         | `audit-props`       | a prop has no doc comment: already reported today, so only documented                                                                                      | —       |
 
 **`CMS_READY`, a switch for existing sites.** A new setting in
 `src/consts.ts`, `true` in the template. While it is `false`, the

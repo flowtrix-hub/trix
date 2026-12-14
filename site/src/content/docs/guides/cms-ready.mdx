@@ -1,0 +1,66 @@
+---
+title: CMS-ready
+description: Every Trix site is built so a CMS can fill any page — copy as props, pages as runs of sections, structured data in the head — and npm run seo checks it.
+order: 5.4
+badge: New
+---
+
+A Trix site is ready for a CMS from its first section. Whether the copy later
+comes from Webflow, WordPress, Sanity or a spreadsheet, an import fills the
+pages without anyone rewriting their markup. Nothing is chosen for the owner:
+the site works with no CMS at all, and renders exactly the design.
+
+## The rules
+
+The full list is in `TRIX.md` → CMS-ready. In short:
+
+- **Copy is props.** Every heading, paragraph, label, link, list item,
+  caption, stat and content image in a section, and in `Nav` and `Footer`,
+  is an optional prop whose default is the design's copy.
+- **Repeated items are one array**, typed with an exported item type, never
+  `card1Title`, `card2Title`.
+- **No HTML in a copy prop.** A heading with an accent part takes one prop
+  per part. Rich text goes through `RichText`.
+- **A page is a run of sections.** Each band is a content block in
+  `src/components/content/`, and a page writes only those, one after another.
+  A section's script goes inside its root.
+- **Structured data lives in the head**, built with `src/utils/schema.ts`
+  and passed to the layout's `schema`.
+- **Decoration is marked**: `aria-hidden`, or `role="img"` with a label, and
+  nothing inside it is a CMS field.
+
+A heading over three tips, as a content block and its page:
+
+```astro
+<Layout title="Viewing nights">
+  <TipsGrid theme="dark" paddingBottom="large" />
+</Layout>
+```
+
+`TipsGrid` holds the section, its heading and a `Grid` of `Card`s, and takes
+`heading` and `tips` as props. `TRIX.md` → Building a page has the whole
+file.
+
+## The checks
+
+`npm run seo` reads the built pages and fails one whose `<main>` holds
+anything but sections, whose `<body>` holds JSON-LD, whose content image has
+an empty `alt` outside `aria-hidden` or `role="img"`, or which has more than
+one h1. The demo routes are left out.
+
+`CMS_READY` in `src/consts.ts` is `true` in a new project. While it is
+`false`, the same findings are warnings. An upgrade brings an existing site
+in at `false`, so its CI stays green, and it stays `false` where the owner
+keeps something a check rejects, such as two h1s from a migrated source.
+
+## Proving a refactor
+
+Moving copy into props should change nothing a visitor sees:
+
+```bash
+npm run build && npm run snapshot
+# move the copy into props
+npm run snapshot:diff
+```
+
+`snapshot:diff` builds again and names every file that differs.

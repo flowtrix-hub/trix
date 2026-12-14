@@ -32,10 +32,12 @@
 ### Task 1: Snapshot scripts
 
 **Files:**
+
 - Create: `scripts/snapshot.ts`, `tests/snapshot.ts`
 - Modify: `package.json` (scripts), `.github/workflows/ci.yml` (one step after `test:seo`)
 
 **Interfaces:**
+
 - Produces: `node scripts/snapshot.ts save [--dist dist] [--to .trix/snapshot]` copies the build aside. `node scripts/snapshot.ts diff [--dist dist] [--to .trix/snapshot]` exits 0 when every file is identical, 1 on any difference (one line per file: `changed: <path>`, `added: <path>`, `removed: <path>`), 2 when there is no snapshot. npm scripts: `"snapshot": "node scripts/snapshot.ts save"`, `"snapshot:diff": "npm run build && node scripts/snapshot.ts diff"`, `"test:snapshot": "node tests/snapshot.ts"`.
 
 - [ ] **Step 1: Write `tests/snapshot.ts`** in the style of `tests/seo.ts` (a scratch folder from `mkdtempSync`, `spawnSync` with `cwd` there):
@@ -63,9 +65,11 @@ assert.equal(run("diff", "--to", "nowhere").status, 2, "no snapshot");
 ### Task 2: `CMS_READY` and the built-output checks
 
 **Files:**
+
 - Modify: `src/consts.ts` (new setting after `NOINDEX_ROUTES`), `scripts/seo/audit.ts`, `tests/seo.ts`, `.github/workflows/ci.yml` (`node scripts/seo/audit.ts --dir site/dist --cms off`)
 
 **Interfaces:**
+
 - Produces: `export const CMS_READY: boolean = true;` in `src/consts.ts`, doc comment: the CMS-ready checks in `npm run seo` fail while true and warn while false; `/trix-upgrade` brings it in false and `/trix-cms-ready` sets it true.
 - Produces: audit flag `--cms off`, which skips the group. The audit reads `src/consts.ts` from `process.cwd()` with `/export const CMS_READY\b[^=]*=\s*(true|false)/`. No file or no match: the group is skipped.
 - Produces: three new `Page` fields collected in the existing `page.evaluate`: `mainChildren: string[]` (each child of `main` that is not a `SECTION`, as `tag` or `tag.firstClass`), `ldInBody: number` (`body script[type="application/ld+json"]`), `emptyAltContent: string[]` (sources of `img[alt=""]` with no ancestor `[aria-hidden="true"], [role="img"]`).
@@ -86,9 +90,14 @@ const off = levelsFor("export const CMS_READY = false;"); // no type: Review Foc
 assert.equal(off.between, "warning");
 assert.equal(off.h1, "warning");
 assert.equal(levelsFor(null).between, undefined, "no consts: skipped"); // Review Focus 1
-assert.equal(levelsFor("export const CMS_READY: boolean = true;", "--cms", "off").between, undefined);
+assert.equal(
+  levelsFor("export const CMS_READY: boolean = true;", "--cms", "off").between,
+  undefined,
+);
 // The existing `site/` pages have no <main>: Review Focus 2
-assert.ok(!findingsOf("site").some((f) => /between its sections/.test(f.issue)));
+assert.ok(
+  !findingsOf("site").some((f) => /between its sections/.test(f.issue)),
+);
 ```
 
 - [ ] **Step 2:** `npm run test:seo` fails on the new assertions.
@@ -99,17 +108,25 @@ assert.ok(!findingsOf("site").some((f) => /between its sections/.test(f.issue)))
 ### Task 3: `Img` marks its ornament
 
 **Files:**
+
 - Modify: `src/components/media/Img.astro` (both the `<img>` and `<Image>` branches), `tests/components.ts`, `site/src/content/docs/components/img.mdx`
 
 **Interfaces:**
+
 - Produces: `"aria-hidden": alt ? undefined : "true"`, placed before `...passed` so a caller's own attribute still wins. `Card` without `imageAlt` inherits it through `Img`.
 
 - [ ] **Step 1: Write the test** `"an Img without alt is hidden as ornament; one with alt is not"`: a page `img-alt.astro` with `<Img src={…} />` and `<Img src={…} alt="A dome" />` from a fixture asset.
 
 ```ts
-assert.equal(await page.locator("img").nth(0).getAttribute("aria-hidden"), "true");
+assert.equal(
+  await page.locator("img").nth(0).getAttribute("aria-hidden"),
+  "true",
+);
 assert.equal(await page.locator("img").nth(0).getAttribute("alt"), "");
-assert.equal(await page.locator("img").nth(1).getAttribute("aria-hidden"), null); // Review Focus 4
+assert.equal(
+  await page.locator("img").nth(1).getAttribute("aria-hidden"),
+  null,
+); // Review Focus 4
 ```
 
 - [ ] **Step 2:** `npm run test:components` fails on the first assertion.
@@ -120,18 +137,31 @@ assert.equal(await page.locator("img").nth(1).getAttribute("aria-hidden"), null)
 ### Task 4: Breadcrumbs' trail goes in the head
 
 **Files:**
+
 - Modify: `src/utils/schema.ts`, `src/components/global/Breadcrumbs.astro`, `src/components/content/ComponentGallery.astro` (its `<Breadcrumbs>` call and the page's `schema`), `site/src/content/docs/components/breadcrumbs.mdx`, `site/src/content/docs/guides/seo.mdx` (line 25), `tests/components.ts`
 
 **Interfaces:**
+
 - Produces: `export function breadcrumbTrail(items: { label: string; href?: string }[], url: URL): Schema` in `src/utils/schema.ts`: the mapping `Breadcrumbs` does today (the last step without `href` gets `pagePath(url)`), returned through `breadcrumbList`. Breadcrumbs loses its `schema` prop and the `JsonLd` import; a page passes `breadcrumbTrail(items, Astro.url)` to the layout's `schema`.
 
 - [ ] **Step 1: Write the test** `"Breadcrumbs prints no JSON-LD; the page's head carries the trail"`: a page `breadcrumbs-head.astro` passing `schema={[breadcrumbTrail(items, Astro.url)]}` and rendering `<Breadcrumbs items={items} />`.
 
 ```ts
-assert.equal(await page.locator('body script[type="application/ld+json"]').count(), 0);
-const ld = JSON.parse(await page.locator('head script[type="application/ld+json"]').first().textContent());
+assert.equal(
+  await page.locator('body script[type="application/ld+json"]').count(),
+  0,
+);
+const ld = JSON.parse(
+  await page
+    .locator('head script[type="application/ld+json"]')
+    .first()
+    .textContent(),
+);
 assert.equal(ld["@type"], "BreadcrumbList");
-assert.equal(ld.itemListElement.at(-1).item, `${siteUrl}/test/breadcrumbs-head`);
+assert.equal(
+  ld.itemListElement.at(-1).item,
+  `${siteUrl}/test/breadcrumbs-head`,
+);
 ```
 
 - [ ] **Step 2:** `npm run test:components` fails: `breadcrumbTrail` is not exported.
@@ -142,10 +172,12 @@ assert.equal(ld.itemListElement.at(-1).item, `${siteUrl}/test/breadcrumbs-head`)
 ### Task 5: Nav and Footer take their copy as props
 
 **Files:**
+
 - Create: `src/utils/nav.ts`
 - Modify: `src/components/global/Nav.astro`, `src/components/global/Footer.astro`, `tests/components.ts`, `site/src/content/docs/components/nav.mdx`, `site/src/content/docs/components/footer.mdx`
 
 **Interfaces:**
+
 - Produces in `src/utils/nav.ts`: `export type NavItem = { label: string; href: string }` and `export function defaultLinks(): NavItem[]`, returning Home, then Style Guide and Components while `DEMO_PAGES` is on (today's links, in today's order).
 - Nav: `links?: NavItem[]` (default `defaultLinks()`), `menuLabel?: string` (default `"Menu"`, the toggle's `aria-label`), `cta?: NavItem` (default none; when given, a `Button element="link"` after `.nav_links`, inside `.nav_menu`). Footer: `links?: NavItem[]` (default `defaultLinks()`), `legal?: NavItem[]` (default `[]`; when non-empty, a list in `footer_bottom` with class `footer_legal`), `copyright?: string` (default `SITE_NAME`; the line stays `© <year> <copyright>`). Prop order: `render` first. Every prop has a one-line doc comment.
 
@@ -153,12 +185,29 @@ assert.equal(ld.itemListElement.at(-1).item, `${siteUrl}/test/breadcrumbs-head`)
 
 ```ts
 // default: exactly today's links
-assert.deepEqual(await page.locator(".nav_links a").allTextContents(), ["Home", "Style Guide", "Components"]);
+assert.deepEqual(await page.locator(".nav_links a").allTextContents(), [
+  "Home",
+  "Style Guide",
+  "Components",
+]);
 // custom
-assert.deepEqual(await page.locator(".nav_links a").allTextContents(), ["Pricing"]);
-assert.equal(await page.locator(".nav_toggle").getAttribute("aria-label"), "Open menu");
-assert.equal(await page.locator(".nav_menu").getByRole("link", { name: "Book a call" }).getAttribute("href"), "/book");
-assert.deepEqual(await page.locator(".footer_legal a").allTextContents(), ["Privacy"]);
+assert.deepEqual(await page.locator(".nav_links a").allTextContents(), [
+  "Pricing",
+]);
+assert.equal(
+  await page.locator(".nav_toggle").getAttribute("aria-label"),
+  "Open menu",
+);
+assert.equal(
+  await page
+    .locator(".nav_menu")
+    .getByRole("link", { name: "Book a call" })
+    .getAttribute("href"),
+  "/book",
+);
+assert.deepEqual(await page.locator(".footer_legal a").allTextContents(), [
+  "Privacy",
+]);
 assert.match(await page.locator(".footer_copyright").textContent(), /Acme/);
 // empty: Review Focus 5
 assert.equal(await page.locator(".nav_links a").count(), 0);
@@ -172,10 +221,12 @@ assert.equal(await page.locator(".nav_links a").count(), 0);
 ### Task 6: The template's pages become section components
 
 **Files:**
+
 - Create: `src/components/content/HeroHome.astro`, `src/components/content/NotFound.astro`
 - Modify: `src/pages/index.astro`, `src/pages/404.astro`
 
 **Interfaces:**
+
 - Both take `Pick<ComponentProps<typeof Section>, "render" | "theme" | "paddingTop" | "paddingBottom">` as TRIX.md's example shows, plus their copy:
   - `HeroHome`: `heading?: string` (default `"Trix Framework"`), `eyebrow?: string` (default `` `v${pkg.trix.version}` ``). Default paddings `"even"`. It holds today's Section, ContentWrapper, Icon and background SVG, with the same classes and style.
   - `NotFound`: `heading?: string` (`"Nothing at this address"`), `text?: string` (today's paragraph), `buttonLabel?: string` (`"Back to home"`), `buttonHref?: string` (`"/"`). Default paddings `"navoverlap"`.
@@ -189,10 +240,12 @@ assert.equal(await page.locator(".nav_links a").count(), 0);
 ### Task 7: The rules, in TRIX.md, the docs and the upgrade skill
 
 **Files:**
+
 - Modify: `TRIX.md`, `.agents/skills/trix-build/SKILL.md` (points 1 and 7 only), `.agents/skills/trix-upgrade/SKILL.md`, `site/src/content/docs/guides/seo.mdx`, `CHANGELOG.md`
 - Create: `site/src/content/docs/guides/cms-ready.mdx`
 
 **Content (from the spec, verbatim where it gives wording):**
+
 - TRIX.md: a new `## CMS-ready` section after `## Building a page`, with the spec's 11 rules and its variants rule. In "What the props are", the line "Text that varies from one use to the next is a prop; text that never varies is written into the component" becomes a pointer to rule 1. "Building a page": the tips example becomes a content block (`TipsGrid`) whose copy is props, used on the page as `<TipsGrid />`, and the paragraph "A bespoke component earns its place… is never grounds for one" says instead that every band of a page is a content block in `src/components/content/`, composed from the library's parts. "Components you build yourself": the content block row says it holds one band's copy as props. Component acceptance list, first item: a content block holds its band's copy as props; any other component must hold CSS or script. `## Checks`: the CMS-ready group in `npm run seo` and `CMS_READY`.
 - trix-build points 1 and 7: one sentence each pointing to TRIX.md → CMS-ready (the full skill rework is phase 3).
 - trix-upgrade: in the merge step, `CMS_READY` comes into an existing site as `false`, with a line in the report pointing to `/trix-cms-ready` (phase 4). Two named changes for the report: `Breadcrumbs` loses `schema` (remove the attribute from each call; where it was on, pass `breadcrumbTrail(items, Astro.url)` to the layout's `schema`), and `Img` without `alt` gains `aria-hidden`.

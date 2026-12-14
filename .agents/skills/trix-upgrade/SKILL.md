@@ -242,6 +242,27 @@ each of those changes.
 
   Record each answer under Answered.
 
+Across 1.3.0, which makes every site CMS-ready (`TRIX.md` → CMS-ready):
+
+- **`CMS_READY` comes in as `false`**, though `latest` has `true`: the site
+  was built before the rules, and `npm run seo` would fail it. The CMS-ready
+  checks then only warn. Say so in the report, and point to
+  `/trix-cms-ready`, which converts the site and sets it to `true`.
+- **`Breadcrumbs` lost its `schema` prop**, and its JSON-LD moved to the
+  head. Adopt the successor without asking, since search reads the same
+  data: drop `schema` from each `<Breadcrumbs>`, and where it was on (the
+  default), pass `breadcrumbTrail(items, Astro.url)` from
+  `@/utils/schema.ts` to the layout's `schema`, beside what the page passes
+  already.
+- **`Nav` and `Footer` take their links as props.** Where the site edited
+  their link lists, carry those links into the `links` the layout passes,
+  and keep the owner's other edits to the two files.
+- **The theme switch moved out of `Nav`'s phone menu** into the bar. Where
+  the site edited that part of `Nav`, keep the owner's version and mention
+  the change.
+- **`Img` without `alt` adds `aria-hidden="true"`.** Nothing to do; it
+  changes nothing a visitor meets. List it in the report.
+
 Across 1.2.0, two more:
 
 - **The demo pages moved.** `style-guide.astro` and `components.astro` left
