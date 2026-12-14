@@ -199,6 +199,7 @@ import logo from "@/assets/logo/logo.svg";
     <Img src="/og-image.jpg" width={1200} height={630} alt="A dome" />
     <Img src={logo} />
     <Img src={logo} alt="Trix" />
+    <Img src="/og-image.jpg" width={1200} height={630} role="img" aria-label="Sales by month" />
   </div>
 </Layout>`,
   "breadcrumbs-head.astro": `---
@@ -305,6 +306,7 @@ try {
         ["A dome", null],
         ["", "true"],
         ["Trix", null],
+        ["", null],
       ]);
     });
     await it("Breadcrumbs prints no JSON-LD; the page's head carries the trail", async () => {
@@ -381,6 +383,29 @@ try {
           0,
           "not inside the menu",
         );
+        // Focus follows what the eye sees: the switch, then the button, then
+        // the open menu's links.
+        const focusIn = () =>
+          page.evaluate(() =>
+            document.activeElement?.closest(".nav_theme")
+              ? "theme"
+              : document.activeElement?.closest(".nav_toggle")
+                ? "toggle"
+                : (document.activeElement?.textContent?.trim() ?? ""),
+          );
+        await page.locator(".nav_toggle").focus();
+        await page.keyboard.press("Shift+Tab");
+        assert.equal(
+          await focusIn(),
+          "theme",
+          "the switch comes before the button",
+        );
+        await page.keyboard.press("Tab");
+        assert.equal(await focusIn(), "toggle");
+        await page.keyboard.press("Enter");
+        await page.keyboard.press("Tab");
+        assert.equal(await focusIn(), "Home", "then into the open menu");
+        await page.keyboard.press("Escape");
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.goto(`${origin}/test/img-alt`);
         const wide = await box(".nav_theme");
