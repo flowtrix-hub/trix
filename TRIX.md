@@ -473,14 +473,16 @@ CSP on.
 8. **No HTML props:** `set:html` never takes a prop's value
    ([CMS-ready](#cms-ready), rule 3).
 9. **No hardcoded copy:** a text node of three or more words in a content,
-   section or chrome component is a prop's default (rule 1). Warning.
+   section or chrome component (`src/components/global/`) is a prop's default (rule 1). Warning.
 10. **No repeated CSS:** the same declarations in three components, or the same
-    class role in three content or section components. Warning.
+    class role (`price_badge`, `hero__badge`) in three content or section
+    components. Warning.
 11. **Prop docs:** every prop of a content, section or chrome component has a
     one-line doc comment, and so does every field of its types, item types
     included. `class` is the exception.
 
-Rules 8 and 11 are warnings while `CMS_READY` is `false`; 9 and 10 always are.
+Rules 8 and 11 are warnings while `CMS_READY` is `false` or unset; 9 and 10
+always are.
 Warnings print under `CMS-ready warnings (N):` and never fail the run.
 [CMS-ready](#cms-ready) has the detail.
 
@@ -691,7 +693,8 @@ with a one-line reason.
 **What `npm run seo` checks.** On the built site it fails a page whose
 `<main>` holds anything but sections, whose `<body>` holds JSON-LD, whose
 content image has an empty `alt` outside `aria-hidden` or `role="img"`, or
-which has more than one h1. While `CMS_READY` is `false` these are warnings.
+which has more than one h1. While `CMS_READY` is `false` or unset these are
+warnings.
 `/trix-upgrade` brings it into a site built before it as `false`. When the
 owner keeps something a check rejects, such as two h1s or an empty alt kept
 from a migrated source, it stays `false`, and `PROJECT.md` records why. The
@@ -704,16 +707,29 @@ on its own, a `Modal` or a framework island, goes inside a content block, so
 takes a prop's value, however the prop is renamed on the way; HTML from a slot
 is fine, and so is `RichText`. **Prop docs** fails a prop of a content,
 section or chrome component with no one-line doc comment, and a field of its
-types, item types included (`links?: { label: string; href: string }[]`),
-because the CMS import guide lists them; `class` explains itself and is
-excepted. While `CMS_READY` is
-`false`, or when `src/consts.ts` doesn't set it, both are warnings. Two more
+types, item types included, because the CMS import guide lists them; `class`
+explains itself and is excepted. While `CMS_READY` is `false`, or when
+`src/consts.ts` doesn't set it, both are warnings. An item type is exported and
+written over several lines, each field with its own comment, then used as
+`links?: Link[]`:
+
+```ts
+export type Link = {
+  /** The link's words. */
+  label: string;
+  /** Where the link goes. */
+  href: string;
+};
+```
+
+Two more
 only ever warn. **Hardcoded copy** is a text node of three or more words in a
 content, section or chrome component, outside `aria-hidden` and `role="img"`,
 inside a `{render && (…)}` or a `.map(…)` as much as beside them: make it a prop
 whose default is that text. **Repeated CSS** is the same block
 of three or more declarations in three components, or the same class role
-(`_badge` in `price_badge`) in three content or section components: share it
+(`_badge` in `price_badge`, `__badge` in `hero__badge`) in three content or
+section components, `_wrap` and `__wrap` excepted: share it
 as a component or a variant, or compare the rules and keep a look-alike. A
 shared class name alone is not a copy. Warnings print under `CMS-ready
 warnings (N):` and never fail the run. A new project prints none. The demo's

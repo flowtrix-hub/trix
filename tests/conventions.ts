@@ -311,6 +311,46 @@ assert.ok(
   "the template repeats no CSS",
 );
 
+// Rule 10b reads BEM too: `hero__badge`, `cta__badge` and `price_badge` are
+// one role, `_badge`; `_wrap` and `__wrap` are left out.
+const bemRole = (cls: string) => `<span class="${cls}"></span>
+<style is:global>
+  @layer components {
+    .${cls} { color: red; }
+  }
+</style>
+`;
+const bem = {
+  HeroProbe: bemRole("hero__badge"),
+  CtaProbe: bemRole("cta__badge"),
+  PriceProbe: bemRole("price_badge"),
+};
+const wraps = {
+  WrapOneProbe: bemRole("one__wrap"),
+  WrapTwoProbe: bemRole("two__wrap"),
+  WrapThreeProbe: bemRole("three_wrap"),
+};
+for (const [name, text] of Object.entries({ ...bem, ...wraps }))
+  writeFileSync(join(copyDir, `${name}.astro`), text);
+({ ok, out } = check());
+assert.ok(ok, "a BEM role only warns");
+const bemFiles = Object.keys(bem)
+  .sort()
+  .map((n) => `src/components/content/${n}.astro`);
+assert.deepEqual(
+  out
+    .split("\n")
+    .filter((l) => /_(badge|wrap) in/.test(l))
+    .map((l) => l.trim()),
+  [
+    `_badge in ${bemFiles.join(", ")} — compare their rules; a shared part becomes a library component or a variant, a look-alike stays`,
+  ],
+  "one warning for the role, `hero__badge` and `price_badge` alike; no `_wrap`",
+);
+for (const name of Object.keys({ ...bem, ...wraps }))
+  rmSync(join(copyDir, `${name}.astro`));
+assert.ok(check().ok, "the BEM probes are gone and the framework passes again");
+
 // Rule 10a leaves out the demo's components (the template already repeats a
 // block between StyleGuideComponents and Filter, and an `@property` body
 // between StyleGuideIndex and Tabs, which a site cannot fold), `@property`
@@ -384,6 +424,49 @@ assert.doesNotMatch(
   /prop "(eyebrow|render|class)"/,
   "documented props pass, and `class` explains itself",
 );
+// A `Pick` is followed to the component it picks from: the picked prop of a
+// source with no doc comment is named, under the picking component. Were the
+// `Pick` not resolved, the picker would have no props and this would fail.
+const srcPath = join(copyDir, "PickSourceProbe.astro");
+const pickPath = join(copyDir, "PickerProbe.astro");
+writeFileSync(
+  srcPath,
+  `---
+interface Props {
+  /** Documented. */
+  title?: string;
+  undocumented?: string;
+}
+const { title, undocumented } = Astro.props;
+---
+<p>{title}{undocumented}</p>
+`,
+);
+writeFileSync(
+  pickPath,
+  `---
+import type { ComponentProps } from "astro/types";
+import PickSource from "@/components/content/PickSourceProbe.astro";
+interface Props extends Pick<ComponentProps<typeof PickSource>, "title" | "undocumented"> {}
+const { title, undocumented } = Astro.props;
+---
+<p>{title}{undocumented}</p>
+`,
+);
+({ ok, out } = check());
+assert.match(
+  out,
+  /PickerProbe\.astro {2}prop "undocumented" has no doc comment/,
+  "a picked prop with no doc comment is named under the picker",
+);
+assert.doesNotMatch(
+  out,
+  /PickerProbe\.astro {2}prop "title"/,
+  "a picked prop with a doc comment passes",
+);
+rmSync(srcPath);
+rmSync(pickPath);
+
 writeFileSync(
   consts,
   constsText.replace(ready, "export const CMS_READY = false;"),

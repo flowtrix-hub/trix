@@ -27,8 +27,8 @@
  *      warning for now).
  *
  *  10. No repeated CSS: the same block of three or more declarations in three
- *      components, or the same class role (`_badge`) in three content or
- *      section components, is a warning to share it or compare the rules.
+ *      components, or the same class role (`_badge`, or BEM `__badge`) in
+ *      three content or section components, is a warning to share it or compare the rules.
  *
  * 11. Every prop of a content, section or global component has a one-line doc
  *      comment, which the CMS import guide reads; a `Pick` is read from the
@@ -562,8 +562,8 @@ for (const { path, text: source } of sources) {
 // `@keyframes` left out; the demo's components too) of three or more,
 // the same in three components once the property is lowercased, the spacing
 // collapsed and the order ignored. (b) A class role, the part after the
-// family's `_` (`price_badge` → `badge`, `_wrap` excepted), in three content or
-// section components: only their rules can say whether it is a copy.
+// family's `_` or BEM `__` (`price_badge`, `hero__badge` → `_badge`; `_wrap` and
+// `__wrap` excepted), in three content or section components: only their rules can say whether it is a copy.
 // ponytail: a brace-depth walker, not a CSS parser; a `;` inside a url() splits.
 const blocks = new Map<string, Set<string>>();
 const cssRoles = new Map<string, Set<string>>();
@@ -608,11 +608,14 @@ for (const { path, text } of sources) {
       } else buf += c;
     }
     if (inLibrary)
-      for (const [, role] of clean.matchAll(
-        /\.[a-z][a-z0-9-]*(_[a-z][a-z0-9-]*)/g,
+      for (const [, name] of clean.matchAll(
+        /\.[a-z][a-z0-9-]*__?([a-z][a-z0-9-]*)/g,
       ))
-        if (role !== "_wrap")
-          cssRoles.set(role, (cssRoles.get(role) ?? new Set()).add(path));
+        if (name !== "wrap")
+          cssRoles.set(
+            `_${name}`,
+            (cssRoles.get(`_${name}`) ?? new Set()).add(path),
+          );
   }
 }
 const list = (set: Set<string>) => [...set].sort().join(", ");

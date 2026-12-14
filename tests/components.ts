@@ -216,6 +216,18 @@ import Card from "@/components/item/Card.astro";
     </Card>
   </div>
   <div id="c"><Card heading="<em>raw</em>" /></div>
+  <div id="d">
+    <Card heading="Prop heading" text="Prop text" eyebrow="Prop eyebrow">
+      <Fragment slot="heading">Slot <em>heading</em></Fragment>
+      <Fragment slot="text">Slot <em>text</em></Fragment>
+      <Fragment slot="eyebrow">Slot <em>eyebrow</em></Fragment>
+    </Card>
+  </div>
+  <div id="e">
+    <Card>
+      <Fragment slot="heading">Only <em>slots</em></Fragment>
+    </Card>
+  </div>
 </Layout>`,
   "breadcrumbs-head.astro": `---
 import Layout from "@/layouts/BaseLayout.astro";
@@ -341,6 +353,19 @@ try {
       assert.equal(await text("#b .sr-only"), ": Built fast");
       assert.equal(await page.locator("#c .heading em").count(), 0);
       assert.equal(await text("#c .heading"), "<em>raw</em>");
+      // A slot wins over the prop of the same name: only its markup prints.
+      assert.equal(await text("#d .heading"), "Slot heading");
+      assert.equal(
+        await page.locator("#d .card_content p").last().textContent(),
+        "Slot text",
+      );
+      assert.equal(await text("#d .eyebrow_text"), "Slot eyebrow");
+      assert.equal(await page.locator("#d .heading em").count(), 1);
+      assert.equal(await page.locator("#d").getByText("Prop").count(), 0);
+      // Slots with no prop and no `buttonLabel` still count as worded.
+      assert.equal(await page.locator("#e .card_content").count(), 1);
+      assert.equal(await text("#e .heading"), "Only slots");
+      assert.equal(await page.locator("#e a, #e button").count(), 0);
     });
     await it("Breadcrumbs prints no JSON-LD; the page's head carries the trail", async () => {
       await page.goto(`${origin}/test/breadcrumbs-head`);
