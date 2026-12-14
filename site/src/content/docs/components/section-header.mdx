@@ -30,7 +30,9 @@ component: wrapper/SectionHeader
 It holds layout and no copy: the section passes its own props into the
 children it puts inside ([CMS-ready](/docs/guides/cms-ready), rule 1), so one
 header serves any heading, lede and label a CMS supplies. The root is a
-`<header>`, and it takes any attribute a `<header>` does.
+`<header>`, and it takes any attribute a `<header>` does. When every part
+inside it is empty, as when the CMS leaves the copy blank, it prints nothing,
+so no empty header takes a gap in the section.
 
 ## Split
 

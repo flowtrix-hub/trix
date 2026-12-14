@@ -782,6 +782,13 @@ try {
         0,
       );
     });
+    await it("SectionHeader with nothing in it prints nothing", async () => {
+      // Empty CMS copy leaves its parts out, and then the header itself.
+      assert.equal(
+        await page.locator("#blank").evaluate((el) => el.children.length),
+        0,
+      );
+    });
     await it("Breadcrumbs prints no JSON-LD; the page's head carries the trail", async () => {
       await page.goto(`${origin}/test/breadcrumbs-head`);
       assert.equal(

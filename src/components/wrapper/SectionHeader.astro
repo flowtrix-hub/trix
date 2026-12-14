@@ -1,5 +1,6 @@
 ---
 import type { HTMLAttributes } from "astro/types";
+import { slotContent } from "@/utils/slots.ts";
 
 type Props = HTMLAttributes<"header"> & {
   /** Set `false` to output nothing. */
@@ -10,18 +11,13 @@ type Props = HTMLAttributes<"header"> & {
 
 const { render = true, align = "split", class: extra, ...passed } = Astro.props;
 
+const html = render ? await slotContent(Astro.slots) : "";
 const classes = ["section-header_wrap"];
 if (align !== "split") classes.push(align);
 if (extra) classes.push(extra);
 ---
 
-{
-  render && (
-    <header class={classes.join(" ")} {...passed}>
-      <slot />
-    </header>
-  )
-}
+{html && <header class={classes.join(" ")} {...passed} set:html={html} />}
 
 <style is:global>
   @layer components {
