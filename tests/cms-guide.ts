@@ -240,6 +240,20 @@ const { render = true, title = "Hi", items = [] } = Astro.props;
       edge,
     );
     put(
+      "src/pages/single.astro",
+      page("Layout", "  <Hero title={'}'} />\n  <Faq />", imports),
+      edge,
+    );
+    put(
+      "src/pages/apostrophe.astro",
+      page(
+        "Layout",
+        "  <Hero />\n  {cond && <p>Don't</p>}\n  <Faq />",
+        imports,
+      ),
+      edge,
+    );
+    put(
       "src/pages/twice.astro",
       page("Layout", "  <Twice />\n  <Twice />", imports),
       edge,
@@ -255,7 +269,7 @@ const { render = true, title = "Hi", items = [] } = Astro.props;
     put("src/pages/old.html", "<p>old</p>\n", edge);
 
     const printed = run(edge, "docs/cms-import.md");
-    assert.match(printed, /: 3 routes, /);
+    assert.match(printed, /: 5 routes, /);
     const guide = readFileSync(join(edge, "docs/cms-import.md"), "utf8");
     const limits = guide.slice(guide.indexOf("## Known limits"));
     const row = guide.split("\n").find((l) => l.startsWith("| `/stray`"))!;
@@ -274,9 +288,18 @@ const { render = true, title = "Hi", items = [] } = Astro.props;
     has("`/stray`", "`<Plain>`", "rule 5");
     // Only the `items.map` expression: the comment renders nothing.
     assert.equal(
-      bullets.filter((b) => b.includes("`{…}` expression")).length,
+      bullets.filter(
+        (b) => b.includes("`/stray`") && b.includes("`{…}` expression"),
+      ).length,
       1,
     );
+    // An apostrophe in JSX text is not a string; a quoted brace is.
+    for (const route of ["/apostrophe", "/single"])
+      assert.match(
+        guide.split("\n").find((l) => l.startsWith(`| \`${route}\``))!,
+        /\| Hero · Faq\s+\|$/,
+      );
+    has("`/apostrophe`", "a `{…}` expression", "rule 5");
     assert.match(
       guide.split("\n").find((l) => l.startsWith("| `/brace`"))!,
       /\| Hero · Faq\s+\|$/,
@@ -288,8 +311,8 @@ const { render = true, title = "Hi", items = [] } = Astro.props;
     assert.ok(!guide.includes("_draft") && !guide.includes("_parts"));
     assert.ok(!guide.includes("_hidden"));
     assert.deepEqual(
-      [...guide.matchAll(/^\| `([^`]+)` \| `src\/pages/gm)].map((m) => m[1]),
-      ["/brace", "/stray", "/twice"],
+      [...guide.matchAll(/^\| `([^`]+)`\s+\| `src\/pages/gm)].map((m) => m[1]),
+      ["/apostrophe", "/brace", "/single", "/stray", "/twice"],
     );
     prettier(join(edge, "docs/cms-import.md"));
   });

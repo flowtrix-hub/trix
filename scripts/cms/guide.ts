@@ -40,9 +40,20 @@ const VOID = new Set(
   "area base br col embed hr img input link meta source track wbr".split(" "),
 );
 
+// A quote opens a string only where a JS value can start: after `=`, `(`, `,`,
+// `:`, `[`, `{`, `?`, `&`, `|`, `+`, `!` or `=>`, never in JSX text such as
+// `<p>Don't</p>`.
+const startsValue = (text: string, at: number) => {
+  let j = at - 1;
+  while (j >= 0 && /\s/.test(text[j])) j--;
+  return (
+    j < 0 || "=(,:[{?&|+!".includes(text[j]) || text.startsWith("=>", j - 1)
+  );
+};
+
 // The index after the brace that closes an expression opened just before
-// `from`. Braces inside a string don't count; a ' or " string ends at its line
-// (an apostrophe in JSX text opens none), a backtick string may run on.
+// `from`. Braces inside a string don't count; a ' or " string ends at its line,
+// a backtick string may run on.
 const exprEnd = (text: string, from: number) => {
   let depth = 1;
   let quote = "";
@@ -52,7 +63,8 @@ const exprEnd = (text: string, from: number) => {
     if (quote) {
       if (c === "\\") end++;
       else if (c === quote || (c === "\n" && quote !== "`")) quote = "";
-    } else if (c === '"' || c === "'" || c === "`") quote = c;
+    } else if ((c === '"' || c === "'" || c === "`") && startsValue(text, end))
+      quote = c;
     else depth += c === "{" ? 1 : c === "}" ? -1 : 0;
   }
   return end;
@@ -69,7 +81,8 @@ function tag(m: string, i: number) {
       if (c === "\\" && depth) j++;
       else if (c === quote || (depth && c === "\n" && quote !== "`"))
         quote = "";
-    } else if (c === '"' || c === "'" || c === "`") quote = c;
+    } else if ((c === '"' || c === "'" || c === "`") && startsValue(m, j))
+      quote = c;
     else if (c === "{") depth++;
     else if (c === "}") depth--;
     else if (c === ">" && !depth) break;
