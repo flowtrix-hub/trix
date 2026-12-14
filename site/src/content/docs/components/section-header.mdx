@@ -37,7 +37,9 @@ header serves any heading, lede and label a CMS supplies. The root is a
 The default. From 48rem the title block sits at the start and the action at
 the end of one row, their bottoms aligned; below it they stack, left aligned.
 A split wants the title block in one element, so the action can sit beside it
-as a unit:
+as a unit: a `<div>` around the eyebrow, heading and lede, which the header
+lays out as a column. A lone `Heading` or `Paragraph` is a title block on its
+own and is left as it is:
 
 ```astro
 <SectionHeader>

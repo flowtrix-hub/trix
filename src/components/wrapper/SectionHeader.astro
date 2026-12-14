@@ -47,13 +47,21 @@ if (extra) classes.push(extra);
         margin-bottom: 0;
       }
 
-      /* The title block lays its text out as ContentWrapper's columns do. */
+      /* The title takes the room the action leaves. */
       &:not(.centered) > :first-child {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+
+      /*
+        A wrapper holding the title's text lays it out as ContentWrapper's
+        columns do. A heading or text given as the title is left alone: flex
+        would split its inline markup into items.
+      */
+      &:not(.centered) > :first-child:not(.heading, .text) {
         display: flex;
         flex-direction: column;
         align-items: start;
-        flex: 1 1 auto;
-        min-width: 0;
       }
 
       /* A split's action is spaced by the header's gap. */

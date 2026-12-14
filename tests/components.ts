@@ -297,6 +297,21 @@ import Button from "@/components/Button.astro";
       <Heading>A centred heading</Heading>
       <Paragraph>One line of support under it, as a lede.</Paragraph>
     </SectionHeader>
+    <SectionHeader id="split-heading">
+      <div>
+        <Heading>Heading first</Heading>
+        <Paragraph>Support.</Paragraph>
+      </div>
+      <Button element="link" href="/">Action</Button>
+    </SectionHeader>
+    <SectionHeader id="split-lone">
+      <Heading>Build <em>faster</em> sites</Heading>
+      <Button element="link" href="/">Action</Button>
+    </SectionHeader>
+    <SectionHeader id="centered-heading" align="centered">
+      <Heading>Heading first</Heading>
+      <Paragraph>Support.</Paragraph>
+    </SectionHeader>
     <SectionHeader id="split-rtl" dir="rtl" lang="ar">
       <div>
         <Eyebrow>تسمية</Eyebrow>
@@ -690,6 +705,34 @@ try {
           `${id}: ${last.bottom} vs ${header.bottom}`,
         );
       }
+    });
+    await it("SectionHeader trims the margin above a first heading", async () => {
+      // A heading keeps a margin above it by default; at the top of a header it
+      // is dropped, in a split's title block, a lone title and a centred header.
+      for (const id of ["split-heading", "split-lone", "centered-heading"]) {
+        const header = await edges(`#${id}`);
+        const heading = await edges(`#${id} .heading`);
+        assert.ok(
+          Math.abs(heading.top - header.top) <= 1,
+          `${id}: ${heading.top} vs ${header.top}`,
+        );
+      }
+    });
+    await it("SectionHeader: a lone heading as a split's title keeps its inline text on one line", async () => {
+      const { word, rest } = await page
+        .locator("#split-lone .heading")
+        .evaluate((heading) => {
+          const text = heading.firstChild!;
+          const range = document.createRange();
+          range.selectNodeContents(text);
+          const before = range.getBoundingClientRect();
+          const em = heading.querySelector("em")!.getBoundingClientRect();
+          return {
+            word: em.top + em.height / 2,
+            rest: before.top + before.height / 2,
+          };
+        });
+      assert.ok(Math.abs(word - rest) <= 2, `${word} vs ${rest}`);
     });
     await it("right to left: a split header's action is on the left", async () => {
       const title = await edges("#split-rtl > div");
