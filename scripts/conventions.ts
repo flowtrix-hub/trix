@@ -22,6 +22,9 @@
  *   7. A font's licence and its notice travel with its files.
  *   8. No HTML props: `set:html` takes slot HTML, never a prop's value, so
  *      CMS copy stays plain text (TRIX.md → CMS-ready).
+ *   9. No hardcoded copy: a text node of three or more words in a content,
+ *      section or global component is a prop's default, not markup (a
+ *      warning for now).
  *
  *   The CMS-ready rules fail the run while `CMS_READY` is true in
  *   src/consts.ts, and only print as warnings while it is false or unset.
@@ -320,6 +323,16 @@ for (const m of notices.matchAll(
     );
 }
 
+// The index after the brace that closes an expression opened just before
+// `from`: it can hold `${…}` or an object.
+const exprEnd = (text: string, from: number) => {
+  let depth = 1;
+  let end = from;
+  for (; end < text.length && depth; end++)
+    depth += text[end] === "{" ? 1 : text[end] === "}" ? -1 : 0;
+  return end;
+};
+
 // 8. No HTML props (TRIX.md → CMS-ready, rule 3). A name is tainted when it is
 // a local unpacked from `Astro.props` (the right side of `key: local`), or a
 // `const` built from a tainted name or from `Astro.props`, unless it is built
@@ -381,11 +394,7 @@ for (const { path, text } of sources) {
     else if (names(m[2])) tainted.add(m[1]);
   }
   for (const m of markup.matchAll(/set:html=\{/g)) {
-    // The expression runs to its matching brace: it can hold `${…}` or an object.
-    let depth = 1;
-    let end = m.index + m[0].length;
-    for (; end < markup.length && depth; end++)
-      depth += markup[end] === "{" ? 1 : markup[end] === "}" ? -1 : 0;
+    const end = exprEnd(markup, m.index + m[0].length);
     const name = names(markup.slice(m.index + m[0].length, end - 1));
     if (!name) continue;
     const at = markupAt + m.index;
@@ -402,6 +411,58 @@ for (const { path, text } of sources) {
       `${path}:${lineOf(text, at)}  set:html takes the prop "${name}" — copy is plain text; markup goes in a slot (TRIX.md → CMS-ready, rule 3)`,
     );
   }
+}
+
+// 9. No hardcoded copy (TRIX.md → CMS-ready, rule 1). A text node of three or
+// more words, outside `aria-hidden="true"` and `role="img"`, is copy that
+// belongs in a prop. The frontmatter, `<script>`, `<style>`, comments and
+// `{…}` expressions are blanked to spaces first, so lines stay true and a
+// `{prop}` is not text. A warning for now; the demo's own components are not
+// CMS content.
+const blank = (s: string) => s.replace(/[^\n]/g, " ");
+const voids =
+  /^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i;
+const hidden = /\b(aria-hidden\s*=\s*["']true["']|role\s*=\s*["']img["'])/;
+for (const { path, text: source } of sources) {
+  if (
+    !/^src\/components\/(content|section|global)\/.*\.astro$/.test(path) ||
+    /\/(StyleGuide\w*|ComponentGallery)\.astro$/.test(path)
+  )
+    continue;
+  let text = source
+    .replace(/^---\n[\s\S]*?\n---\n/, blank)
+    .replace(/<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1>/g, blank);
+  for (let i = text.indexOf("{"); i >= 0; i = text.indexOf("{", i)) {
+    const end = exprEnd(text, i + 1);
+    text = text.slice(0, i) + blank(text.slice(i, end)) + text.slice(end);
+    i = end;
+  }
+  // ponytail: a tag walker, not a parser; an unclosed tag pops to its match.
+  const stack: { name: string; skip: boolean }[] = [];
+  const tag = /<(\/?)([A-Za-z][\w.:-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/g;
+  let from = 0;
+  const read = (to: number) => {
+    const node = text.slice(from, to);
+    const words = node.split(/\s+/).filter((w) => w && !/^&#?\w+;$/.test(w));
+    if (words.length >= 3 && !stack.at(-1)?.skip)
+      warnings.push(
+        `${path}:${lineOf(text, from + node.search(/\S/))}  hardcoded copy "${words.join(" ").slice(0, 40)}" — make it a prop whose default is this text (TRIX.md → CMS-ready, rule 1)`,
+      );
+  };
+  for (const m of text.matchAll(tag)) {
+    read(m.index);
+    from = m.index + m[0].length;
+    const [, close, name, attrs] = m;
+    if (close) {
+      const open = stack.findLastIndex((e) => e.name === name);
+      if (open >= 0) stack.length = open;
+    } else if (!voids.test(name) && !attrs.endsWith("/"))
+      stack.push({
+        name,
+        skip: !!stack.at(-1)?.skip || hidden.test(attrs),
+      });
+  }
+  read(text.length);
 }
 
 if (notes.length)

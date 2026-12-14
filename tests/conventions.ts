@@ -10,7 +10,10 @@
  * fails, and so does a notice pointing at a file that is gone. Rule 8: a
  * `set:html` fed by a prop, by name, renamed, reached through `Astro.props` or
  * built into a `const`, fails while `CMS_READY` is on and only warns while it
- * is off or unset; HTML from a slot does not. Runs on a copy of src/.
+ * is off or unset; HTML from a slot does not. Rule 9: a text node of three or
+ * more words warns as hardcoded copy, unless it sits in `aria-hidden` or
+ * `role="img"`, is a `{prop}`, a comment or entities, or lives in the demo's
+ * components. Runs on a copy of src/.
  *
  * Usage
  *   npm run test:conventions
@@ -115,6 +118,58 @@ for (const setting of ["export const CMS_READY = false;", ""]) {
 writeFileSync(consts, constsText);
 rmSync(probePath);
 assert.ok(check().ok, "the probe is gone and the framework passes again");
+
+// Rule 9: a text node of 3 or more words outside `aria-hidden` and
+// `role="img"` is hardcoded copy, and only warns. A `{prop}`, a comment, an
+// entity, two words, and the demo's own components do not count; a node split
+// over lines counts as one.
+const copy = `---
+const { text, label, year, name } = Astro.props;
+const note = "a frontmatter string of many words";
+---
+<h2>Built for teams that ship</h2>
+<p>{text}</p>
+<p>Two words</p>
+<div aria-hidden="true"><span>Sample chart label text</span><img src="/x.png" alt="" /><br /></div>
+<div role="img" aria-label={label}><p>Inside a mock up here</p><svg><g><circle /></g></svg></div>
+{/* a comment of many words */}
+<!-- another comment of many words -->
+<p>&copy; {year}&nbsp;{name}</p>
+<p>
+  Split across
+  two lines
+</p>
+<script>
+  const words = "a script with many words";
+</script>
+`;
+const copyAt = (id: string) =>
+  copy.split("\n").findIndex((l) => l.includes(id)) + 1;
+const copyDir = join(root, "src/components/content");
+for (const name of ["CopyProbe", "StyleGuideProbe"])
+  writeFileSync(join(copyDir, `${name}.astro`), copy);
+({ ok, out } = check());
+assert.ok(ok, `hardcoded copy only warns\n${out}`);
+assert.match(out, /CMS-ready warnings \(\d+\):/);
+const copyLines = out.split("\n").filter((l) => l.includes("CopyProbe.astro"));
+assert.deepEqual(
+  copyLines.map((l) => l.trim()),
+  [
+    `src/components/content/CopyProbe.astro:${copyAt("Built for")}  hardcoded copy "Built for teams that ship" — make it a prop whose default is this text (TRIX.md → CMS-ready, rule 1)`,
+    `src/components/content/CopyProbe.astro:${copyAt("Split across")}  hardcoded copy "Split across two lines" — make it a prop whose default is this text (TRIX.md → CMS-ready, rule 1)`,
+  ],
+  "the heading and the split paragraph, and nothing else",
+);
+assert.ok(
+  !out.includes("StyleGuideProbe"),
+  "the demo's components are not checked",
+);
+for (const name of ["CopyProbe", "StyleGuideProbe"])
+  rmSync(join(copyDir, `${name}.astro`));
+assert.ok(
+  check().ok,
+  "the copy probes are gone and the framework passes again",
+);
 
 mkdirSync(join(root, "src/components/probe"));
 writeFileSync(
