@@ -311,6 +311,48 @@ assert.ok(
   "the template repeats no CSS",
 );
 
+// Rule 10a leaves out the demo's components (the template already repeats a
+// block between StyleGuideComponents and Filter, and an `@property` body
+// between StyleGuideIndex and Tabs, which a site cannot fold), `@property`
+// bodies, and the steps inside `@keyframes`.
+const lone = `<div class="lone_row"></div>
+<style is:global>
+  @layer components {
+    .lone_row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-3);
+    }
+  }
+  @property --lone-start {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+  }
+</style>
+`;
+const steps = (n: string) => `<i class="${n}_i"></i>
+<style is:global>
+  @keyframes ${n}-in {
+    from { opacity: 0; translate: 0 1rem; scale: 0.9; }
+    to { opacity: 1; translate: 0; scale: 1; }
+  }
+</style>
+`;
+const alone = ["LoneProbe", "StepOneProbe", "StepTwoProbe", "StepThreeProbe"];
+writeFileSync(join(copyDir, "LoneProbe.astro"), lone);
+for (const n of ["One", "Two", "Three"])
+  writeFileSync(join(copyDir, `Step${n}Probe.astro`), steps(n.toLowerCase()));
+({ ok, out } = check());
+assert.ok(ok, "still only a warning");
+assert.ok(
+  !out.includes("same declarations"),
+  `demo components, @property and @keyframes are not repeated CSS\n${out}`,
+);
+for (const n of alone) rmSync(join(copyDir, `${n}.astro`));
+assert.ok(check().ok, "the probes are gone and the framework passes again");
+
 // Rule 11: every prop of a content, section or global component has a one
 // line doc comment, a `Pick` read from the component it picks from. An error
 // while `CMS_READY` is on, a warning while it is off.

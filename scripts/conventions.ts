@@ -558,7 +558,8 @@ for (const { path, text: source } of sources) {
 }
 
 // 10. Repeated CSS (TRIX.md → CMS-ready). A warning, never an error.
-// (a) A rule's own declarations (nested blocks left out) of three or more,
+// (a) A rule's own declarations (nested blocks left out; `@property` and
+// `@keyframes` left out; the demo's components too) of three or more,
 // the same in three components once the property is lowercased, the spacing
 // collapsed and the order ignored. (b) A class role, the part after the
 // family's `_` (`price_badge` → `badge`, `_wrap` excepted), in three content or
@@ -567,12 +568,12 @@ for (const { path, text: source } of sources) {
 const blocks = new Map<string, Set<string>>();
 const cssRoles = new Map<string, Set<string>>();
 for (const { path, text } of sources) {
-  if (!/^src\/components\/.*\.astro$/.test(path)) continue;
-  const inLibrary =
-    /^src\/components\/(content|section)\//.test(path) && !isDemo(path);
+  if (!/^src\/components\/.*\.astro$/.test(path) || isDemo(path)) continue;
+  const inLibrary = /^src\/components\/(content|section)\//.test(path);
   for (const [, css] of text.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)) {
     const clean = css.replace(/\/\*[\s\S]*?\*\//g, "");
     const own: string[][] = [[]];
+    const heads: string[] = [];
     let buf = "";
     const decl = () => {
       const i = buf.indexOf(":");
@@ -588,12 +589,19 @@ for (const { path, text } of sources) {
     for (const c of clean) {
       if (c === ";") decl();
       else if (c === "{") {
+        heads.push(buf.trim());
         buf = "";
         own.push([]);
       } else if (c === "}") {
         decl();
         const rule = own.pop() ?? [];
-        if (rule.length >= 3) {
+        const head = heads.pop() ?? "";
+        // `@property` bodies and `@keyframes` steps are the same everywhere.
+        if (
+          rule.length >= 3 &&
+          !/^@property\b/.test(head) &&
+          !heads.some((h) => /^@(-\w+-)?keyframes\b/.test(h))
+        ) {
           const key = rule.sort().join(";");
           blocks.set(key, (blocks.get(key) ?? new Set()).add(path));
         }
