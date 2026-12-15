@@ -373,6 +373,7 @@ Run the comparison against the live page:
 
 ```bash
 node .agents/skills/trix-migrate/scripts/compare-pages.mjs --live <url> --local <url> --shots
+node .agents/skills/trix-upgrade/visual-check.mjs source --old <live url> --pages <path>
 ```
 
 It counts what a visitor sees: nothing `hidden`, in a closed dialog or in a
@@ -383,8 +384,10 @@ cookie banner or footer form on one side only shows as a difference. With
 at 1440px and 390px. Then check every item:
 
 - [ ] `compare-pages.mjs` reports content parity exact.
-- [ ] Screenshots of the live page and the rebuild have been compared, at
-      desktop width and at mobile width.
+- [ ] `visual-check.mjs source` has been run on the pilot at every width, and
+      each view's difference in `.trix/visual/report.html` is fixed or
+      explained. A mask for live content (a feed, an ad, a date) goes in
+      `.trix/visual.json`, with its reason in `PROJECT.md` → Decisions.
 - [ ] Every section, heading, eyebrow and button is a Trix component.
 - [ ] The chrome lives in the layout.
 - [ ] No source class, source variable name, platform data attribute or
@@ -428,7 +431,7 @@ alone until the review is done and its changes are made.
 ## Phase 4: Remaining pages
 
 Every other page follows, one at a time, each through the pilot's steps and
-its sign-off. A need the pilot never settled is decided once, written into
+its sign-off. Each page's sign-off runs the same `source` check for its path. A need the pilot never settled is decided once, written into
 `PROJECT.md`, and applied on every page from then on. When a page reaches
 content parity, mark it signed off under `PROJECT.md` → **Pages**.
 
@@ -555,6 +558,13 @@ and after the switch:
       source lacked is a suggestion.
 - [ ] `DEMO_PAGES` is `false`, unless the owner said yes to keeping the demo
       pages.
+- [ ] `visual-check.mjs source --new-dir dist` over every page in
+      `.trix/inventory.json`: every source page has a Trix page, and each
+      difference is explained, each mask's reason being in `PROJECT.md` →
+      Decisions. Then archive `.trix/visual/source/` (the PNGs and their JSON)
+      somewhere lasting, such as the project's shared drive: `.trix/` is
+      git-ignored, so the shots exist only on this machine, and they are the
+      one record of the old site once it is switched off.
 - [ ] A day before the switch, the DNS TTL is down to 300 seconds; the DNS
       moves afterwards.
 - [ ] The new sitemap is submitted to Search Console, and coverage is watched
@@ -567,7 +577,8 @@ task fits; call it by name with `/trix-migrate` in Claude Code or
 `$trix-migrate` in Codex. Without one, every step works by hand: the guide and
 its references are Markdown, and the scripts run on Node.
 
-The measuring scripts drive a local Chrome or Edge through `playwright-core`.
+The measuring scripts drive a local Chrome or Edge through `playwright-core`,
+and so does `visual-check.mjs source`.
 With neither installed, `npx playwright install chromium` provides Chromium.
 `compare-pages.mjs` looks for a Chrome-type browser at a few fixed paths, and
 leaves out its screenshots when it finds none.

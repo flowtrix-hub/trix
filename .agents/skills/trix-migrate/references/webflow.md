@@ -1134,6 +1134,27 @@ node .agents/skills/trix-migrate/scripts/compare-pages.mjs --live <url> --local 
   differs or a capture fails. `capture` without a label means `before`.
 - Output goes to `.trix-upgrade/before/`, `.trix-upgrade/after/` and
   `.trix-upgrade/diff/`.
+- `source` is the migration's own check: it photographs the old site and the
+  Trix build at every width (390, 1440 and each breakpoint in `tokens.css`, or
+  `--widths`), for each page in `--pages` or `.trix/inventory.json`, pairing it
+  with its redirect target from `--redirects` (default `public/_redirects`) or
+  else the same path. The source is `--old <url>` or `--old-dir <dir>`, the
+  Trix side `--new <url>`, `--new-dir dist` or the dev server.
+- The score is the share of pixels that differ by more than `--tolerance`
+  (24). It ranks the pages and gates nothing; `--max-diff <percent>` opts in
+  to a limit. Exit 1 only when a page could not be taken, has no Trix
+  counterpart (`missing`) or is `over`. `--dry-run` prints the pairs and
+  widths and does nothing else.
+- Video, iframe, canvas, embed and object are masked on both sides. Live
+  content (a feed, an ad, a date) goes in `.trix/visual.json`, by source path
+  (`"*"` for all), with each reason in `PROJECT.md` → Decisions:
+  `{ "*": { "source": [".ad"], "trix": [] } }`. A selector that matches nothing
+  is listed in its row.
+- The source shots are kept in `.trix/visual/source/`, each with a `.json`
+  holding its mask rectangles, so a run without `--old` still works and still
+  leaves the masked areas out. Change the source masks and the row fails until
+  `--refresh` retakes the shot (which needs the old site). `--block a.com`
+  aborts requests to those hosts on the source side.
 
 ### What each tool writes
 
@@ -1147,6 +1168,7 @@ node .agents/skills/trix-migrate/scripts/compare-pages.mjs --live <url> --local 
 | `scripts/measure/variables.ts`                          | `.trix/variable-map.json`, `.trix/variable-map.md`, `.trix/rename-variables.sed` |
 | `scripts/measure/design.ts`, run by `/trix-style-guide` | `.trix/design.json`, `.trix/design.md`                                           |
 | `.agents/skills/trix-upgrade/visual-check.mjs`          | captures and diffs in `.trix-upgrade/`                                           |
+| `.agents/skills/trix-upgrade/visual-check.mjs source`   | `.trix/visual/`: source, Trix and diff shots, `report.html`, `report.json`       |
 
 No tool writes to `src/`. The only change there from a tool's output is the
 `sed` you run.

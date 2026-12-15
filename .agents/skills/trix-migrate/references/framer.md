@@ -99,4 +99,4 @@ Motion).
 - No `framer-` class, `data-framer-*` attribute, `framerusercontent.com` URL or
   Framer script remains.
 - Every CMS item exists as a content collection entry, with its images local.
-- `verify.ts` (style guide) and `compare-pages.mjs` (content) both pass.
+- `verify.ts` (style guide) and `compare-pages.mjs` (content) both pass, then `visual-check.mjs source` for every width.

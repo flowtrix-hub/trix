@@ -8,7 +8,12 @@ import { createServer, type Server } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { dirname, extname, join, normalize, resolve } from "node:path";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { chromium, type Browser, type Page } from "playwright-core";
+import {
+  chromium,
+  type Browser,
+  type Page,
+  type Response,
+} from "playwright-core";
 
 /** Viewports every measurement is taken at. 320 and 1440 are the Trix fluid range. */
 export const WIDTHS = [320, 375, 768, 992, 1280, 1440, 1920];
@@ -24,14 +29,17 @@ export async function launch(): Promise<Browser> {
   );
 }
 
-/** Loads a page and waits for fonts, lazy content and entrance animations to settle. */
+/**
+ * Loads a page and waits for fonts, lazy content and entrance animations to
+ * settle. Returns the response, so a caller can tell a 404 from a page.
+ */
 export async function open(
   page: Page,
   url: string,
   width = 1440,
-): Promise<void> {
+): Promise<Response | null> {
   await page.setViewportSize({ width, height: 900 });
-  await page.goto(url, { waitUntil: "load", timeout: 60_000 });
+  const response = await page.goto(url, { waitUntil: "load", timeout: 60_000 });
   await page
     .waitForLoadState("networkidle", { timeout: 10_000 })
     .catch(() => {});
@@ -44,6 +52,7 @@ export async function open(
     await document.fonts.ready;
   });
   await page.waitForTimeout(400);
+  return response;
 }
 
 const TYPES: Record<string, string> = {
