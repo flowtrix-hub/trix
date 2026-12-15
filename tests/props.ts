@@ -428,6 +428,50 @@ for (const type of ["{ a: Tip }", "{ a: Tip }[]", "Array<{ a: Tip }>"]) {
   );
 }
 
+// A key that is an operator names no item either; a tuple's labelled rest is
+// still its element; a type named only through an operator is referenced, so
+// it is no props and no item.
+for (const type of [
+  "Record<keyof Tip, string>",
+  "Partial<Record<keyof Tip, string>>",
+  "Record<Tip['text'], string>",
+]) {
+  const read = parseProps(
+    `---\n${tip}interface Props {\n  items?: Tip[];\n  op?: ${type};\n}\n---\n`,
+  );
+  assert.deepEqual(
+    read.props.map((p) => p.name),
+    ["items", "op"],
+    `${type}: a plain prop`,
+  );
+  assert.deepEqual(read.items.map(shape), [{ name: "Tip", fields: ["text"] }]);
+}
+assert.deepEqual(
+  parseProps(
+    `---\n${tip}interface Props {\n  tips?: [first: Tip, ...rest: Tip[]];\n}\n---\n`,
+  ).items.map((i) => [i.name, i.fields.length, i.unreadable]),
+  [["Tip", 1, undefined]],
+  "a labelled rest member is the element type",
+);
+for (const type of [
+  "keyof Tip",
+  "typeof Tip",
+  "Tip['text']",
+  'Tip["text"][]',
+  "Tip extends string ? 1 : 2",
+  "Record<keyof Tip, string>",
+]) {
+  const read = parseProps(
+    `---\n${tip}interface Props {\n  x?: ${type};\n}\n---\n`,
+  );
+  assert.deepEqual(
+    read.props.map((p) => p.name),
+    ["x"],
+    `${type}: Tip, named through an operator, is not among the props`,
+  );
+  assert.deepEqual(read.items, [], `${type}: and is no item`);
+}
+
 // A schema's type is an item it could not read, bare, in a list or in a map;
 // a scalar prop of that type is one too, as any scalar object prop is.
 const schemaItems = parseProps(`---

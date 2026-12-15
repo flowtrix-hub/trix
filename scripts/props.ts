@@ -299,7 +299,9 @@ function shapeOf(type: string): Shape {
   let out = nothing();
   const add = (s: Shape) => (out = merge(out, s));
   // A conditional type is a rule, not a list of anything.
-  if (/\sextends\s/.test(type) && splitTop(type, "?").length > 1) return out;
+  // It names types all the same: they are referenced, not read.
+  if (/\sextends\s/.test(type) && splitTop(type, "?").length > 1)
+    return { ...out, inside: words(type) };
   for (const part of splitTop(type, "|")) {
     const branch = part
       .trim()
@@ -309,22 +311,30 @@ function shapeOf(type: string): Shape {
     // An object written inline: its fields are its own, never an item's.
     if (/^\{[^]*\}$/.test(branch))
       add({ ...nothing(), inline: true, inside: words(branch) });
-    // A literal, a function, or an operator (`keyof X`, `typeof x`): no item.
+    // A literal or a function: no item.
     else if (
       !branch ||
       /^["'`\d-]/.test(branch) ||
-      topLevel(branch).includes("=>") ||
-      /^(?:keyof|typeof|unique)\s/.test(branch)
+      topLevel(branch).includes("=>")
     )
       continue;
+    // An operator (`keyof X`, `typeof x`) holds no item, but names X.
+    else if (/^(?:keyof|typeof|unique)\s/.test(branch))
+      out.inside.push(...words(branch));
     else if (schemaType.test(branch)) out.schema = true;
     else if ((m = /^(.*)\[\]$/s.exec(branch))) add(shapeOf(m[1]));
     else if ((m = /^\((.*)\)$/s.exec(branch))) add(shapeOf(m[1]));
     else if ((m = /^\[(.*)\]$/s.exec(branch)))
       for (const member of splitTop(m[1], ","))
-        add(shapeOf(member.replace(/^\s*\w+\??:/, "").replace(/\?\s*$/, "")));
+        add(
+          shapeOf(
+            member
+              .replace(/^\s*(?:\.\.\.)?\s*\w+\??:/, "")
+              .replace(/\?\s*$/, ""),
+          ),
+        );
     // An indexed access, `X["a"]`, is a field's type, not a list of X.
-    else if (branch.endsWith("]")) continue;
+    else if (branch.endsWith("]")) out.inside.push(...words(branch));
     else if (/^\w+$/.test(branch)) out.names.push(branch);
     else if (
       (m = /^(\w+)<(.*)>$/s.exec(branch)) &&
@@ -333,8 +343,14 @@ function shapeOf(type: string): Shape {
     ) {
       const args = splitTop(m[2], ",");
       // The element is the item; a map's key is no item, but names a type.
-      for (const key of args.slice(0, element[m[1]]))
-        add({ ...nothing(), opaque: words(key) });
+      for (const key of args.slice(0, element[m[1]])) {
+        const k = shapeOf(key);
+        add({
+          ...nothing(),
+          opaque: [...k.names, ...k.opaque],
+          inside: k.inside,
+        });
+      }
       add(shapeOf(args[element[m[1]]]));
     } else out.opaque.push(...words(branch));
   }
