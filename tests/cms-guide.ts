@@ -196,23 +196,35 @@ const { render = true, title = "Hi", items = [] } = Astro.props;
   it("a CRLF page lists its sections, a BOM before the fence included", () => {
     const crlf = join(tmp, "crlf");
     const windows = (text: string) => text.replaceAll("\n", "\r\n");
-    const body = page("Layout", "  <Hero />", hero);
     put(
       "src/layouts/BaseLayout.astro",
       "---\n---\n<main><slot /></main>\n",
       crlf,
     );
+    for (const name of ["Hero", "Faq"])
+      put(
+        `src/components/content/${name}.astro`,
+        `---\ninterface Props {\n  /** The heading. */\n  title?: string;\n}\nconst { title = "Hi" } = Astro.props;\n---\n<section>{title}</section>\n`,
+        crlf,
+      );
     put(
-      "src/components/content/Hero.astro",
-      `---\ninterface Props {\n  /** The page's h1. */\n  title?: string;\n}\nconst { title = "Hi" } = Astro.props;\n---\n<section>{title}</section>\n`,
+      "src/pages/index.astro",
+      windows(page("Layout", "  <Hero />", hero)),
       crlf,
     );
-    put("src/pages/index.astro", windows(body), crlf);
-    put("src/pages/about.astro", "﻿" + windows(body), crlf);
+    // Its own section, so a misread BOM page shows in the count and the text.
+    put(
+      "src/pages/about.astro",
+      "\uFEFF" + windows(page("Layout", "  <Faq />", faq)),
+      crlf,
+    );
     assert.match(
       run(crlf, "docs/cms-import.md"),
-      /^Wrote docs\/cms-import\.md: 2 routes, 1 sections\.$/m,
+      /^Wrote docs\/cms-import\.md: 2 routes, 2 sections\.$/m,
     );
+    const guide = readFileSync(join(crlf, "docs/cms-import.md"), "utf8");
+    assert.match(guide, /^### Hero$/m);
+    assert.match(guide, /^### Faq$/m);
   });
 
   it("each item type has a table of its own, and a field named like a prop keeps the prop's doc", () => {

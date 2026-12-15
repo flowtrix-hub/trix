@@ -75,37 +75,40 @@ const relative = path.relative;
 path.relative = (...a) => relative(...a).replaceAll("/", "\\\\");
 syncBuiltinESMExports();`;
   const dir = join(root, "src/components/content");
-  writeFileSync(
-    join(dir, "CopyProbe.astro"),
-    "---\n---\n<h2>Built for teams that ship</h2>\n",
-  );
-  writeFileSync(
-    join(dir, "HtmlProbe.astro"),
-    "---\nconst { heading } = Astro.props;\n---\n<p set:html={heading} />\n",
-  );
-  const run = spawnSync(
-    "node",
-    [
-      "--import",
-      `data:text/javascript,${encodeURIComponent(shim)}`,
-      join(root, "scripts/conventions.ts"),
-    ],
-    { encoding: "utf8" },
-  );
-  const printed = run.stdout + run.stderr;
-  assert.equal(
-    run.status,
-    1,
-    `a Windows checkout runs the CMS-ready rules\n${printed}`,
-  );
-  for (const name of ["CopyProbe", "HtmlProbe"])
-    assert.match(
-      printed,
-      new RegExp(`src/components/content/${name}\\.astro:\\d+ `),
-      `${name} is named with forward slashes`,
+  try {
+    writeFileSync(
+      join(dir, "CopyProbe.astro"),
+      "---\n---\n<h2>Built for teams that ship</h2>\n",
     );
-  rmSync(join(dir, "CopyProbe.astro"));
-  rmSync(join(dir, "HtmlProbe.astro"));
+    writeFileSync(
+      join(dir, "HtmlProbe.astro"),
+      "---\nconst { heading } = Astro.props;\n---\n<p set:html={heading} />\n",
+    );
+    const run = spawnSync(
+      "node",
+      [
+        "--import",
+        `data:text/javascript,${encodeURIComponent(shim)}`,
+        join(root, "scripts/conventions.ts"),
+      ],
+      { encoding: "utf8" },
+    );
+    const printed = run.stdout + run.stderr;
+    assert.equal(
+      run.status,
+      1,
+      `a Windows checkout runs the CMS-ready rules\n${printed}`,
+    );
+    for (const name of ["CopyProbe", "HtmlProbe"])
+      assert.match(
+        printed,
+        new RegExp(`src/components/content/${name}\\.astro:\\d+ `),
+        `${name} is named with forward slashes`,
+      );
+  } finally {
+    rmSync(join(dir, "CopyProbe.astro"), { force: true });
+    rmSync(join(dir, "HtmlProbe.astro"), { force: true });
+  }
 }
 
 // Rule 8: `set:html` takes slot HTML, never a prop. A prop renamed in the

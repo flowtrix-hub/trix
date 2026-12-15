@@ -167,7 +167,7 @@ const isSection = (path: string) =>
 function read(file: string, depth = 0): Item[] {
   const src = readFileSync(file, "utf8");
   const [, fm = "", markup = src] =
-    /^﻿?---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(src) ?? [];
+    /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(src) ?? [];
   const imports = importsOf(fm);
   const layouts = imports
     .filter((i) => i.spec.includes("/layouts/"))
