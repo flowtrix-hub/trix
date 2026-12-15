@@ -46,11 +46,11 @@ file.
 
 ## Take inventory first
 
-Before building a page, map each element of the design or source to a component
-in `src/components/` or one of its variants. Only what nothing covers is new.
-Write each new component, with its one-line reason, in `PROJECT.md` → Decisions,
-dated. A part that turns up in three or more places becomes a shared component,
-not three copies.
+Before writing a section, map each element of the design or source to a
+component in `src/components/` or one of its variants. Only what nothing covers
+is new. Write each new component, with its one-line reason, in `PROJECT.md` →
+Decisions, dated. A part that turns up in three or more places becomes a shared
+component, not three copies.
 
 ## The checks
 
@@ -114,7 +114,12 @@ npm run build && npm run snapshot
 npm run snapshot:diff
 ```
 
-`snapshot:diff` builds again and names every file that differs.
+`snapshot:diff` builds again and names every file that differs. It lists a page
+that differs only in escaping (`'` against `&#39;`) under "Same page after
+parsing", apart from `changed:`; it still exits 1, so read that list and accept
+it by hand. Script and JSON-LD text, a tag against the same text printed as
+`&lt;b&gt;`, a different doctype and a no-break space against a space stay under
+`changed:`.
 
 ## A site built before 1.3.0
 
