@@ -3291,6 +3291,22 @@ import Form from "@/components/form/Form.astro";
         `rgb(${[0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`,
       );
     });
+    await it("without ClientRouter, a Modal's copy in a Marquee stays shut on a plain # link", async () => {
+      await csp.goto(`${origin}/test/modal-marquee`);
+      await csp.evaluate(() => {
+        (window as any).opened = 0;
+        document.addEventListener("modal-open", () => (window as any).opened++);
+      });
+      await csp.locator("#hash").click();
+      await csp.waitForTimeout(300);
+      assert.equal(await csp.evaluate(() => (window as any).opened), 0);
+      assert.equal(
+        await csp.evaluate(
+          () => document.querySelectorAll("dialog[open]").length,
+        ),
+        0,
+      );
+    });
     // ClientRouter prefetches on its own; without it, the config has to.
     await it("without ClientRouter, hovering a link prefetches its page", async () => {
       await csp.goto(`${origin}/`);
