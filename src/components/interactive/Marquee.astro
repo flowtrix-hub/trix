@@ -193,7 +193,7 @@ const count = Math.max(topElements(markup).length, 1);
 
     /* A set height makes the width follow the media's own ratio, known
        before it loads, so the panel keeps its width. A logo inside a link
-       is sized like one outside it. */
+       that is a panel's direct child is sized like one outside it. */
     .marquee_panel > :is(.image, .video),
     .marquee_panel > a > :is(.image, .video) {
       width: auto;

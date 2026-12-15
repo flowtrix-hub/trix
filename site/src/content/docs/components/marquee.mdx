@@ -5,10 +5,10 @@ order: 55
 component: interactive/Marquee
 ---
 
-import circle from "~/assets/logos/circle.svg";
-import hexagon from "~/assets/logos/hexagon.svg";
-import square from "~/assets/logos/square.svg";
-import triangle from "~/assets/logos/triangle.svg";
+import apexStudio from "~/assets/pages/components/marquee/logos/apex-studio.svg";
+import blockwise from "~/assets/pages/components/marquee/logos/blockwise.svg";
+import hiveWorks from "~/assets/pages/components/marquee/logos/hive-works.svg";
+import orbitLabs from "~/assets/pages/components/marquee/logos/orbit-labs.svg";
 
 ```astro live stage="block"
 <Marquee label="Inside Trix">
@@ -27,17 +27,15 @@ logo linked:
 {/* prettier-ignore */}
 ```astro live stage="block"
 <Marquee label="Clients">
-  <a href="#"><Img src={circle} variant="densities" height={48} loading="eager" transparent alt="Orbit Labs" /></a>
-  <Img src={square} variant="densities" height={48} loading="eager" transparent alt="Blockwise" />
-  <Img src={triangle} variant="densities" height={48} loading="eager" transparent alt="Apex Studio" />
-  <Img src={hexagon} variant="densities" height={48} loading="eager" transparent alt="Hive Works" />
+  <a href="#"><Img src={orbitLabs} variant="densities" height={48} transparent alt="Orbit Labs" /></a>
+  <Img src={blockwise} variant="densities" height={48} transparent alt="Blockwise" />
+  <Img src={apexStudio} variant="densities" height={48} transparent alt="Apex Studio" />
+  <Img src={hiveWorks} variant="densities" height={48} transparent alt="Hive Works" />
 </Marquee>
 ```
 
 The strip sets each logo's height and its width follows, linked or not.
 `transparent` drops the loading tint. The `alt` is the organisation's name.
-`loading="eager"` keeps the logos in the second copy, which sits off screen,
-from popping in as the strip brings them into view.
 
 The strip moves toward the start of the line: leftward on a left-to-right page,
 rightward on a right-to-left one, and the other way with
