@@ -193,6 +193,121 @@ const { render = true, title = "Hi", items = [] } = Astro.props;
     assert.ok(!between("### Faq", "### Hero").includes("Item fields"));
   });
 
+  it("a CRLF page lists its sections, a BOM before the fence included", () => {
+    const crlf = join(tmp, "crlf");
+    const windows = (text: string) => text.replaceAll("\n", "\r\n");
+    put(
+      "src/layouts/BaseLayout.astro",
+      "---\n---\n<main><slot /></main>\n",
+      crlf,
+    );
+    // Hero is saved with a BOM and CRLF too: its props are still read.
+    for (const [name, save] of [
+      ["Hero", (text: string) => "\uFEFF" + windows(text)],
+      ["Faq", (text: string) => text],
+    ] as const)
+      put(
+        `src/components/content/${name}.astro`,
+        save(
+          `---\ninterface Props {\n  /** The heading. */\n  title?: string;\n}\nconst { title = "Hi" } = Astro.props;\n---\n<section>{title}</section>\n`,
+        ),
+        crlf,
+      );
+    put(
+      "src/pages/index.astro",
+      windows(page("Layout", "  <Hero />", hero)),
+      crlf,
+    );
+    // Its own section, so a misread BOM page shows in the count and the text.
+    put(
+      "src/pages/about.astro",
+      "\uFEFF" + windows(page("Layout", "  <Faq />", faq)),
+      crlf,
+    );
+    assert.match(
+      run(crlf, "docs/cms-import.md"),
+      /^Wrote docs\/cms-import\.md: 2 routes, 2 sections\.$/m,
+    );
+    const guide = readFileSync(join(crlf, "docs/cms-import.md"), "utf8");
+    assert.match(guide, /^### Hero$/m);
+    assert.match(guide, /^### Faq$/m);
+    const heroProps = guide.slice(guide.indexOf("### Hero")).split(/\n##/)[0];
+    assert.match(
+      heroProps,
+      /^\| `title` +\| `string` +\| The heading\. +\|$/m,
+      `a BOM and CRLF section's props are listed\n${heroProps}`,
+    );
+  });
+
+  it("the first run passes the site's own Prettier: proseWrap and .editorconfig", () => {
+    for (const [name, config, editor] of [
+      [
+        "proseWrap",
+        { path: ".prettierrc", text: '{ "proseWrap": "always" }\n' },
+        "",
+      ],
+      [
+        "proseWrap and .editorconfig width",
+        undefined,
+        "root = true\n\n[*]\nmax_line_length = 60\n",
+      ],
+    ] as const) {
+      const root = join(tmp, name);
+      put(
+        "src/layouts/BaseLayout.astro",
+        "---\n---\n<main><slot /></main>\n",
+        root,
+      );
+      put(
+        "src/components/content/Hero.astro",
+        `---\ninterface Props {\n  /** The heading. */\n  title?: string;\n}\n---\n<section></section>\n`,
+        root,
+      );
+      put("src/pages/index.astro", page("Layout", "  <Hero />", hero), root);
+      if (config) put(config.path, config.text, root);
+      if (editor) {
+        put(".editorconfig", editor, root);
+        put(".prettierrc", '{ "proseWrap": "always" }\n', root);
+      }
+      run(root, "docs/cms-import.md");
+      prettier(join(root, "docs/cms-import.md"));
+      run(root, "docs/cms-import.md");
+      prettier(join(root, "docs/cms-import.md"));
+    }
+  });
+
+  it("end_of_line = crlf: every line ends the same way, first run and second", () => {
+    const root = join(tmp, "eol");
+    put(
+      "src/layouts/BaseLayout.astro",
+      "---\n---\n<main><slot /></main>\n",
+      root,
+    );
+    put(
+      "src/components/content/Hero.astro",
+      `---\ninterface Props {\n  /** The heading. */\n  title?: string;\n}\n---\n<section></section>\n`,
+      root,
+    );
+    put("src/pages/index.astro", page("Layout", "  <Hero />", hero), root);
+    put(".editorconfig", "root = true\n\n[*]\nend_of_line = crlf\n", root);
+    const file = join(root, "docs/cms-import.md");
+    const lone = () => readFileSync(file, "utf8").match(/(?<!\r)\n/g);
+    run(root, "docs/cms-import.md");
+    assert.equal(lone(), null, "first run has only CRLF");
+    prettier(file);
+    // The site's own Notes, written with CRLF, are kept and still match.
+    appendFileSync(file, "\r\nSee the form.\r\n");
+    run(root, "docs/cms-import.md");
+    assert.equal(lone(), null, "second run has only CRLF");
+    assert.ok(readFileSync(file, "utf8").endsWith("\r\nSee the form.\r\n"));
+    prettier(file);
+    // Kept Notes with LF into a CRLF guide are joined in the same line ending.
+    writeFileSync(file, "# x\n\n## Notes\n\nkept\n");
+    run(root, "docs/cms-import.md");
+    assert.equal(lone(), null, "LF Notes under a CRLF guide are rejoined");
+    assert.ok(readFileSync(file, "utf8").endsWith("## Notes\r\n\r\nkept\r\n"));
+  });
+
   it("each item type has a table of its own, and a field named like a prop keeps the prop's doc", () => {
     const items = join(tmp, "items");
     put(

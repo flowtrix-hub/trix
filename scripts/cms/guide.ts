@@ -9,7 +9,8 @@
  *   options: --root .  --out docs/cms-import.md   (--out is relative to --root)
  *
  * Everything above `## Notes` is rewritten on each run, formatted by the site's
- * Prettier; Notes is kept as it is.
+ * Prettier; Notes is kept as it is, except that its line endings become the
+ * output's.
  * It reads page templates as text: the layout's direct children are the
  * sections, and any other child is reported as a known limit.
  */
@@ -167,7 +168,7 @@ const isSection = (path: string) =>
 function read(file: string, depth = 0): Item[] {
   const src = readFileSync(file, "utf8");
   const [, fm = "", markup = src] =
-    /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(src) ?? [];
+    /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(src) ?? [];
   const imports = importsOf(fm);
   const layouts = imports
     .filter((i) => i.spec.includes("/layouts/"))
@@ -407,19 +408,28 @@ if (existing.trim() && at < 0) {
   );
   process.exit(1);
 }
-const notes =
-  at < 0
-    ? "## Notes\n\nWhat the generator can't see, such as text a script writes or a form's fixed fields, goes here. The next run keeps it.\n"
-    : existing.slice(at);
+// The first run's Notes are formatted with the rest; a kept Notes section is
+// the site's own and stays as it is, apart from its line endings.
+const defaultNotes = `## Notes
 
-// Written as the site's own Prettier writes Markdown, so its `format:check`
-// passes. Notes stay as they are.
-const formatted = await format(head, {
-  ...(await resolveConfig(outFile)),
+What the generator can't see, such as text a script writes or a form's fixed fields, goes here. The next run keeps it.
+`;
+const first = at < 0;
+const formatted = await format(first ? `${head}\n${defaultNotes}` : head, {
+  // Written as the site's own Prettier writes Markdown, so its
+  // `format:check` passes: its .prettierrc and its .editorconfig.
+  ...(await resolveConfig(outFile, { editorconfig: true })),
   parser: "markdown",
 });
+// Kept Notes take the output's line ending, so a CRLF site is not mixed.
+const eol = formatted.includes("\r\n") ? "\r\n" : "\n";
 mkdirSync(dirname(outFile), { recursive: true });
-writeFileSync(outFile, `${formatted}\n${notes}`);
+writeFileSync(
+  outFile,
+  first
+    ? formatted
+    : `${formatted}${eol}${existing.slice(at).split(/\r?\n/).join(eol)}`,
+);
 console.log(
   `Wrote ${rel(outFile)}: ${pages.length} routes, ${sections.size} sections.`,
 );

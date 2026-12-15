@@ -18,7 +18,7 @@ const unquote = (value: string) => value.replace(/^"(.*)"$/, "$1");
 const rows = Object.keys(components)
   .filter((component) => pages.has(component))
   .flatMap((component) => {
-    const variant = propsOf(component).find((p) => p.name === "variant");
+    const variant = propsOf(component).props.find((p) => p.name === "variant");
     return variant
       ? [
           {

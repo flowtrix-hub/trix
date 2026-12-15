@@ -248,8 +248,8 @@ const unbroken = "Supercalifragilistic".repeat(12);
     <Tag id="t-neutral" tone="neutral">Step one</Tag>
     <ul><Tag id="t-li" tag="li">Item</Tag></ul>
   </div>
-  <div class="theme-dark"><Badge id="b-dark">Live</Badge></div>
-  <div class="theme-brand"><Badge id="b-brand">Live</Badge></div>
+  <div class="theme-dark"><Badge id="b-dark">Live</Badge><Tag id="t-dark">Feature</Tag><Tag id="t-dark-neutral" tone="neutral">Step</Tag></div>
+  <div class="theme-brand"><Badge id="b-brand">Live</Badge><Tag id="t-brand">Feature</Tag><Tag id="t-brand-neutral" tone="neutral">Step</Tag></div>
   <div id="empty"><Badge>{""}</Badge><Tag>{undefined}</Tag><Badge render={false}>x</Badge></div>
   <div id="narrow" style="width: 12rem">
     <Badge>{long}</Badge><Tag>{long}</Tag>
@@ -350,6 +350,21 @@ import Badge from "@/components/typography/Badge.astro";
       </div>
       <Button element="link" href="/">إجراء</Button>
     </SectionHeader>
+    <SectionHeader id="first-two" align="centered">
+      <ButtonWrapper>
+        <Button element="link" href="/">One</Button>
+        <Button element="link" href="/" emphasis="secondary">Two</Button>
+      </ButtonWrapper>
+    </SectionHeader>
+    <SectionHeader id="first-two-split">
+      <ButtonWrapper>
+        <Button element="link" href="/">One</Button>
+        <Button element="link" href="/" emphasis="secondary">Two</Button>
+      </ButtonWrapper>
+    </SectionHeader>
+    <SectionHeader id="first-lone">
+      <Button element="link" href="/">Action</Button>
+    </SectionHeader>
     <div id="off"><SectionHeader render={false}><p>Never printed</p></SectionHeader></div>
     <div id="blank">
       <SectionHeader align="centered">
@@ -378,6 +393,8 @@ const links = [{ label: "Pricing", href: "/pricing" }];
 <Nav
   links={links}
   menuLabel="Open menu"
+  themeDarkLabel="Dark please"
+  themeLightLabel="Light please"
   cta={{ label: "Book a call", href: "/book" }}
 />
 <Footer
@@ -571,27 +588,42 @@ try {
       assert.deepEqual(await shape("#t-li"), ["li", "tag_wrap"]);
     });
     await it("Badge and Tag take the roles of the theme around them", async () => {
-      // The badge's colour, and --positive-text as its parent's theme sets it.
-      const colors = (selector: string) =>
-        page.locator(selector).evaluate((el) => {
+      // The pill's colour, and the role as its parent's theme sets it.
+      const colors = (selector: string, name = "--positive-text") =>
+        page.locator(selector).evaluate((el, name) => {
           const parent = el.parentElement!;
-          const role = getComputedStyle(parent)
-            .getPropertyValue("--positive-text")
-            .trim();
+          const role = getComputedStyle(parent).getPropertyValue(name).trim();
           const probe = parent.appendChild(document.createElement("span"));
           probe.style.color = role;
           const expected = getComputedStyle(probe).color;
           probe.remove();
           return { role, color: getComputedStyle(el).color, expected };
-        });
-      const light = await colors("#b-green");
-      const dark = await colors("#b-dark");
-      const brand = await colors("#b-brand");
-      for (const theme of [light, dark, brand]) {
-        assert.ok(theme.role, "the theme sets --positive-text");
-        assert.equal(theme.color, theme.expected);
+        }, name);
+      for (const part of ["b", "t"]) {
+        const light = await colors(`#${part}-green`);
+        const dark = await colors(`#${part}-dark`);
+        const brand = await colors(`#${part}-brand`);
+        for (const theme of [light, dark, brand]) {
+          assert.ok(theme.role, "the theme sets --positive-text");
+          assert.equal(theme.color, theme.expected, `${part}: theme colour`);
+        }
+        assert.notEqual(dark.color, light.color, `${part}: dark differs`);
       }
-      assert.notEqual(dark.color, light.color, "dark differs from light");
+      // A neutral Tag takes --text-2, which differs between light and dark.
+      const neutral = [
+        await colors("#t-neutral", "--text-2"),
+        await colors("#t-dark-neutral", "--text-2"),
+        await colors("#t-brand-neutral", "--text-2"),
+      ];
+      for (const theme of neutral) {
+        assert.ok(theme.role, "the theme sets --text-2");
+        assert.equal(theme.color, theme.expected, "neutral Tag: theme colour");
+      }
+      assert.notEqual(
+        neutral[1].color,
+        neutral[0].color,
+        "neutral: dark differs",
+      );
       // Brand sets the same green as light, so only the role is compared.
     });
     await it("an empty Badge or Tag prints nothing", async () => {
@@ -734,6 +766,27 @@ try {
         await page.setViewportSize({ width: 390, height: 844 });
         const [phoneTitle, phoneOne] = await boxes(...two);
         near(phoneOne.top - phoneTitle.bottom, await space("--space-6"), "gap");
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
+    });
+    await it("SectionHeader with the actions first: the buttons keep one row, a lone button its own width", async () => {
+      try {
+        for (const width of [390, 1280]) {
+          await page.setViewportSize({ width, height: 844 });
+          for (const id of ["first-two", "first-two-split"]) {
+            const [one, two] = await boxes(
+              `#${id} .button_wrap:nth-child(1)`,
+              `#${id} .button_wrap:nth-child(2)`,
+            );
+            assert.equal(one.top, two.top, `${id} at ${width}`);
+          }
+          const [header, lone] = await boxes(
+            "#first-lone",
+            "#first-lone .button_wrap",
+          );
+          assert.ok(lone.width < header.width / 2, `lone at ${width}`);
+        }
       } finally {
         await page.setViewportSize({ width: 1280, height: 800 });
       }
@@ -946,6 +999,10 @@ try {
       assert.deepEqual(await texts('.nav_menu a[href="/book"]'), [
         "Book a call",
       ]);
+      assert.deepEqual(await texts(".nav_theme .sr-only"), [
+        "Dark please",
+        "Light please",
+      ]);
       assert.deepEqual(await texts(".footer_links a"), ["Pricing"]);
       assert.deepEqual(await texts(".footer_legal a"), ["Privacy"]);
       assert.match(
@@ -1035,6 +1092,13 @@ try {
       await page.goto(`${origin}/test/chrome-empty`);
       assert.equal(await page.locator(".nav_wrap").count(), 1);
       assert.equal(await page.locator(".nav_links a").count(), 0);
+      assert.equal(await page.locator(".nav_toggle").count(), 0);
+      assert.equal(await page.locator(".nav_menu").count(), 0);
+      // No menu, so no navigation landmark to name: the wrapper stays a div.
+      assert.equal(await page.locator('nav[aria-label="Main"]').count(), 0);
+      assert.equal(await page.locator("div.nav_main").count(), 1);
+      await page.goto(`${origin}/test/img-alt`);
+      assert.equal(await page.locator('nav[aria-label="Main"]').count(), 1);
     });
     await it("tab labels in any script: the page opens at the top", async () => {
       await page.goto(`${origin}/test/tabs-scripts`);
@@ -1088,12 +1152,19 @@ try {
     await it("Tabs: its noscript is inside its root, and render false prints none", async () => {
       for (const path of ["tabs-scripts", "tabs-two"]) {
         await page.goto(`${origin}/test/${path}`);
-        const outside = await page.evaluate(
-          () =>
+        const [outside, roots, missing] = await page.evaluate(() => {
+          const wraps = [...document.querySelectorAll(".tabs_wrap")];
+          return [
             document.querySelectorAll("noscript").length -
-            document.querySelectorAll(".tabs_wrap noscript").length,
-        );
+              document.querySelectorAll(".tabs_wrap noscript").length,
+            wraps.length,
+            wraps.filter((root) => !root.querySelector(":scope > noscript"))
+              .length,
+          ];
+        });
         assert.equal(outside, 0, `${path}: a noscript sits outside .tabs_wrap`);
+        assert.ok(roots > 0, `${path}: has a Tabs`);
+        assert.equal(missing, 0, `${path}: every Tabs has its own noscript`);
       }
       await page.goto(`${origin}/test/tabs-off`);
       assert.equal(await page.locator("noscript").count(), 0);
@@ -1106,22 +1177,23 @@ try {
       try {
         const plain = await bare.newPage();
         await plain.goto(`${origin}/test/tabs-scripts`);
-        const [bar, panels, gap] = await plain.evaluate(() => {
-          const root = document.querySelector(".tabs_wrap")!;
-          const shown = [...root.querySelectorAll(".tabs_panel")];
-          return [
-            getComputedStyle(root.querySelector(".tabs_bar")!).display,
-            shown.map((panel) => getComputedStyle(panel).display),
-            root.getBoundingClientRect().bottom -
-              shown.at(-1)!.getBoundingClientRect().bottom,
-          ];
-        });
-        assert.equal(bar, "none");
-        assert.ok(panels.length > 1 && panels.every((d) => d === "block"));
-        assert.ok(
-          Math.abs(gap as number) <= 1,
-          `${gap}px below the last panel`,
+        const roots = await plain.evaluate(() =>
+          [...document.querySelectorAll(".tabs_wrap")].map((root) => {
+            const shown = [...root.querySelectorAll(".tabs_panel")];
+            return [
+              getComputedStyle(root.querySelector(".tabs_bar")!).display,
+              shown.map((panel) => getComputedStyle(panel).display),
+              root.getBoundingClientRect().bottom -
+                shown.at(-1)!.getBoundingClientRect().bottom,
+            ] as const;
+          }),
         );
+        assert.ok(roots.length > 1, "more than one Tabs on the page");
+        for (const [bar, panels, gap] of roots) {
+          assert.equal(bar, "none");
+          assert.ok(panels.length > 1 && panels.every((d) => d === "block"));
+          assert.ok(Math.abs(gap) <= 1, `${gap}px below the last panel`);
+        }
       } finally {
         await bare.close();
       }

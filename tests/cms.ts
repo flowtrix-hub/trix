@@ -602,6 +602,8 @@ try {
     "astro.config.mjs",
     "package.json",
     "tsconfig.json",
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.md",
     ".prettierrc",
     ".prettierignore",
   ])
@@ -833,6 +835,41 @@ try {
       "utf8",
     );
     assert.equal(block.split("\n")[1].split("*/").length, 2, block);
+  });
+  it("write: the block exports its image type over several lines", () => {
+    const block = readFileSync(blockPath, "utf8");
+    assert.match(
+      block,
+      /export type BlogEntryImage = \{\n  \/\*\*[^\n]+\*\/\n  src: [^\n]+;\n  \/\*\*[^\n]+\*\/\n  alt: string;\n\};/,
+      block,
+    );
+    assert.match(block, /\n  image\?: BlogEntryImage;/, block);
+  });
+  it("write: the conventions check names neither scaffolded block", () => {
+    let out = "";
+    try {
+      out = execFileSync("node", ["scripts/conventions.ts"], {
+        cwd: tmp,
+        encoding: "utf8",
+        stdio: "pipe",
+      });
+    } catch (e) {
+      out = `${(e as any).stdout ?? ""}${(e as any).stderr ?? ""}`;
+      assert.fail(out);
+    }
+    assert.match(out, /Conventions OK\./, out);
+  });
+  it("astro check accepts the scaffolded project", () => {
+    try {
+      execFileSync("npx", ["astro", "check"], {
+        cwd: tmp,
+        encoding: "utf8",
+        stdio: "pipe",
+        env: { ...process.env, ASTRO_TELEMETRY_DISABLED: "1" },
+      });
+    } catch (e) {
+      assert.fail(`${(e as any).stdout ?? ""}${(e as any).stderr ?? ""}`);
+    }
   });
   it("write: a second run keeps an edited block, and writes the page again", () => {
     writeFileSync(blockPath, "// the owner's own block\n");

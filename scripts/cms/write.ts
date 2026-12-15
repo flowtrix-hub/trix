@@ -607,13 +607,13 @@ import Breadcrumbs from "@/components/global/Breadcrumbs.astro";
 import Heading from "@/components/typography/Heading.astro";
 ${image ? 'import Img from "@/components/media/Img.astro";\n' : ""}import RichText from "@/components/typography/RichText.astro";
 
-type Props = Pick<
+${image ? `export type ${name}Image = {\n  /** The picture's file. */\n  src: ComponentProps<typeof Img>["src"];\n  /** What the picture shows, for readers who cannot see it. */\n  alt: string;\n};\n\n` : ""}type Props = Pick<
   ComponentProps<typeof Section>,
   "render" | "theme" | "paddingTop" | "paddingBottom"
 > & {
   /** The entry's title, the page's h1. */
   heading: string;
-${image ? '  /** The entry\'s picture, under the title. Leave it out for none. */\n  image?: { src: ComponentProps<typeof Img>["src"]; alt: string };\n' : ""}  /** The path to this page, as breadcrumbs. */
+${image ? `  /** The entry's picture, under the title. Leave it out for none. */\n  image?: ${name}Image;\n` : ""}  /** The path to this page, as breadcrumbs. */
   trail: ComponentProps<typeof Breadcrumbs>["items"];
 };
 

@@ -76,6 +76,7 @@ jobs:
       - run: npm run test:props
       - run: npm run test:seo
       - run: npm run test:snapshot
+      - run: npm run test:evals
 
       - name: The installer (framework only)
         if: hashFiles('packages/create-trix-astro/package.json') != ''

@@ -22,9 +22,10 @@
  *   7. A font's licence and its notice travel with its files.
  *   8. No HTML props: `set:html` takes slot HTML, never a prop's value, so
  *      CMS copy stays plain text (TRIX.md → CMS-ready).
- *   9. No hardcoded copy: a text node of three or more words in a content,
- *      section or global component is a prop's default, not markup (an
- *      error while `CMS_READY` is on, a warning otherwise).
+ *   9. No hardcoded copy: a text node, or a string the markup prints, of
+ *      three or more words in a content, section or global component is a
+ *      prop's default, not markup (an error while `CMS_READY` is on, a
+ *      warning otherwise).
  *
  *  10. No repeated CSS: the same block of three or more declarations in three
  *      components, or the same class role (`_badge`, or BEM `__badge`) in
@@ -61,7 +62,7 @@ const files = (dir: string): string[] =>
   });
 
 const sources = files(join(root, "src")).map((p) => ({
-  path: relative(root, p),
+  path: relative(root, p).split("\\").join("/"),
   text: readFileSync(p, "utf8"),
 }));
 const read = (p: string) => readFileSync(join(root, p), "utf8");
@@ -133,15 +134,21 @@ for (const { path, text } of sources) {
   }
 }
 
+// The attributes of an opening tag, up to its `>`: quoted values and two levels
+// of `{…}` are stepped over, so a `>` in them (`set:html={a > b}`) does not end
+// the tag, nor does `define:vars={{ id }}`. `openTag` is the pattern of an
+// opening tag that has a body: one ending in `/>` is self-closing and has none.
+const attrs = String.raw`(?:[^>"'{]|"[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\})*`;
+const openTag = (name: string) => `<${name}\\b${attrs}(?<!\\/)>`;
+const styleBlock = new RegExp(`${openTag("style")}([\\s\\S]*?)</style>`, "g");
+
 // 3. px lengths
 for (const { path, text } of sources) {
   if (!/\.(css|astro)$/.test(path) || path.includes("generated")) continue;
   // Comments may mention px (a WCAG target size, a design note): skip them.
   const css = (
     path.endsWith(".astro")
-      ? [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)]
-          .map((m) => m[1])
-          .join("\n")
+      ? [...text.matchAll(styleBlock)].map((m) => m[1]).join("\n")
       : text
   )
     .split("\n")
@@ -345,16 +352,16 @@ const exprEnd = (text: string, from: number) => {
 // 8. No HTML props (TRIX.md → CMS-ready, rule 3). A name is tainted when it is
 // a local unpacked from `Astro.props` (the right side of `key: local`, typed
 // or not), the first parameter of a callback handed to a method of a tainted
-// name (`items.map((item) => …)`), or a `const` built from a tainted name or
-// from `Astro.props`, unless it is built from `slotContent(` or
-// `Astro.slots.render(`: that is slot HTML, though a prop in its condition
-// (`render ? await slotContent(Astro.slots) : ""`) does not change that, and so
-// is a `const` built from that. A prop as one of its values (`heading || await
-// slotContent(Astro.slots)`) does taint it. A `set:html`
-// that names a tainted name is a finding. Exempt: `<RichText set:html>` and a
-// `<Fragment set:html>` directly inside `<RichText>` (rule 3's rich-text
-// exception), and `<script>`, `<style>` and `<svg>`, which carry code and
-// drawings, never copy.
+// name (`items.map((item) => …)`; `reduce` also its second), or a `const`
+// built from a tainted name or from `Astro.props`, unless it is built from
+// `slotContent(` or `Astro.slots.render(`: that is slot HTML, though a prop in
+// its condition (`render ? await slotContent(Astro.slots) : ""`) does not
+// change that, and so is a `const` built from that. A prop as one of its
+// values (`heading || await slotContent(Astro.slots)`) does taint it. A
+// `set:html` that names a tainted name is a finding. Exempt: `<RichText
+// set:html>` and a `<Fragment set:html>` directly inside `<RichText>` (rule
+// 3's rich-text exception), and `<script>`, `<style>` and `<svg>`, which carry
+// code and drawings, never copy.
 const topLevel = (list: string) => {
   const parts: string[] = [];
   let depth = 0;
@@ -428,14 +435,17 @@ for (const { path, text } of sources) {
   const all = frontmatter + "\n" + markup;
   for (let size = -1; size !== tainted.size + slotHtml.size;) {
     size = tainted.size + slotHtml.size;
-    for (const m of frontmatter.matchAll(
+    for (const m of all.matchAll(
       /\b(?:const|let)\s+([\w$]+)\s*(?::[^=]+)?=\s*([\s\S]*?);\s*(?:\n|$)/g,
     )) {
       // ponytail: a const built from `slotContent(…)` is slot HTML unless a
       // prop is one of its values (`a || await slotContent(…)`); one built
       // from slot HTML counts as slot HTML, whatever else it names. A helper
       // function that returns a prop is not traced; a finer reading needs a
-      // real parser.
+      // real parser. A prop used as a key into a local table (`icons[row.kind]`,
+      // `const glyph = icons[kind]`) taints the result, so `set:html` on it is
+      // named: pass the markup in a slot, or keep the table value under a name
+      // the prop does not feed.
       if (slotty.test(m[2])) {
         if (names(valued(m[2]))) tainted.add(m[1]);
         else slotHtml.add(m[1]);
@@ -443,17 +453,29 @@ for (const { path, text } of sources) {
         slotHtml.add(m[1]);
       else if (names(m[2])) tainted.add(m[1]);
     }
-    // The first parameter of a callback handed to a method of a tainted
-    // chain (`items.map((item) => …)`, `({ answer }) => …`) is tainted too.
+    // The item of a callback handed to a method of a tainted chain
+    // (`items.map((item) => …)`, `({ answer }) => …`, `([key, value]) => …`,
+    // `(card: Card) => …`) is tainted too: its first parameter, and the second
+    // of `reduce`/`reduceRight`.
     // ponytail: names are file-wide, not scoped; one name reused for a prop
-    // and for slot HTML is read as the prop.
+    // and for slot HTML is read as the prop. `Array.from(items, (x) => …)`
+    // takes its callback as a second argument and is not followed.
     for (const m of all.matchAll(
-      /\.[\w$]+\(\s*(?:async\s+)?(?:\(([^()]*)\)|([\w$]+))\s*=>/g,
+      /\.([\w$]+)\(\s*(?:async\s+)?(?:\(([^()]*)\)|([\w$]+))\s*=>/g,
     )) {
       if (!names(all.slice(chainStart(all, m.index), m.index))) continue;
-      const first = topLevel(m[1] ?? m[2])[0].trim();
-      if (first.startsWith("{")) unpack(first.slice(1, first.lastIndexOf("}")));
-      else unpack(first);
+      const params = topLevel(m[2] ?? m[3]).map((p) => p.trim());
+      for (const p of params.slice(0, m[1].startsWith("reduce") ? 2 : 1))
+        if ("{[".includes(p[0])) {
+          // Up to the bracket that closes the first, so `: Type` is left out.
+          let depth = 0;
+          let close = 1;
+          for (; close < p.length; close++) {
+            if ("{[(".includes(p[close])) depth++;
+            else if ("}])".includes(p[close]) && !depth--) break;
+          }
+          unpack(p.slice(1, close));
+        } else unpack(p.replace(/:[\s\S]*/, ""));
     }
   }
   for (const m of markup.matchAll(/set:html=\{/g)) {
@@ -476,37 +498,93 @@ for (const { path, text } of sources) {
   }
 }
 
-// 9. No hardcoded copy (TRIX.md → CMS-ready, rule 1). A text node of three or
-// more words, outside `aria-hidden="true"` and `role="img"`, is copy that
-// belongs in a prop. The frontmatter, `<script>`, `<style>`, comments and
-// `{…}` expressions are blanked to spaces first, so lines stay true and a
-// `{prop}` is not text. An expression that holds a tag (`{render && (<p>…</p>)}`,
-// a `.map(…)` callback) is blanked only before its first tag and after its
-// last `>`, and the markup between is read, its own `{…}` the same way. An
-// error while `CMS_READY` is on, a warning otherwise; the demo's own
-// components are not CMS content.
+// 9. No hardcoded copy (TRIX.md → CMS-ready, rule 1). A text node, or a string
+// the markup prints, of three or more words, outside `aria-hidden="true"` and
+// `role="img"`, is copy that belongs in a prop. A word holds a letter or a
+// digit: a number counts toward the three, and alone is never copy. The
+// frontmatter, `<script>`, `<style>` and comments are blanked to spaces
+// first, so lines stay true. The code in a `{…}` expression is blanked too, so
+// a `{prop}` is not text, but each string in it keeps its words and is read on
+// its own (`{open ? "Close menu" : "Open menu"}` is two labels), and the text
+// around it is one node; a string compared with `===`, `!==`, `==` or `!=` is
+// code. An expression that holds a tag (`{render && (<p>…</p>)}`, a `.map(…)`
+// callback, a fragment) is code before its first tag, after its last `>` and
+// between its top-level elements, and the markup inside them is read, its own
+// `{…}` the same way. An error while `CMS_READY` is on, a warning otherwise;
+// the demo's own components are not CMS content.
 // ponytail: the first `<` and last `>` of an expression bound the markup, so a
 // comparison before a tag (`a <b`) or a `>` after one reads as markup; a real
-// parser would not. Code between two tags of one expression reads as copy too
-// (`{a ? <span/> : b && c ? <span/> : null}` names "b && c"); move the
-// condition into a const.
+// parser would not. Every other string in an expression's code is read, not
+// only one the markup prints (`{tags.includes("very long tag name") && …}`, a
+// class list built in a `.map(…)` callback); move a string that is code, such
+// as a class list or a lookup key, into the frontmatter. A tag is read with two
+// levels of `{…}` in its attributes (`<Card icon={<Icon label={x} />}>`);
+// three (`icon={<A x={<B y={<C />} />} />}`) cut the tag short: move the inner
+// expression into a frontmatter const.
 const blank = (s: string) => s.replace(/[^\n]/g, " ");
+// A string keeps its words between two NULs; `${…}` is blanked, a quote
+// becomes `’` (so "Let's" stays one word) and `<>{}$\` spaces, so a tag around
+// it still matches. A `//` comment is code.
+const code = (s: string) =>
+  s.replace(
+    /(["'`])((?:\\.|(?!\1)[^\\\n])*)\1|\/\/[^\n]*|[^\n]/g,
+    (m, q, str, at) =>
+      !q ||
+      /[=!]=\s*$/.test(s.slice(0, at)) ||
+      /^\s*[=!]=/.test(s.slice(at + m.length))
+        ? blank(m)
+        : `\0${str
+            .replace(/\$\{[^}]*\}/g, blank)
+            .replace(/["'`]/g, "’")
+            .replace(/[<>{}$\\]/g, " ")}\0`,
+  );
+// A tag, the fragment's `<>` and `</>` among them, past two levels of `{…}`
+// in its attributes (`<Card icon={<Icon label={x} />}>`).
+const element = new RegExp(`<(\\/?)([A-Za-z][\\w.:-]*|(?=>))(${attrs})>`, "g");
+const voids =
+  /^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/;
+const tagOrComment = new RegExp(
+  String.raw`<[A-Za-z]${attrs}>|/\*[\s\S]*?\*/`,
+  "g",
+);
 const strip = (t: string, from: number, to: number): string => {
   for (let i = t.indexOf("{", from); i >= 0 && i < to; i = t.indexOf("{", i)) {
     const end = exprEnd(t, i + 1);
-    const body = t.slice(i, end).replace(/\/\*[\s\S]*?\*\//g, blank);
-    const first = body.search(/<[A-Za-z]/);
+    // A comment, not a `/*` in a tag's attribute (`accept="image/*"`).
+    const body = t
+      .slice(i, end)
+      .replace(tagOrComment, (m) => (m[0] === "/" ? blank(m) : m));
+    const first = body.search(/<[A-Za-z>]/);
     const last = body.lastIndexOf(">");
     if (first < 0 || last < first) {
-      t = t.slice(0, i) + blank(body) + t.slice(end);
+      t = t.slice(0, i) + code(body) + t.slice(end);
     } else {
+      // Its braces stay, so a tag that holds it in an attribute still ends at
+      // its own `>`.
+      const close = body.endsWith("}") ? 1 : 0;
       t =
         t.slice(0, i) +
-        blank(body.slice(0, first)) +
+        "{" +
+        code(body.slice(1, first)) +
         body.slice(first, last + 1) +
-        blank(body.slice(last + 1)) +
+        code(body.slice(last + 1, body.length - close)) +
+        "}".repeat(close) +
         t.slice(end);
       t = strip(t, i + first, i + last + 1);
+      let depth = 0;
+      let gap = i + first;
+      for (const m of t.slice(i + first, i + last + 1).matchAll(element)) {
+        const at = i + first + m.index;
+        if (!depth) t = t.slice(0, gap) + code(t.slice(gap, at)) + t.slice(at);
+        depth += m[1] ? -1 : voids.test(m[2]) || m[3].endsWith("/") ? 0 : 1;
+        gap = at + m[0].length;
+      }
+      // After the last tag, when the span ends at an arrow's `>`.
+      if (!depth)
+        t =
+          t.slice(0, gap) +
+          code(t.slice(gap, i + last + 1)) +
+          t.slice(i + last + 1);
     }
     i = end;
   }
@@ -514,8 +592,7 @@ const strip = (t: string, from: number, to: number): string => {
 };
 const isDemo = (path: string) =>
   /\/(StyleGuide\w*|ComponentGallery)\.astro$/.test(path);
-const voids =
-  /^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/;
+const WORD = /[\p{L}\p{N}]/u;
 const hidden =
   /\b(aria-hidden\s*=\s*(["']true["']|\{\s*true\s*\})|role\s*=\s*["']img["'])/;
 for (const { path, text: source } of sources) {
@@ -526,23 +603,38 @@ for (const { path, text: source } of sources) {
     continue;
   let text = source
     .replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---\r?\n/, blank)
-    .replace(/<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1>/g, blank);
+    .replace(
+      new RegExp(
+        `<!--[\\s\\S]*?-->|${openTag("(script|style)")}[\\s\\S]*?</\\1>`,
+        "g",
+      ),
+      blank,
+    );
   text = strip(text, 0, text.length);
   // ponytail: a tag walker, not a parser; an unclosed tag pops to its match.
   const stack: { name: string; skip: boolean }[] = [];
-  const tag = /<(\/?)([A-Za-z][\w.:-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/g;
   let from = 0;
   const read = (to: number) => {
+    // The text around the strings is one node, each string (between NULs)
+    // another; each part keeps its offset in `text`.
     const node = text.slice(from, to);
-    const words = node
-      .split(/\s+/)
-      .filter((w) => /\p{L}/u.test(w) && !/^&#?\w+;$/.test(w));
-    if (words.length >= 3 && !stack.at(-1)?.skip)
-      cmsProblem(
-        `${path}:${lineOf(text, from + node.search(/\S/))}  hardcoded copy "${words.join(" ").slice(0, 40)}" — make it a prop whose default is this text (TRIX.md → CMS-ready, rule 1)`,
-      );
+    const parts: [number, string][] = [
+      [from, node.replace(/\0[^\0]*\0/g, blank)],
+    ];
+    for (const m of node.matchAll(/\0([^\0]*)\0/g))
+      parts.push([from + m.index + 1, m[1]]);
+    for (const [at, part] of parts) {
+      // Each word as the source writes it: `code()` turned its quotes to `’`.
+      const words = [...part.matchAll(/\S+/g)]
+        .filter(([w]) => WORD.test(w) && !/^&#?\w+;$/.test(w))
+        .map((w) => source.slice(at + w.index, at + w.index + w[0].length));
+      if (words.length >= 3 && !stack.at(-1)?.skip)
+        cmsProblem(
+          `${path}:${lineOf(text, at + part.search(/\S/))}  hardcoded copy "${words.join(" ").replace(/[{}]/g, "").slice(0, 40)}" — make it a prop whose default is this text (TRIX.md → CMS-ready, rule 1)`,
+        );
+    }
   };
-  for (const m of text.matchAll(tag)) {
+  for (const m of text.matchAll(element)) {
     read(m.index);
     from = m.index + m[0].length;
     const [, close, name, attrs] = m;
@@ -566,14 +658,16 @@ for (const { path, text: source } of sources) {
 // the same in three components once the property is lowercased, the spacing
 // collapsed and the order ignored. (b) A class role, the part after the
 // family's `_` or BEM `__` (`price_badge`, `hero__badge` → `_badge`; `_wrap` and
-// `__wrap` excepted), in three content or section components: only their rules can say whether it is a copy.
+// `__wrap` excepted) with a `--modifier` dropped (`hero__badge--on` → `_badge`;
+// hyphens inside the role stay), in three content or section components: only
+// their rules can say whether it is a copy.
 // ponytail: a brace-depth walker, not a CSS parser; a `;` inside a url() splits.
 const blocks = new Map<string, Set<string>>();
 const cssRoles = new Map<string, Set<string>>();
 for (const { path, text } of sources) {
   if (!/^src\/components\/.*\.astro$/.test(path) || isDemo(path)) continue;
   const inLibrary = /^src\/components\/(content|section)\//.test(path);
-  for (const [, css] of text.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)) {
+  for (const [, css] of text.matchAll(styleBlock)) {
     const clean = css.replace(/\/\*[\s\S]*?\*\//g, "");
     const own: string[][] = [[]];
     const heads: string[] = [];
@@ -612,7 +706,7 @@ for (const { path, text } of sources) {
     }
     if (inLibrary)
       for (const [, name] of clean.matchAll(
-        /\.[a-z][a-z0-9-]*__?([a-z][a-z0-9-]*)/g,
+        /\.[a-z][a-z0-9-]*__?([a-z][a-z0-9]*(?:-[a-z0-9]+)*)/g,
       ))
         if (name !== "wrap")
           cssRoles.set(
@@ -647,11 +741,26 @@ for (const { path } of sources) {
     if (doc === null && name !== "class")
       cmsProblem(`${path}  prop "${name}" ${noDoc}`);
   for (const item of items) {
-    // The reader names an inline type after its prop: `items: { … }`.
+    // The reader names an unnamed type after its prop: `items: { … }`.
     const prop = /^(\w+): \{ … \}$/.exec(item.name)?.[1];
+    // That prop, or field, holds a list of them, or one.
+    const list = [...props, ...items.flatMap((i) => i.fields)].some(
+      (p) =>
+        p.name === prop &&
+        p.types.some((t) => /\[\]|\b(?:Readonly)?Array</.test(t)),
+    );
+    const subject = prop
+      ? `the item type of "${prop}"`
+      : `item type ${item.name}`;
+    const how =
+      "one field to a line, here or in a file imported by its path; the CMS import guide lists its fields";
     if (!item.fields.length)
       cmsProblem(
-        `${path}  ${prop ? `the item type of "${prop}" is written inline and` : `item type ${item.name}`} could not be read — export it as a named type written over several lines, one field to a line, here or in a file imported by its path; the CMS import guide lists its fields`,
+        item.unreadable === "schema"
+          ? `${path}  ${subject} comes from a schema and can't be read — write its fields out as a named type, ${how}`
+          : item.unreadable === "form"
+            ? `${path}  ${subject} sits in a wrapper the reader can't follow and could not be read — write it as ${list ? "`Name[]` over a named type" : "a named type"}, ${how}`
+            : `${path}  ${prop ? `the item type of "${prop}" is written inline and` : `item type ${item.name}`} could not be read — export it as a named type written over several lines, ${how}`,
       );
     for (const { name, doc } of item.fields)
       if (doc === null)

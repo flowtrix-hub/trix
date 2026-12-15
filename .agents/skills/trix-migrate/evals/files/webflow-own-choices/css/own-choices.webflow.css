@@ -1,0 +1,73 @@
+body {
+  margin: 0;
+  font-family: Georgia, serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: #1a1a1a;
+}
+.nav {
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 2rem;
+}
+.nav_link {
+  margin-left: 1.5rem;
+  color: #1a1a1a;
+}
+.hero {
+  padding: 4rem 2rem;
+}
+.hero_title {
+  margin: 0 0 1.5rem;
+  font-size: 3rem;
+}
+.hero_points {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hero_point {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.hero_icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.hero_divider {
+  display: block;
+  margin-top: 2rem;
+}
+.partners {
+  padding: 2rem;
+  overflow: hidden;
+}
+.marquee {
+  overflow: hidden;
+}
+.marquee_track {
+  display: flex;
+  gap: 3rem;
+  width: max-content;
+  animation: marquee 20s linear infinite;
+}
+.marquee_item {
+  font-size: 1.5rem;
+}
+.footer {
+  padding: 2rem;
+  background-color: #1a1a1a;
+  color: #ffffff;
+}
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}

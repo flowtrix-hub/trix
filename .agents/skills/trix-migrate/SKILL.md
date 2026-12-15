@@ -263,9 +263,10 @@ refers to an image it doesn't contain, note it.
 
 ### The component list
 
-First take the inventory (`TRIX.md` → CMS-ready → Take inventory before
-building a page). Then plan one content block for each distinct block the
-source is made of, in `src/components/content/`, or in `section/`
+First map the elements to components (`TRIX.md` → CMS-ready; this is not
+`.trix/inventory.json`, the site's page inventory), and record each miss in
+`PROJECT.md` → Decisions. Then plan one content block for each distinct block
+the source is made of, in `src/components/content/`, or in `section/`
 (`src/components/section/`) when its code acts on the section element itself.
 Its copy is props, each default the source's text. On Webflow, `split-css.mjs`
 sorts the site stylesheet into those blocks:

@@ -116,17 +116,16 @@ the outputs.
 
 ### Colour and components
 
-Where something should recede, add no swatch to the palette; mix its colour
-from `currentcolor`.
-`Breadcrumbs` dims its `/` separators with
+Where something should recede, add no swatch to the palette; mix its colour from
+`currentcolor`. `Breadcrumbs` dims its `/` separators with
 `color-mix(in lab, currentcolor 40%, transparent)`, and every theme builds
 `--text-2` from the same recipe at 70%. Any strength works the same way, such as
 `color-mix(in lab, currentcolor 60%, transparent)`. The palette itself is only
 raw material for `themes.css`: components never name a palette colour, only the
 roles a theme assigns (`--background`, `--text`, `--button-*`), which is why
-they follow a theme change without edits. Beside `--button-*`, every theme
-sets `--positive-*` and `--caution-*`, a background and a text each, for a
-state that is going well or needs attention; `Badge` and `Tag` fill with them.
+they follow a theme change without edits. Beside `--button-*`, every theme sets
+`--positive-*` and `--caution-*`, a background and a text each, for a state that
+is going well or needs attention; `Badge` and `Tag` fill with them.
 
 The end of `tokens.css` has five groups for the controls themselves:
 `Components — button` (padding, radius and label settings),
@@ -475,9 +474,10 @@ CSP on.
    point at exists.
 8. **No HTML props:** `set:html` never takes a prop's value
    ([CMS-ready](#cms-ready), rule 3).
-9. **No hardcoded copy:** a text node of three or more words in a content,
-   section or chrome component (`src/components/global/`) is a prop's default
-   (rule 1).
+9. **No hardcoded copy:** a text node, or a string the markup prints, of three
+   or more words (a number counts as a word; a number alone is never copy) in a
+   content, section or chrome component (`src/components/global/`) is a prop's
+   default (rule 1).
 10. **No repeated CSS:** the same declarations in three components, or the same
     class role (`price_badge`, `hero__badge`) in three content or section
     components. Warning.
@@ -485,9 +485,8 @@ CSP on.
     one-line doc comment, and so does every field of its types, item types
     included. `class` is the exception.
 
-Rules 8, 9 and 11 are warnings while `CMS_READY` is `false` or unset; 10
-always is.
-Warnings print under `CMS-ready warnings (N):` and never fail the run.
+Rules 8, 9 and 11 are warnings while `CMS_READY` is `false` or unset; 10 always
+is. Warnings print under `CMS-ready warnings (N):` and never fail the run.
 [CMS-ready](#cms-ready) has the detail.
 
 `npm run seo`, after the build, checks what search engines read and the
@@ -697,34 +696,28 @@ block with its action. Use them rather than writing the look again.
 
 **Take inventory before building a page.** Before writing a section, map each
 element of the design or source to a component in `src/components/` or one of
-its variants, and write the list down. Only what nothing covers is new, each
-with a one-line reason.
+its variants. Only what nothing covers is new. Write each new component, with
+its one-line reason, in `PROJECT.md` → Decisions, dated.
 
-**What `npm run seo` checks.** On the built site it fails a page whose
-`<main>` holds anything but sections, whose `<body>` holds JSON-LD, whose
-content image has an empty `alt` outside `aria-hidden` or `role="img"`, or
-which has more than one h1. While `CMS_READY` is `false` or unset these are
-warnings.
-`/trix-upgrade` brings it into a site built before it as `false`. When the
-owner keeps something a check rejects, such as two h1s or an empty alt kept
-from a migrated source, it stays `false`, and `PROJECT.md` records why. The
-demo routes are left out while `DEMO_PAGES` is on. Anything a page would place
-on its own, a `Modal` or a framework island, goes inside a content block, so
-`<main>` still holds only sections.
+**What `npm run seo` checks.** On the built site it fails a page whose `<main>`
+holds anything but sections, whose `<body>` holds JSON-LD, whose content image
+has an empty `alt` outside `aria-hidden` or `role="img"`, or which has more than
+one h1. While `CMS_READY` is `false` or unset these are warnings.
+`/trix-upgrade` brings it into a site built before it as `false`. When the owner
+keeps something a check rejects, such as two h1s or an empty alt kept from a
+migrated source, it stays `false`, and `PROJECT.md` records why. The demo routes
+are left out while `DEMO_PAGES` is on. Anything a page would place on its own, a
+`Modal` or a framework island, goes inside a content block, so `<main>` still
+holds only sections.
 
 **What `npm run check` checks.** Four checks read the source of the components
 ([Checks](#checks), rules 8 to 11). **No HTML props** fails a `set:html` that
 takes a prop's value, however the prop is renamed on the way; HTML from a slot
-is fine, and so is `RichText`. **Prop docs** fails a prop of a content,
-section or chrome component with no one-line doc comment, and a field of its
-types, item types included, because the CMS import guide lists them; `class`
-explains itself and is excepted. **Hardcoded copy** fails a text node of three
-or more words in a content, section or chrome component, outside `aria-hidden`
-and `role="img"`, inside a `{render && (…)}` or a `.map(…)` as much as beside
-them: make it a prop whose default is that text. While `CMS_READY` is `false`,
-or when `src/consts.ts` doesn't set it, all three are warnings. An item type is exported and
-written over several lines, each field with its own comment, then used as
-`links?: Link[]`:
+is fine, and so is `RichText`. **Prop docs** fails a prop of a content, section
+or chrome component with no one-line doc comment, and a field of its types, item
+types included, because the CMS import guide lists them; `class` explains itself
+and is excepted. An item type is exported and written over several lines, each
+field with its own comment, then used as `links?: Link[]`:
 
 ```ts
 export type Link = {
@@ -735,23 +728,40 @@ export type Link = {
 };
 ```
 
-One more
-only ever warns. **Repeated CSS** is the same block
-of three or more declarations in three components, or the same class role
-(`_badge` in `price_badge`, `__badge` in `hero__badge`) in three content or
-section components, `_wrap` and `__wrap` excepted: share it
-as a component or a variant, or compare the rules and keep a look-alike. A
-shared class name alone is not a copy. Warnings print under `CMS-ready
-warnings (N):` and never fail the run, and errors print under `Convention
-problems`. A new project prints neither. The demo's
-own components are not CMS content, so the copy, class and repeated-CSS checks
-skip them; repeated CSS also leaves out `@property` bodies and `@keyframes`
-steps.
+**Prop docs** also fails a prop whose type the reader can't see into: one a
+schema gives (`z.infer<…>`, `CollectionEntry<…>`), or one inside a wrapper it
+can't follow (`Pick<Card, "title">[]`). Write the type out field by field as a
+named type, as above; where the data is a collection entry, the page maps the
+entry's fields to the props, as the pages the CMS scaffold writes do.
+
+**Hardcoded copy** fails a text node, or a string the markup prints, of three or
+more words (a number counts as a word; a number alone is never copy) in a
+content, section or chrome component, outside `aria-hidden` and `role="img"`,
+inside a `{render && (…)}` or a `.map(…)` as much as beside them: make it a prop
+whose default is that text. Any other string of three or more words in an
+expression's code is read as well, so keep a string that is code, such as a
+class list or a lookup key, in the frontmatter. While `CMS_READY` is `false`, or
+when `src/consts.ts` doesn't set it, all three are warnings. One more only ever
+warns: **Repeated CSS** is the same block of three or more declarations in three
+components, or the same class role (`_badge` in `price_badge`, `__badge` in
+`hero__badge`) in three content or section components, `_wrap` and `__wrap`
+excepted: share it as a component or a variant, or compare the rules and keep a
+look-alike. A shared class name alone is not a copy. Warnings print under
+`CMS-ready warnings (N):` and never fail the run, and errors print under
+`Convention problems`. A new project prints neither. The demo's own components
+are not CMS content, so the copy, class and repeated-CSS checks skip them;
+repeated CSS also leaves out `@property` bodies and `@keyframes` steps.
 
 **Proving a refactor.** `npm run snapshot` saves the build; after the change,
 `npm run snapshot:diff` builds again and names every file that differs. Moving
 copy into props should change nothing but the escaping, since Astro escapes a
-prop's text; `/trix-cms-ready` → Prove names what may differ.
+prop's text; `/trix-cms-ready` → Prove names what may differ. `snapshot:diff`
+lists a page whose parsed document is the same (it differs only in how the HTML
+is written: escaping such as `'` against `&#39;`, attribute quoting, optional
+tags) under "Same page after parsing", apart from `changed:`; it still exits 1,
+so read that list and accept it by hand. Script and JSON-LD text, a tag against
+the same text printed as `&lt;b&gt;`, a different doctype and a no-break space
+against a space stay under `changed:`.
 
 A site built before 1.3.0 is made CMS-ready by `/trix-cms-ready`: it moves each
 section's copy into props, proves the build unchanged, and switches `CMS_READY`
@@ -764,9 +774,9 @@ props and its items' fields. Rerun it after the sections change; its
 
 A content block holds one band of a page and its copy, as props
 ([CMS-ready](#cms-ready)). Any other component holds CSS or script tied to a
-particular element and what it holds. Such code is written into the
-component, not into a page. Styles used
-across the whole site sit in `src/styles`: the tokens, utilities and patterns.
+particular element and what it holds. Such code is written into the component,
+not into a page. Styles used across the whole site sit in `src/styles`: the
+tokens, utilities and patterns.
 
 Custom components come in two kinds, both named for their role and then their
 variant:

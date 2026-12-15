@@ -1,22 +1,37 @@
-import { parseProps, type Prop } from "../../scripts/props.ts";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import { readComponent, type Prop } from "../../scripts/props.ts";
 
 /**
  * Component props as the docs show them, read from the source at build, so
  * every table is the API as it is today. Used by `Props` and `Variants`.
  */
 
+const glob = import.meta.glob<string>("@/components/**/*.astro", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+const nameOf = (path: string) =>
+  path.replace(/^.*\/components\//, "").replace(/\.astro$/, "");
+
 /** Every component's source, by its path under src/components without `.astro`. */
 export const components = Object.fromEntries(
-  Object.entries(
-    import.meta.glob<string>("@/components/**/*.astro", {
-      query: "?raw",
-      import: "default",
-      eager: true,
-    }),
-  ).map(([path, source]) => [
-    path.replace(/^.*\/components\//, "").replace(/\.astro$/, ""),
-    source,
-  ]),
+  Object.entries(glob).map(([path, source]) => [nameOf(path), source]),
+);
+
+// The reader opens the file itself, to follow an imported type. The glob's
+// keys are relative to the docs site's root, so the docs must run with the
+// working directory in `site/`, as `npm run docs:dev` and `docs:build` do.
+const files = Object.fromEntries(
+  Object.keys(glob).map((path) => {
+    const file = resolve(path);
+    if (!existsSync(file))
+      throw new Error(
+        `Docs props: ${file} is not there. The docs run from site/ (npm run docs:dev, npm run docs:build), not from ${process.cwd()}.`,
+      );
+    return [nameOf(path), file];
+  }),
 );
 
 const tokenTypes = Object.values(
@@ -27,9 +42,14 @@ const tokenTypes = Object.values(
   }),
 )[0];
 
-/** A component's props, in the order it declares them. */
-export const propsOf = (component: string) =>
-  parseProps(components[component]).props;
+/**
+ * A component's props, in the order it declares them, and the fields of the
+ * item types they hold.
+ */
+export const propsOf = (component: string) => {
+  const { props, items } = readComponent(files[component]);
+  return { props, items };
+};
 
 // Named unions — the component's own and the token scales — spelled out.
 const aliases = new Map<string, string>();

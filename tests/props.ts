@@ -12,15 +12,19 @@
  */
 
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { parseProps, readComponent } from "../scripts/props.ts";
 
 const shape = (i: { name: string; fields: { name: string }[] }) => ({
@@ -50,6 +54,16 @@ if (existsSync("packages/create-trix-astro")) {
     [{ name: "NavItem", fields: ["label", "href"] }],
     "an item type brought in with `type` is read from the file it comes from",
   );
+  // What the docs' props tables list under a component's own table.
+  for (const [file, name, fields] of [
+    ["global/Breadcrumbs", "Crumb", ["label", "href"]],
+    ["global/Footer", "NavItem", ["label", "href"]],
+  ])
+    assert.deepEqual(
+      readComponent(`src/components/${file}.astro`).items.map(shape),
+      [{ name, fields }],
+      `${file}: the docs show ${name} and its fields`,
+    );
 }
 
 const section = readComponent("src/components/wrapper/Section.astro");
@@ -57,6 +71,58 @@ assert.ok(
   section.props.some((p) => p.name === "render"),
   "a component without Pick reads as before",
 );
+
+// A Windows path reads the same as the POSIX one, through `Pick` and an item
+// type alike; and a project kept under a folder named `src` still finds its
+// own `src/`, the last one. HeroHome and Nav are the framework's own to read.
+if (existsSync("packages/create-trix-astro")) {
+  for (const file of [
+    "src/components/content/HeroHome.astro",
+    "src/components/global/Nav.astro",
+  ]) {
+    const abs = resolve(file);
+    assert.deepEqual(
+      readComponent(abs.replaceAll("/", "\\")),
+      readComponent(abs),
+      `a backslashed path reads the same: ${file}`,
+    );
+  }
+  const nested = mkdtempSync(join(tmpdir(), "trix-props-src-"));
+  try {
+    for (const part of ["content/HeroHome", "wrapper/Section"]) {
+      const to = join(nested, "src/site/src/components", `${part}.astro`);
+      mkdirSync(dirname(to), { recursive: true });
+      cpSync(`src/components/${part}.astro`, to);
+    }
+    const hero = readComponent(
+      join(nested, "src/site/src/components/content/HeroHome.astro"),
+    );
+    assert.ok(
+      hero.props.some((p) => p.name === "theme"),
+      "a project inside a folder named src reads Pick from its own Section",
+    );
+    // A checkout with a BOM and CRLF line endings reads as the LF one does.
+    for (const part of ["components/global/Nav.astro", "utils/nav.ts"]) {
+      const to = join(nested, "src", part);
+      mkdirSync(dirname(to), { recursive: true });
+      cpSync(`src/${part}`, to);
+    }
+    const nav = join(nested, "src/components/global/Nav.astro");
+    const lf = readComponent(nav);
+    assert.ok(lf.props.length && lf.items.length, "Nav has props and items");
+    writeFileSync(
+      nav,
+      "\uFEFF" + readFileSync(nav, "utf8").replaceAll("\n", "\r\n"),
+    );
+    assert.deepEqual(
+      readComponent(nav),
+      lf,
+      "Nav with a BOM and CRLF reads the same",
+    );
+  } finally {
+    rmSync(nested, { recursive: true, force: true });
+  }
+}
 
 // An item type's fields are its own: they never join the props, and a field
 // named like a prop leaves that prop's doc alone. A literal alias is no item.
@@ -141,6 +207,474 @@ assert.deepEqual(inline.items.map(shape), [
   { name: "links: { … }", fields: [] },
 ]);
 
+// An item type reached through `readonly`, `ReadonlyArray`, `Record` or `Set`
+// is still an item: its fields never join the props. A template literal's
+// `${` is no field brace, and a schema's type (`z.infer<…>`, written on the
+// prop line or as an alias) is an item whose fields can't be seen.
+const tip = "export type Tip = {\n  /** Text. */\n  text: string;\n};\n";
+for (const type of [
+  "readonly Tip[]",
+  "ReadonlyArray<Tip>",
+  "Record<string, Tip>",
+  "Set<Tip>",
+]) {
+  const read = parseProps(
+    `---\n${tip}interface Props {\n  tips?: ${type};\n}\n---\n`,
+  );
+  assert.deepEqual(
+    read.props.map((p) => p.name),
+    ["tips"],
+    `${type}: the prop, and no item field among them`,
+  );
+  assert.deepEqual(read.items.map(shape), [{ name: "Tip", fields: ["text"] }]);
+}
+const listAlias = parseProps(
+  `---\n${tip}type Tips = readonly Tip[];\ninterface Props {\n  tips?: Tips;\n}\n---\n`,
+);
+assert.deepEqual(
+  listAlias.props.map((p) => p.name),
+  ["tips"],
+  "an alias of a list points where its type does",
+);
+assert.deepEqual(listAlias.items.map(shape), [
+  { name: "Tip", fields: ["text"] },
+]);
+assert.deepEqual(
+  parseProps(
+    "---\ntype Size = `${number}px`;\ninterface Props {\n  sizes?: Size[];\n}\n---\n",
+  ).items,
+  [],
+  "a template-literal alias is a literal, no item and no unreadable type",
+);
+assert.deepEqual(
+  parseProps(
+    "---\nexport type Item = z.infer<typeof item>;\ninterface Props {\n  items?: Item[];\n}\n---\n",
+  ).items.map(shape),
+  [{ name: "Item", fields: [] }],
+  "a schema alias is an item it could not read",
+);
+assert.deepEqual(
+  parseProps(
+    '---\ninterface Props {\n  items?: z.infer<typeof schema>[];\n  posts?: CollectionEntry<"blog">["data"][];\n}\n---\n',
+  ).items.map(shape),
+  [
+    { name: "items: { … }", fields: [] },
+    { name: "posts: { … }", fields: [] },
+  ],
+  "a schema or collection type on the prop line is an item it could not read",
+);
+
+// An alias that leads back to itself ends the walk, it doesn't crash it.
+for (const alias of ["type A = A[];", "type A = string | number | A[];"])
+  assert.doesNotThrow(
+    () => parseProps(`---\n${alias}\ninterface Props {\n  a?: A;\n}\n---\n`),
+    `an alias cycle: ${alias}`,
+  );
+assert.deepEqual(
+  parseProps(
+    `---\n${tip}type A = B[];\ntype B = A[] | Tip;\ninterface Props {\n  a?: A;\n}\n---\n`,
+  ).items.map(shape),
+  [{ name: "Tip", fields: ["text"] }],
+  "two aliases that lead to each other still reach the item type",
+);
+
+// A wrapper unwraps to its element, whatever it nests in; a wrapper it has no
+// rule for, around an object type, is an item it could not read, never a leak
+// of the fields into the props.
+for (const type of [
+  "Map<string, Tip>",
+  "ReadonlyMap<string, Tip>",
+  "Record<string, Tip[]>",
+  "Record<string, readonly Tip[]>",
+  "Tip[][]",
+  "Array<Tip[]>",
+  "Readonly<Record<string, Tip>>",
+  "Readonly<Tip>[]",
+  "Partial<Tip>[]",
+  "Required<Tip>[]",
+  "Iterable<Tip>",
+  "ReadonlySet<Tip>",
+  "readonly [Tip, Tip]",
+  "(Tip | undefined)[]",
+]) {
+  const read = parseProps(
+    `---\n${tip}interface Props {\n  tips?: ${type};\n}\n---\n`,
+  );
+  assert.deepEqual(
+    read.props.map((p) => p.name),
+    ["tips"],
+    `${type}: the prop, and no item field among them`,
+  );
+  assert.deepEqual(
+    read.items.map(shape),
+    [{ name: "Tip", fields: ["text"] }],
+    type,
+  );
+}
+for (const type of [
+  'Pick<Tip, "text">[]',
+  'Omit<Tip, "text">[]',
+  "(Tip & { more: string })[]",
+  'Pick<Tip, "text">',
+  "Promise<Tip>",
+  "Promise<Tip[]>",
+]) {
+  const read = parseProps(
+    `---\n${tip}interface Props {\n  tips?: ${type};\n}\n---\n`,
+  );
+  assert.deepEqual(
+    read.props.map((p) => p.name),
+    ["tips"],
+    `${type}: no item field among the props`,
+  );
+  assert.deepEqual(
+    read.items.map((i) => [i.name, i.fields.length, i.unreadable]),
+    [["tips: { … }", 0, "form"]],
+    `${type}: an item it could not read`,
+  );
+}
+assert.deepEqual(
+  parseProps(
+    "---\ninterface Props {\n  onPick?: (tip: Tip) => void;\n  tips?: Record<string, string>;\n}\n---\n",
+  ).items,
+  [],
+  "a function type or a map of strings names no item",
+);
+// A generic object type is an item of its own, its arguments referenced; a
+// `NonNullable` around an object type is that type.
+const responsive =
+  "export type Responsive<T> = {\n  /** Small. */\n  sm?: T;\n  /** Large. */\n  lg?: T;\n};\ntype Cols = 1 | 2;\n";
+for (const [type, item] of [
+  ["Responsive<Cols>", ["Responsive", ["sm", "lg"], undefined]],
+  ["Responsive<Tip>", ["Responsive", ["sm", "lg"], undefined]],
+  ["NonNullable<Tip>", ["Tip", ["text"], undefined]],
+  ["NonNullable<Tip>[]", ["Tip", ["text"], undefined]],
+] as const) {
+  const read = parseProps(
+    `---\n${type.includes("Tip") ? tip : ""}${type.includes("Responsive") ? responsive : ""}interface Props {\n  x?: ${type};\n}\n---\n`,
+  );
+  assert.deepEqual(
+    read.props.map((p) => p.name),
+    ["x"],
+    `${type}: no field among the props`,
+  );
+  assert.deepEqual(
+    read.items.map((i) => [i.name, i.fields.map((f) => f.name), i.unreadable]),
+    [item],
+    `${type}: read as ${item[0]}`,
+  );
+}
+
+// A type the props are built from stays among them, whatever a prop's wrapper
+// names: `Pick<Props, "a">` and `Omit<Base, "a">` are no items.
+const own = (src: string) =>
+  parseProps(`---\n${src}\n---\n`).props.map((p) => p.name);
+for (const wrapper of [
+  "Pick<Props, 'a'>",
+  "Partial<Props>",
+  'Omit<Props, "b">',
+])
+  assert.deepEqual(
+    own(`interface Props {\n  a?: string;\n  b?: ${wrapper};\n}`),
+    ["a", "b"],
+    `${wrapper} leaves Props' own props alone`,
+  );
+assert.deepEqual(
+  own(
+    'interface Base {\n  a?: string;\n}\ninterface Props extends Base {\n  c?: Omit<Base, "a">;\n}',
+  ),
+  ["a", "c"],
+  "an extended type's props stay when a prop names it in a wrapper",
+);
+assert.deepEqual(
+  parseProps(
+    `---\ninterface Base {\n  a?: string;\n}\ntype Props = Base & {\n  c?: Partial<Base>;\n};\n---\n`,
+  ).items,
+  [],
+  "a composed type named in a wrapper is no unreadable item",
+);
+
+// An indexed access, `keyof`, `typeof` and a conditional type are a field's
+// type, not a list or map of Tip: a plain prop, no item.
+for (const type of [
+  "keyof Tip",
+  "Tip['text']",
+  'Tip["text"][]',
+  "typeof Tip",
+  "Tip extends string ? 1 : 2",
+  "Readonly<Tip['text']>",
+]) {
+  const read = parseProps(
+    `---\n${tip}interface Props {\n  items?: Tip[];\n  op?: ${type};\n}\n---\n`,
+  );
+  assert.deepEqual(
+    read.props.map((p) => p.name),
+    ["items", "op"],
+    `${type}: a plain prop`,
+  );
+  assert.deepEqual(read.items.map(shape), [{ name: "Tip", fields: ["text"] }]);
+}
+
+assert.deepEqual(
+  parseProps(
+    '---\nexport type Card = {\n  /** The picture. */\n  src: ComponentProps<typeof Img>["src"];\n};\ninterface Props {\n  cards?: Card[];\n}\n---\n',
+  ).items.map((i) => [i.name, i.fields.map((f) => f.name), i.unreadable]),
+  [["Card", ["src"], undefined]],
+  "an indexed access on a component's props is a plain field",
+);
+// A tuple's rest element is the element type; a map's key is no item, but it
+// names a type the reader can't see into, and an object written inline is
+// read as inline wherever it sits, its names kept out of the props.
+const rest = parseProps(
+  `---\n${tip}interface Props {\n  tips?: [Tip, ...Tip[]];\n}\n---\n`,
+);
+assert.deepEqual(
+  rest.items.map((i) => [i.name, i.fields.length, i.unreadable]),
+  [["Tip", 1, undefined]],
+  "a tuple's rest element is Tip, not an unreadable wrapper",
+);
+for (const type of ["Map<Tip, string>"]) {
+  const read = parseProps(
+    `---\n${tip}interface Props {\n  tips?: ${type};\n}\n---\n`,
+  );
+  assert.deepEqual(
+    read.props.map((p) => p.name),
+    ["tips"],
+    `${type}: no leak`,
+  );
+  assert.deepEqual(
+    read.items.map((i) => [i.name, i.fields.length, i.unreadable]),
+    [["tips: { … }", 0, "form"]],
+    `${type}: the key is no item; the prop is one it could not read`,
+  );
+}
+// A Record's key extends PropertyKey, so it is never an item, however it is
+// built: its words count as referenced, and no unreadable item comes of it.
+for (const key of [
+  "Tip",
+  "Exclude<keyof Tip, 'a'>",
+  "Extract<keyof Tip, string>",
+  "Lowercase<keyof Tip & string>",
+]) {
+  const read = parseProps(
+    `---\n${tip}interface Props {\n  x?: Record<${key}, string>;\n}\n---\n`,
+  );
+  assert.deepEqual(
+    read.props.map((p) => p.name),
+    ["x"],
+    `Record<${key}, string>: Tip stays out of the props`,
+  );
+  assert.deepEqual(read.items, [], `Record<${key}, string>: a plain key`);
+}
+// An alias of plain values and one object is an item that also takes a plain
+// value: its fields are the object's. Two objects, or no plain value, are not.
+const plainAlias = (alias: string, extra = "") =>
+  parseProps(
+    `---\n${extra}${alias}\ninterface Props {\n  options?: Opt[];\n}\n---\n`,
+  ).items.map((i) => [i.name, i.fields.map((f) => f.name), i.plain]);
+assert.deepEqual(
+  plainAlias("type Opt = string | { value: string; label: string };"),
+  [["Opt", ["value", "label"], true]],
+  "a one-line object beside a plain value gives its fields",
+);
+assert.deepEqual(
+  plainAlias(
+    "type Opt =\n  | string\n  | number\n  | {\n      /** The value. */\n      value: string;\n      label?: string;\n    };",
+  ),
+  [["Opt", ["value", "label"], true]],
+  "a multi-line object beside several plain values gives its fields",
+);
+assert.deepEqual(
+  plainAlias("type Opt = string | Tip;", tip),
+  [["Opt", ["text"], true]],
+  "a named object type beside a plain value gives its fields",
+);
+for (const alias of [
+  "export type Opt = string | { value: string; label: string };",
+  "export type Opt =\n  | string\n  | {\n      /** The value. */\n      value: string;\n      label?: string;\n    };",
+])
+  assert.deepEqual(
+    plainAlias(alias),
+    [["Opt", ["value", "label"], true]],
+    `an exported alias is plain too: ${alias.split("\n")[0]}`,
+  );
+// A nullish member is no plain value; a literal is. A comma inside a generic
+// or a function type is no divider between fields.
+assert.deepEqual(
+  plainAlias("type Opt = Tip | null;", tip),
+  [["Opt", ["text"], undefined]],
+  "`Tip | null` is Tip, not a plain value",
+);
+assert.deepEqual(
+  plainAlias("type Opt = Tip | undefined;", tip),
+  [["Opt", ["text"], undefined]],
+  "`Tip | undefined` is Tip, not a plain value",
+);
+assert.deepEqual(
+  plainAlias("type Opt = string | Tip | null;", tip),
+  [["Opt", ["text"], true]],
+  "a string beside Tip and null is still a plain value",
+);
+assert.deepEqual(
+  plainAlias('type Opt = "a" | "b" | { value: string };'),
+  [["Opt", ["value"], true]],
+  "string literals are plain values",
+);
+assert.deepEqual(
+  plainAlias(
+    "type Opt = string | { a: Record<string, number>, b: (x: string, y: number) => void; c?: string };",
+  ).map(([name, , plain]) => [name, plain]),
+  [["Opt", true]],
+  "commas in a generic or a function type don't cut the fields",
+);
+const generic = parseProps(
+  "---\ntype Opt = string | { a: Record<string, number>, b: (x: string, y: number) => void; c?: string };\ninterface Props {\n  options?: Opt[];\n}\n---\n",
+).items[0];
+assert.deepEqual(
+  generic.fields.map((f) => [f.name, f.type, f.optional]),
+  [
+    ["a", "Record<string, number>", false],
+    ["b", "(x: string, y: number) => void", false],
+    ["c", "string", true],
+  ],
+  "one-line fields are split at top-level commas and semicolons only",
+);
+// A type an item alias is made of is referenced, so it stays out of the props.
+const named = parseProps(
+  `---\n${tip}type Opt = string | Tip;\ninterface Props {\n  options?: Opt[];\n}\n---\n`,
+);
+assert.deepEqual(
+  named.props.map((p) => p.name),
+  ["options"],
+  "Tip, named by an alias that is an item, doesn't leak into the props",
+);
+assert.deepEqual(
+  plainAlias("type Opt = { a: string } | { b: string };"),
+  [["Opt", [], undefined]],
+  "two object members stay as they were",
+);
+assert.deepEqual(
+  plainAlias("type Opt = { a: string; b: string };"),
+  [["Opt", [], undefined]],
+  "a plain object alias is no union",
+);
+for (const type of [
+  "{ a: Tip }",
+  "{ a: Tip }[]",
+  "Array<{ a: string }>",
+  "Readonly<{\n    /** A. */\n    a: string;\n  }>[]",
+  "({ a: string } | string)[]",
+]) {
+  const read = parseProps(
+    `---\n${tip}interface Props {\n  other?: Tip[];\n  tips?: ${type};\n}\n---\n`,
+  );
+  assert.deepEqual(
+    read.props.map((p) => p.name),
+    ["other", "tips"],
+    `${type}: no inline field among the props`,
+  );
+  assert.deepEqual(
+    read.items.map((i) => [i.name, i.fields.length, i.unreadable]),
+    [
+      ["Tip", 1, undefined],
+      ["tips: { … }", 0, undefined],
+    ],
+    `${type}: an item written inline`,
+  );
+}
+
+// A type named only inside an inline object is no props' either.
+for (const type of ["{ a: Tip }", "{ a: Tip }[]", "Array<{ a: Tip }>"]) {
+  const read = parseProps(
+    `---\n${tip}interface Props {\n  tips?: ${type};\n}\n---\n`,
+  );
+  assert.deepEqual(
+    read.props.map((p) => p.name),
+    ["tips"],
+    `${type}: no leak`,
+  );
+  assert.deepEqual(
+    read.items.map((i) => [i.name, i.fields.length, i.unreadable]),
+    [["tips: { … }", 0, undefined]],
+    `${type}: an item written inline`,
+  );
+}
+
+// A key that is an operator names no item either; a tuple's labelled rest is
+// still its element; a type named only through an operator is referenced, so
+// it is no props and no item.
+for (const type of [
+  "Record<keyof Tip, string>",
+  "Partial<Record<keyof Tip, string>>",
+  "Record<Tip['text'], string>",
+]) {
+  const read = parseProps(
+    `---\n${tip}interface Props {\n  items?: Tip[];\n  op?: ${type};\n}\n---\n`,
+  );
+  assert.deepEqual(
+    read.props.map((p) => p.name),
+    ["items", "op"],
+    `${type}: a plain prop`,
+  );
+  assert.deepEqual(read.items.map(shape), [{ name: "Tip", fields: ["text"] }]);
+}
+assert.deepEqual(
+  parseProps(
+    `---\n${tip}interface Props {\n  tips?: [first: Tip, ...rest: Tip[]];\n}\n---\n`,
+  ).items.map((i) => [i.name, i.fields.length, i.unreadable]),
+  [["Tip", 1, undefined]],
+  "a labelled rest member is the element type",
+);
+for (const type of [
+  "keyof Tip",
+  "typeof Tip",
+  "Tip['text']",
+  'Tip["text"][]',
+  "Tip extends string ? 1 : 2",
+  "Record<keyof Tip, string>",
+]) {
+  const read = parseProps(
+    `---\n${tip}interface Props {\n  x?: ${type};\n}\n---\n`,
+  );
+  assert.deepEqual(
+    read.props.map((p) => p.name),
+    ["x"],
+    `${type}: Tip, named through an operator, is not among the props`,
+  );
+  assert.deepEqual(read.items, [], `${type}: and is no item`);
+}
+
+// A schema's type is an item it could not read, bare, in a list or in a map;
+// a scalar prop of that type is one too, as any scalar object prop is.
+const schemaItems = parseProps(`---
+interface Props {
+  post?: CollectionEntry<"blog">;
+  entry: z.infer<typeof s>;
+  byId?: Record<string, z.infer<typeof s>>;
+  list?: readonly CollectionEntry<"blog">[];
+  Item?: Items;
+}
+type Items = Set<z.infer<typeof s>>;
+---
+`);
+assert.deepEqual(
+  schemaItems.items.map((i) => [i.name, i.fields.length, i.unreadable]),
+  [
+    ["post: { … }", 0, "schema"],
+    ["entry: { … }", 0, "schema"],
+    ["byId: { … }", 0, "schema"],
+    ["list: { … }", 0, "schema"],
+    ["Items", 0, "schema"],
+  ],
+);
+assert.equal(
+  parseProps(
+    '---\ntype Size =\n  // = z.infer<typeof s>\n  | "a"\n  | "b";\ninterface Props {\n  sizes?: Size[];\n}\n---\n',
+  ).items.length,
+  0,
+  "a comment that says `= z.infer<` doesn't make a literal alias a schema",
+);
+
 // Imports, in a site of their own: an import Prettier wrapped over several
 // lines, a folder's `index.ts`, and a path that leads nowhere.
 const site = mkdtempSync(join(tmpdir(), "trix-props-"));
@@ -194,6 +728,119 @@ try {
     ).items.map(shape),
     [{ name: "Card", fields: [] }],
     "an import that leads nowhere is an item with no fields",
+  );
+  put(
+    "src/barrel/index.ts",
+    'export * from "./card.ts";\nexport * from "./tip.ts";\n',
+  );
+  put("src/barrel/card.ts", tip.replace("Tip", "Card"));
+  put("src/barrel/tip.ts", tip);
+  assert.deepEqual(
+    component(
+      "Barrel",
+      'import type { Tip } from "@/barrel";',
+      "  tips?: Tip[];\n",
+    ).items.map(shape),
+    [{ name: "Tip", fields: ["text"] }],
+    "a barrel with several `export *` lines is followed past the first miss",
+  );
+  put("src/named/index.ts", 'export type { Tip as Tip } from "./tip.ts";\n');
+  put("src/named/tip.ts", tip);
+  assert.deepEqual(
+    component(
+      "Named",
+      'import type { Tip } from "@/named";',
+      "  tips?: Tip[];\n",
+    ).items.map(shape),
+    [{ name: "Tip", fields: ["text"] }],
+    "a named re-export is followed to the file it comes from",
+  );
+  // A types file saved with a BOM and CRLF: its first line still declares,
+  // and still re-exports.
+  const bom = (text: string) => "\uFEFF" + text.replaceAll("\n", "\r\n");
+  put("src/bom/tip.ts", bom(tip));
+  put("src/bom/index.ts", bom('export * from "./tip.ts";\n'));
+  for (const spec of ["@/bom/tip.ts", "@/bom"])
+    assert.deepEqual(
+      component(
+        "Bom",
+        `import type { Tip } from "${spec}";`,
+        "  tips?: Tip[];\n",
+      ).items.map(shape),
+      [{ name: "Tip", fields: ["text"] }],
+      `a BOM file is read from its first line: ${spec}`,
+    );
+  // On Windows `path.join` answers with backslashes, so a barrel is reached
+  // by a backslashed path: its own `@/` re-exports still find `src/`.
+  put(
+    "src/win/index.ts",
+    'export * from "@/win/other.ts";\nexport * from "@/win/tip.ts";\n',
+  );
+  put("src/win/other.ts", tip.replace("Tip", "Other"));
+  put("src/win/tip.ts", tip);
+  const win = component(
+    "Win",
+    'import type { Tip } from "@/win/index.ts";',
+    "  tips?: Tip[];\n",
+  );
+  assert.deepEqual(win.items.map(shape), [{ name: "Tip", fields: ["text"] }]);
+  const shim = `import path from "node:path";
+import fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
+path.join = path.win32.join;
+path.dirname = path.win32.dirname;
+for (const f of ["existsSync", "statSync", "readFileSync"]) {
+  const real = fs[f];
+  fs[f] = (p, ...a) => real(typeof p === "string" ? p.replaceAll("\\\\", "/") : p, ...a);
+}
+syncBuiltinESMExports();`;
+  const windows = spawnSync(
+    "node",
+    [
+      "--import",
+      `data:text/javascript,${encodeURIComponent(shim)}`,
+      "--input-type=module",
+      "-e",
+      `import { readComponent } from ${JSON.stringify(pathToFileURL(resolve("scripts/props.ts")).href)};
+console.log(JSON.stringify(readComponent(${JSON.stringify(join(site, "src/components/content/Win.astro"))})));`,
+    ],
+    { encoding: "utf8" },
+  );
+  assert.equal(windows.status, 0, windows.stderr);
+  assert.deepEqual(
+    JSON.parse(windows.stdout),
+    JSON.parse(JSON.stringify(win)),
+    "a barrel reached by a Windows path follows its `@/` re-exports",
+  );
+  put("src/types/tip.ts", tip);
+  for (const type of ["Map<string, Tip>", "Record<string, readonly Tip[]>"])
+    assert.deepEqual(
+      component(
+        "ImportedWrapped",
+        'import type { Tip } from "@/types/tip.ts";',
+        `  tips?: ${type};\n`,
+      ).items.map(shape),
+      [{ name: "Tip", fields: ["text"] }],
+      `an imported item type behind ${type} is read`,
+    );
+  assert.deepEqual(
+    component(
+      "ImportedPick",
+      'import type { Tip } from "@/types/tip.ts";',
+      '  tips?: Pick<Tip, "text">[];\n',
+    ).items.map((i) => [i.name, i.fields.length, i.unreadable]),
+    [["tips: { … }", 0, "form"]],
+    "an imported item type in a wrapper it can't follow is an item it could not read",
+  );
+  put("src/loop/index.ts", 'export * from "./index.ts";\n');
+  assert.deepEqual(
+    component(
+      "Loop",
+      'import type { Tip } from "@/loop";',
+      "  tips?: Tip[];\n",
+    ).items.map(shape),
+    [{ name: "Tip", fields: [] }],
+    "a cyclic `export *` is an item it could not read, and no crash",
   );
 } finally {
   rmSync(site, { recursive: true, force: true });

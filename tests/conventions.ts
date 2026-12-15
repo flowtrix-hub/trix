@@ -10,9 +10,9 @@
  * fails, and so does a notice pointing at a file that is gone. Rule 8: a
  * `set:html` fed by a prop, by name, renamed, reached through `Astro.props` or
  * built into a `const`, fails while `CMS_READY` is on and only warns while it
- * is off or unset; HTML from a slot does not. Rule 9: a text node of three or
- * more words is hardcoded copy, failing while `CMS_READY` is on and warning
- * otherwise, unless it sits in `aria-hidden` or
+ * is off or unset; HTML from a slot does not. Rule 9: a text node, or a string
+ * the markup prints, of three or more words is hardcoded copy, failing while
+ * `CMS_READY` is on and warning otherwise, unless it sits in `aria-hidden` or
  * `role="img"`, is a `{prop}`, a comment or entities, or lives in the demo's
  * components. Rule 10: the same block of three or more declarations in three
  * components, or a class role such as `_badge` in three content components,
@@ -51,7 +51,10 @@ for (const file of [
 ])
   cpSync(file, join(root, file));
 
+// Each run of the checker is a case.
+let cases = 0;
 const check = () => {
+  cases++;
   const run = spawnSync("node", [join(root, "scripts/conventions.ts")], {
     encoding: "utf8",
   });
@@ -65,14 +68,64 @@ assert.doesNotMatch(
   "and prints no CMS-ready warning",
 );
 
+// A Windows checkout: `path.relative` answers with backslashes. The rules that
+// read a file by its `src/components/…` path must still find it, and the lines
+// print with forward slashes.
+{
+  const shim = `import path from "node:path";
+import { syncBuiltinESMExports } from "node:module";
+const relative = path.relative;
+path.relative = (...a) => relative(...a).replaceAll("/", "\\\\");
+syncBuiltinESMExports();`;
+  const dir = join(root, "src/components/content");
+  try {
+    writeFileSync(
+      join(dir, "CopyProbe.astro"),
+      "---\n---\n<h2>Built for teams that ship</h2>\n",
+    );
+    writeFileSync(
+      join(dir, "HtmlProbe.astro"),
+      "---\nconst { heading } = Astro.props;\n---\n<p set:html={heading} />\n",
+    );
+    cases++;
+    const run = spawnSync(
+      "node",
+      [
+        "--import",
+        `data:text/javascript,${encodeURIComponent(shim)}`,
+        join(root, "scripts/conventions.ts"),
+      ],
+      { encoding: "utf8" },
+    );
+    const printed = run.stdout + run.stderr;
+    assert.equal(
+      run.status,
+      1,
+      `a Windows checkout runs the CMS-ready rules\n${printed}`,
+    );
+    for (const name of ["CopyProbe", "HtmlProbe"])
+      assert.match(
+        printed,
+        new RegExp(`src/components/content/${name}\\.astro:\\d+ `),
+        `${name} is named with forward slashes`,
+      );
+  } finally {
+    rmSync(join(dir, "CopyProbe.astro"), { force: true });
+    rmSync(join(dir, "HtmlProbe.astro"), { force: true });
+  }
+}
+
 // Rule 8: `set:html` takes slot HTML, never a prop. A prop renamed in the
 // destructure, typed or not, read off `Astro.props`, built into a `const`, or
-// reached through an array callback (`items.map((item) => …)`) still counts;
+// reached through an array callback (`items.map((item) => …)`, a typed
+// `([k, v]: [string, string])` too, its type is not a name) still counts;
 // `slotContent(…)` output and `<RichText set:html>` do not.
 let ok: boolean, out: string;
 const probePath = join(root, "src/components/content/HtmlProbe.astro");
 const probe = `---
-const { heading, text: body, items } = Astro.props;
+const { heading, text: body, items, groups } = Astro.props;
+const icons = ["a", "b"];
+const string = "<b>bold</b>";
 const { lead }: Props = Astro.props;
 const shown = heading.trim();
 const html = render ? await slotContent(Astro.slots) : "";
@@ -94,9 +147,34 @@ const gated = lead ? await slotContent(Astro.slots) : "";
 <p data-case="l" set:html={lead} />
 <p data-case="m" set:html={either} />
 <p data-case="n" set:html={gated} />
+{Object.entries(groups).map(([key, value]) => <p data-case="o" set:html={value} />)}
+{items.reduce((acc, entry) => [...acc, <p data-case="p" set:html={entry.body} />], [])}
+{items.map((row) => {
+  const rowHtml = row.html;
+  return <p data-case="q" set:html={rowHtml} />;
+})}
+{items.map((card: Card) => <p data-case="r" set:html={card.html} />)}
+{items.map((x, i) => <i data-case="s" set:html={icons[i]} />)}
+{Object.entries(groups).map(([k, v]: [string, string]) => <p data-case="t" set:html={k} />)}
+<p data-case="u" set:html={string} />
 `;
-const flagged = ["a", "b", "c", "d", "i", "j", "k", "l", "m"];
-const slotHtml = ["e", "f", "g", "h", "n"];
+const flagged = [
+  "a",
+  "b",
+  "c",
+  "d",
+  "i",
+  "j",
+  "k",
+  "l",
+  "m",
+  "o",
+  "p",
+  "q",
+  "r",
+  "t",
+];
+const slotHtml = ["e", "f", "g", "h", "n", "s", "u"];
 const caseLine = (id: string) =>
   probe.split("\n").findIndex((l) => l.includes(`data-case="${id}"`)) + 1;
 const named = (out: string, id: string) =>
@@ -208,6 +286,41 @@ assert.ok(
   "the copy probes are gone and the framework passes again",
 );
 
+// Writes the probes and expects `lines` from the files `which` matches: errors
+// while CMS_READY is on, then the same lines under `CMS-ready warnings`, exit
+// 0, while it is off or unset.
+const copyCase = (
+  files: Record<string, string>,
+  which: RegExp,
+  lines: string[],
+  what: string,
+) => {
+  for (const [name, text] of Object.entries(files))
+    writeFileSync(join(copyDir, `${name}.astro`), text);
+  const named = (from: string) =>
+    from
+      .split("\n")
+      .filter((l) => which.test(l))
+      .map((l) => l.trim().replace(/ — .*/, ""));
+  ({ ok, out } = check());
+  assert.ok(!ok, `${what}: fails while CMS_READY is on\n${out}`);
+  assert.deepEqual(named(out), lines, what);
+  for (const setting of ["export const CMS_READY = false;", ""]) {
+    writeFileSync(consts, constsText.replace(ready, setting));
+    ({ ok, out } = check());
+    const off = `CMS_READY ${setting ? "false" : "unset"}`;
+    assert.ok(ok, `${what}: ${off} exits 0\n${out}`);
+    assert.match(out, /CMS-ready warnings \(\d+\):/);
+    assert.deepEqual(
+      named(out.slice(out.indexOf("CMS-ready warnings"))),
+      lines,
+      `${what} (${off})`,
+    );
+  }
+  writeFileSync(consts, constsText);
+  for (const name of Object.keys(files)) rmSync(join(copyDir, `${name}.astro`));
+};
+
 // Rule 9 reads markup inside `{…}` too: Trix's `{render && (…)}` wraps all of
 // the chrome, and `.map(…)` callbacks hold the repeated items. The copy in
 // them is named; the `) : (` between branches and a `{prop}` are not words;
@@ -236,23 +349,89 @@ const { items, render, name } = Astro.props;
 `;
 const chromeAt = (id: string) =>
   chrome.split("\n").findIndex((l) => l.includes(id)) + 1;
-writeFileSync(join(copyDir, "ChromeProbe.astro"), chrome);
-({ ok, out } = check());
-assert.ok(!ok, `copy inside expressions fails while CMS_READY is on\n${out}`);
-assert.deepEqual(
-  out
-    .split("\n")
-    .filter((l) => l.includes("ChromeProbe.astro"))
-    .map((l) => l.trim().replace(/ — .*/, "")),
+copyCase(
+  { ChromeProbe: chrome },
+  /ChromeProbe\.astro/,
   [
-    `src/components/content/ChromeProbe.astro:${chromeAt("12 Main")}  hardcoded copy "Main Street, Springfield"`,
+    `src/components/content/ChromeProbe.astro:${chromeAt("12 Main")}  hardcoded copy "12 Main Street, Springfield"`,
     `src/components/content/ChromeProbe.astro:${chromeAt("Made with")}  hardcoded copy "Made with care in Berlin"`,
     `src/components/content/ChromeProbe.astro:${chromeAt("Another line")}  hardcoded copy "Another line of copy"`,
     `src/components/content/ChromeProbe.astro:${chromeAt("<Col>")}  hardcoded copy "three words in Col"`,
   ],
   "copy in {render && (…)} and in .map(…) is named; hidden and punctuation are not",
 );
-rmSync(join(copyDir, "ChromeProbe.astro"));
+
+// Rule 9 reads the strings an expression prints, each on its own, and counts a
+// number as a word: a lone number, a two-word label (an apostrophe in it
+// included) and a string compared with `===` on either side are not copy; a
+// longer one is named with its apostrophe as written. The
+// text around a string is one node. Code between two tags of one expression,
+// after its last tag or in a `//` comment is not copy; nor is a tag with `/*`,
+// `{a > b}` or a tag of its own in an attribute, and copy after it is still
+// read. Copy directly inside a fragment `<>…</>` is read.
+const strings = `---
+const { render, featured, label, open, kind, href, onClick, isButton, show, x, a, b, price, items, cond, primary, secondary, tertiary } = Astro.props;
+---
+{render && (
+  <div>
+    {featured ? "Our most popular plan" : ""}
+    {label ?? "Read the full guide"}
+    <button>{open ? "Close menu" : "Open menu"}</button>
+    <p>{label ?? "Let's talk"}</p>
+    <button>{open ? "Don't show" : "Show"}</button>
+    <p>{open ? "Don't show it" : ""}</p>
+    {kind === "a very long enum value" && <b>{kind}</b>}
+    {"a very long enum value" === kind && <b>{kind}</b>}
+    <p><strong>98%</strong> <span>2024</span></p>
+    <p>10,000+ users served</p>
+    <p>Two words {x ? "a b" : ""} two more</p>
+    <p>Starting at {price ?? "$29"} per month</p>
+    {href ? <a href={href}>{label}</a> : onClick !== undefined && isButton ? <button>{label}</button> : null}
+    {cond ? <b>x</b> : primary ?? secondary ?? tertiary.map((i) => i)}
+    {items.map((item) => (
+      // each card's link covers the card's whole area
+      <li>{item}</li>
+    ))}
+    {label ?? "https://example.com"} <b>Some copy here now</b>
+    <a data-x={a > b} href="/files/*">x</a>
+    <form>
+      <input type="file" accept="image/*" />
+      <p>Upload your best photo here</p>
+      {/* the button below */}
+    </form>
+    {show && <>Three words of fragment copy</>}
+    {x && <>Some intro words <b>bold</b> middle words here <i>y</i></>}
+    <Card icon={<Icon name="x" />}>body</Card>
+    {x == null ? "Nothing here yet" : x}
+    {a && <p>one</p>}more words after here
+  </div>
+)}
+`;
+const stringsAt = (id: string) =>
+  strings.split("\n").findIndex((l) => l.includes(id)) + 1;
+copyCase(
+  { StringsProbe: strings },
+  /StringsProbe\.astro/,
+  [
+    ["Our most", "Our most popular plan"],
+    ["Read the", "Read the full guide"],
+    ["Don't show it", "Don't show it"],
+    ["10,000+", "10,000+ users served"],
+    ["Two words {", "Two words two more"],
+    ["Starting at", "Starting at per month"],
+    ["Some copy", "Some copy here now"],
+    ["Upload your", "Upload your best photo here"],
+    ["Three words", "Three words of fragment copy"],
+    ["Some intro", "Some intro words"],
+    ["Some intro", "middle words here"],
+    ["Nothing here", "Nothing here yet"],
+    ["more words after", "more words after here"],
+  ].map(
+    ([id, words]) =>
+      `src/components/content/StringsProbe.astro:${stringsAt(id)}  hardcoded copy "${words}"`,
+  ),
+  "strings, numbers, fragments and the text around a string are read; labels, enums, lone numbers, code, comments and tags are not",
+);
 
 // Rule 9 reads a file whatever its line endings or leading BOM (a Windows
 // checkout is CRLF), and markup commented out inside `{/* … */}` is not copy.
@@ -277,27 +456,115 @@ const { prop } = Astro.props;
 {/* <p class="old">Limited offer ends soon</p> */}
 <p>{prop}</p>
 `;
-const probeFiles = {
-  CrlfProbe: crlf(plain),
-  BomProbe: "\uFEFF" + plain,
-  CrlfHeadingProbe: crlf(crlfHeading),
-  CommentedProbe: commented,
-};
-for (const [name, text] of Object.entries(probeFiles))
-  writeFileSync(join(copyDir, `${name}.astro`), text);
-({ ok, out } = check());
-assert.deepEqual(
-  out
-    .split("\n")
-    .filter((l) => /(Crlf|Bom|CrlfHeading|Commented)Probe\.astro/.test(l))
-    .map((l) => l.trim().replace(/ — .*/, "")),
+copyCase(
+  {
+    CrlfProbe: crlf(plain),
+    BomProbe: "\uFEFF" + plain,
+    CrlfHeadingProbe: crlf(crlfHeading),
+    CommentedProbe: commented,
+  },
+  /(Crlf|Bom|CrlfHeading|Commented)Probe\.astro/,
   [
     `src/components/content/CrlfHeadingProbe.astro:${crlfHeading.split("\n").findIndex((l) => l.includes("Built for")) + 1}  hardcoded copy "Built for teams that ship"`,
   ],
   "CRLF and BOM frontmatter is not copy, a CRLF heading is named on its line, commented-out markup is not copy",
 );
-for (const name of Object.keys(probeFiles))
-  rmSync(join(copyDir, `${name}.astro`));
+
+// A self-closing `<style … />` or `<script … />` has no body and no closing
+// tag: the CSS reads (rule 3) and the copy reads (rule 9) go on past it, and a
+// px length in the markup after it is not CSS.
+const selfClosing = {
+  SelfCloseStyleProbe: `---
+const css = ":root{}";
+---
+<style is:inline set:html={css} />
+<section class="self-close-style_wrap">
+  <p>A 16px grid</p>
+</section>
+<style>
+  .self-close-style_wrap { color: blue; }
+</style>
+`,
+  SelfCloseScriptProbe: `---
+const json = "{}";
+---
+<script is:inline type="application/ld+json" set:html={json} />
+<section class="self-close-script_wrap">
+  <p>Three words here</p>
+</section>
+<script>
+  console.log(1);
+</script>
+`,
+  // A `>` in the attributes of a self-closing tag does not end it.
+  SelfCloseGtProbe: `---
+const a = 1;
+const b = 2;
+---
+<style set:html={a > b} />
+<script set:html={a > b} />
+<section class="self-close-gt_wrap">
+  <p>Hidden 16px words</p>
+</section>
+<style>
+  .self-close-gt_wrap { color: blue; }
+</style>
+<script>
+  console.log(1);
+</script>
+`,
+};
+copyCase(
+  selfClosing,
+  /SelfClose\w+Probe/,
+  [
+    `src/components/content/SelfCloseGtProbe.astro:8  hardcoded copy "Hidden 16px words"`,
+    `src/components/content/SelfCloseScriptProbe.astro:6  hardcoded copy "Three words here"`,
+    `src/components/content/SelfCloseStyleProbe.astro:6  hardcoded copy "A 16px grid"`,
+  ],
+  "a self-closing style or script hides nothing: the copy after it is named, its px is not CSS",
+);
+
+// `define:vars={{ … }}` holds two levels of braces: the script and style it
+// sits on are still code to rule 9, and a px length in that style still fails
+// rule 3.
+copyCase(
+  {
+    DefineVarsProbe: `---
+const { id, accent } = Astro.props;
+---
+<div id={id} class="define-vars_wrap"></div>
+<script define:vars={{ id }}>const el = document.getElementById(id); if (el) el.dataset.state = "ready";</script>
+<style define:vars={{ accent }}>
+  .define-vars_wrap { grid-template-areas: "a b c" "d e f"; }
+</style>
+<p>Copy after them here</p>
+`,
+  },
+  /DefineVarsProbe/,
+  [
+    `src/components/content/DefineVarsProbe.astro:9  hardcoded copy "Copy after them here"`,
+  ],
+  "a define:vars script and style are code; the copy after them is named",
+);
+writeFileSync(
+  join(copyDir, "DefineVarsPxProbe.astro"),
+  '<i class="define-vars-px_wrap"></i>\n<style define:vars={{ accent }}>\n  .define-vars-px_wrap { width: 12px; }\n</style>\n',
+);
+({ ok, out } = check());
+assert.ok(!ok, "a px length in a define:vars style fails");
+assert.match(out, /DefineVarsPxProbe\.astro {2}12px — use rem/);
+rmSync(join(copyDir, "DefineVarsPxProbe.astro"));
+
+// An ordinary `<style>` with a px length still fails rule 3.
+writeFileSync(
+  join(copyDir, "PxProbe.astro"),
+  '<i class="px_wrap"></i>\n<style>\n  .px_wrap { width: 16px; }\n</style>\n',
+);
+({ ok, out } = check());
+assert.ok(!ok, "a px length in a style block fails");
+assert.match(out, /PxProbe\.astro {2}16px — use rem/);
+rmSync(join(copyDir, "PxProbe.astro"));
 
 // Rule 10: the same block of 3 or more declarations in three components is
 // one warning, whatever the order, spacing or nested blocks; so is a class
@@ -417,6 +684,40 @@ for (const name of Object.keys({ ...bem, ...wraps }))
   rmSync(join(copyDir, `${name}.astro`));
 assert.ok(check().ok, "the BEM probes are gone and the framework passes again");
 
+// A modifier is not part of its role: `y_badge--on` is the role `_badge`, so
+// the fourth component joins the three and no `_badge--on` is named.
+const modifier = {
+  OneProbe: bemRole("one_badge"),
+  TwoProbe: bemRole("two_badge"),
+  ThreeProbe: bemRole("three_badge"),
+  OnProbe: bemRole("y_badge--on"),
+};
+for (const [name, text] of Object.entries(modifier))
+  writeFileSync(join(copyDir, `${name}.astro`), text);
+({ ok, out } = check());
+assert.ok(ok, "a modifier role only warns");
+assert.deepEqual(
+  out
+    .split("\n")
+    .filter((l) => /_badge\S* in/.test(l))
+    .map((l) => l.trim()),
+  [
+    `_badge in ${Object.keys(modifier)
+      .sort()
+      .map((n) => `src/components/content/${n}.astro`)
+      .join(
+        ", ",
+      )} — compare their rules; a shared part becomes a library component or a variant, a look-alike stays`,
+  ],
+  "one warning for `_badge`, all four listed, no `_badge--on`",
+);
+for (const name of Object.keys(modifier))
+  rmSync(join(copyDir, `${name}.astro`));
+assert.ok(
+  check().ok,
+  "the modifier probes are gone and the framework passes again",
+);
+
 // Rule 10a leaves out the demo's components (the template already repeats a
 // block between StyleGuideComponents and Filter, and an `@property` body
 // between StyleGuideIndex and Tabs, which a site cannot fold), `@property`
@@ -532,6 +833,24 @@ assert.doesNotMatch(
 );
 rmSync(srcPath);
 rmSync(pickPath);
+// A component saved with a BOM and CRLF line endings is read all the same.
+const bomDocPath = join(copyDir, "BomDocProbe.astro");
+writeFileSync(
+  bomDocPath,
+  "\uFEFF" +
+    "---\ninterface Props {\n  first?: string;\n  second?: string;\n}\nconst { first, second } = Astro.props;\n---\n<p>{first}{second}</p>\n".replaceAll(
+      "\n",
+      "\r\n",
+    ),
+);
+({ ok, out } = check());
+for (const name of ["first", "second"])
+  assert.match(
+    out,
+    new RegExp(`BomDocProbe\\.astro {2}prop "${name}" has no doc comment`),
+    `a BOM and CRLF component's undocumented prop "${name}" is named`,
+  );
+rmSync(bomDocPath);
 // An item type's fields are checked as fields of that type, not as props.
 const itemPath = join(copyDir, "ItemProbe.astro");
 writeFileSync(
@@ -570,6 +889,8 @@ const unreadPaths = [
   join(copyDir, "OneLineProbe.astro"),
   join(copyDir, "LostProbe.astro"),
   join(copyDir, "InlineProbe.astro"),
+  join(copyDir, "SchemaProbe.astro"),
+  join(copyDir, "WrapperProbe.astro"),
 ];
 const listProbe = (imports: string) => `---
 ${imports}
@@ -611,7 +932,67 @@ const { cards = [] } = Astro.props;
 <ul>{cards.length}</ul>
 `,
 );
+// A type a schema gives has its own words: it is not written inline.
+writeFileSync(
+  unreadPaths[3],
+  `---
+import type { CollectionEntry } from "astro:content";
+interface Props {
+  /** The posts, in order. */
+  posts?: Record<string, CollectionEntry<"blog">>;
+}
+const { posts = {} } = Astro.props;
+---
+<ul>{Object.keys(posts).length}</ul>
+`,
+);
+// A wrapper it can't follow is named, with `Name[]` only for a list; a generic
+// object type and `NonNullable` around one are read.
+writeFileSync(
+  unreadPaths[4],
+  `---
+export type Card = {
+  /** The card's title. */
+  title: string;
+};
+export type Responsive<T> = {
+  /** On small screens. */
+  sm?: T;
+  /** On large screens. */
+  lg?: T;
+};
+type Cols = 1 | 2;
+interface Props {
+  /** One card. */
+  one?: Pick<Card, "title">;
+  /** The cards. */
+  many?: Pick<Card, "title">[];
+  /** The columns. */
+  columns?: Responsive<Cols>;
+  /** The call to action. */
+  cta?: NonNullable<Card>;
+}
+const { one, many = [], columns, cta } = Astro.props;
+---
+<ul>{many.length}{one}{columns}{cta}</ul>
+`,
+);
 ({ ok, out } = check());
+assert.match(
+  out,
+  /WrapperProbe\.astro {2}the item type of "one" sits in a wrapper the reader can't follow and could not be read — write it as a named type, one field to a line/,
+  `a wrapper around one is named without Name[]\n${out}`,
+);
+assert.match(
+  out,
+  /WrapperProbe\.astro {2}the item type of "many" sits in a wrapper the reader can't follow and could not be read — write it as `Name\[\]` over a named type, one field to a line/,
+  `a wrapper in a list is named with Name[]\n${out}`,
+);
+assert.doesNotMatch(
+  out,
+  /WrapperProbe\.astro {2}.*"(columns|cta)"/,
+  `a generic object type and NonNullable are read\n${out}`,
+);
 for (const probe of ["OneLineProbe", "LostProbe"])
   assert.match(
     out,
@@ -623,6 +1004,12 @@ assert.match(
   /InlineProbe\.astro {2}the item type of "cards" is written inline and could not be read — export it as a named type/,
   `an inline item type is named\n${out}`,
 );
+assert.match(
+  out,
+  /SchemaProbe\.astro {2}the item type of "posts" comes from a schema and can't be read — write its fields out as a named type, one field to a line/,
+  `a schema type is named in its own words\n${out}`,
+);
+assert.doesNotMatch(out, /SchemaProbe\.astro.*written inline/);
 assert.doesNotMatch(out, /InlineProbe\.astro {2}prop "title"/);
 assert.doesNotMatch(out, /item type Size/, "a literal alias is no item type");
 for (const path of unreadPaths) rmSync(path);
@@ -792,5 +1179,5 @@ assert.match(
 );
 
 console.log(
-  "The our-own-code, real-table, kept-from-the-source and notices rules hold: 19 cases pass.",
+  `The our-own-code, real-table, kept-from-the-source, notices and CMS-ready rules hold: ${cases} cases pass.`,
 );

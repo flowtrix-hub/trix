@@ -10,7 +10,10 @@ const { of } = Astro.props;
 
 if (!(of in components))
   throw new Error(`<Props of="${of}">: no src/components/${of}.astro`);
-const props = propsOf(of);
+const { props, items } = propsOf(of);
+
+// An inline item has no name of its own: it goes by its prop's.
+const title = (name: string) => name.replace(/: \{ … \}$/, "");
 
 // The universal two last, as every component declares them.
 const rows = [
@@ -70,4 +73,60 @@ const rows = [
       takes utility classes only.
     </p>
   )
+}
+{
+  items.map((item) => (
+    <>
+      <h3>
+        <code>{title(item.name)}</code>
+      </h3>
+      {item.fields.length === 0 ? (
+        <p class="props_note">
+          {item.unreadable === "schema"
+            ? "It comes from a schema, so the docs can't list its fields."
+            : "The docs can't list its fields from here."}
+        </p>
+      ) : (
+        <>
+          {item.plain && (
+            <p class="props_note">
+              A plain value, or an object with these fields.
+            </p>
+          )}
+          <div
+            class="props_wrap"
+            tabindex="0"
+            role="region"
+            aria-label={`${title(item.name)} fields`}
+          >
+            <table class="props_table">
+              <thead>
+                <tr>
+                  <th scope="col">Field</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                {item.fields.map((f) => (
+                  <tr>
+                    <th scope="row">
+                      <code>{f.name}</code>
+                      {!f.optional && (
+                        <span class="props_required">required</span>
+                      )}
+                    </th>
+                    <td>
+                      <code class="props_type">{valuesOf(f).join(" | ")}</code>
+                    </td>
+                    <td set:html={docHtml(f.doc)} />
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </>
+  ))
 }
