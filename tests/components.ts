@@ -1118,6 +1118,101 @@ try {
       await page.goto(`${origin}/test/img-alt`);
       assert.equal(await page.locator('nav[aria-label="Main"]').count(), 1);
     });
+    // Nav fill. `navBefore` reads the bar's ::before after two frames, which
+    // a scroll-driven animation needs to settle.
+    const navBefore = (...props: string[]) =>
+      page.evaluate(async (names) => {
+        await new Promise(requestAnimationFrame);
+        await new Promise(requestAnimationFrame);
+        const style = getComputedStyle(
+          document.querySelector(".nav_wrap")!,
+          "::before",
+        );
+        return names.map((name) => style.getPropertyValue(name));
+      }, props);
+    const navHeader = (prop: string) =>
+      page.evaluate((name) => {
+        const bar = document.querySelector(".nav_wrap")!;
+        return getComputedStyle(bar).getPropertyValue(name);
+      }, prop);
+    await it("Nav fill: by default the bar is as before", async () => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      const classes = () =>
+        page.locator(".nav_wrap").evaluate((bar) => [...bar.classList]);
+      await page.goto(`${origin}/`);
+      assert.deepEqual(await classes(), ["nav_wrap", "sticky"]);
+      await page.goto(`${origin}/404`);
+      assert.deepEqual(await classes(), ["nav_wrap", "sticky", "overlap"]);
+      assert.deepEqual(await navBefore("content"), ["none"]);
+      assert.notEqual(await navHeader("background-color"), "rgba(0, 0, 0, 0)");
+    });
+    await it("Nav fill: a scroll-filled bar is clear at the top and filled once the page scrolls", async () => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(`${origin}/test/nav-fill`);
+      const classes = await page
+        .locator(".nav_wrap")
+        .evaluate((bar) => [...bar.classList]);
+      assert.ok(classes.includes("fill-scroll"), "fill-scroll");
+      assert.ok(classes.includes("theme-dark"), "theme-dark");
+      const [top, name, duration] = await navBefore(
+        "opacity",
+        "animation-name",
+        "animation-duration",
+      );
+      assert.equal(await navHeader("background-color"), "rgba(0, 0, 0, 0)");
+      assert.equal(top, "0");
+      assert.equal(name, "nav-fill");
+      assert.notEqual(duration, "0s", "longhands keep the auto duration");
+      await page.evaluate(() => scrollTo(0, 400));
+      assert.deepEqual(await navBefore("opacity"), ["1"]);
+      assert.equal(await navHeader("background-color"), "rgba(0, 0, 0, 0)");
+      assert.equal(
+        await navHeader("color"),
+        await page
+          .locator("#hero")
+          .evaluate((hero) => getComputedStyle(hero).color),
+      );
+    });
+    await it("Nav fill: the open phone menu keeps the bar filled at the top", async () => {
+      await page.setViewportSize({ width: 375, height: 800 });
+      await page.goto(`${origin}/test/nav-fill?menu`);
+      assert.equal(await page.evaluate(() => scrollY), 0);
+      await page.click(".nav_toggle");
+      await page.waitForSelector('.nav_toggle[aria-expanded="true"]');
+      assert.deepEqual(await navBefore("opacity"), ["1"]);
+      await page.keyboard.press("Escape");
+    });
+    await it("Nav fill: a panel open in the bar on a wide screen keeps it filled", async () => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(`${origin}/test/nav-fill?panel`);
+      assert.equal(await page.evaluate(() => scrollY), 0);
+      const frames = () =>
+        page.evaluate(async () => {
+          await new Promise(requestAnimationFrame);
+          await new Promise(requestAnimationFrame);
+        });
+      await page.evaluate(() => {
+        const panel = document.createElement("div");
+        panel.popover = "manual";
+        panel.textContent = "Panel";
+        document.querySelector(".nav_inner")!.append(panel);
+        panel.showPopover();
+      });
+      await frames();
+      assert.deepEqual(await navBefore("opacity"), ["1"], "open");
+      await page.evaluate(() => {
+        const panel = document.querySelector<HTMLElement>(
+          ".nav_inner > [popover]",
+        )!;
+        panel.hidePopover();
+      });
+      await frames();
+      assert.deepEqual(await navBefore("opacity"), ["0"], "closed");
+      await page.evaluate(() =>
+        document.querySelector(".nav_inner > [popover]")!.remove(),
+      );
+      await page.setViewportSize({ width: 1280, height: 800 });
+    });
     await it("tab labels in any script: the page opens at the top", async () => {
       await page.goto(`${origin}/test/tabs-scripts`);
       await page.waitForTimeout(300);

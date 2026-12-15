@@ -1,0 +1,14 @@
+---
+import Layout from "@/layouts/BaseLayout.astro";
+import Section from "@/components/wrapper/Section.astro";
+import Paragraph from "@/components/typography/Paragraph.astro";
+---
+
+<Layout title="A clear nav" overlap navFill="scroll" navTheme="dark">
+  <Section id="hero" theme="dark" paddingTop="navoverlap" fullHeight>
+    <Paragraph>A hero that runs behind the bar.</Paragraph>
+  </Section>
+  <Section fullHeight>
+    <Paragraph>The page goes on.</Paragraph>
+  </Section>
+</Layout>
