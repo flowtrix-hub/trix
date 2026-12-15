@@ -88,7 +88,9 @@ keeps something a check rejects, such as two h1s from a migrated source.
   three or more words (a number counts as a word; a number alone is never
   copy) in a content, section or chrome component, outside `aria-hidden` and
   `role="img"`, inside a `{render && (…)}` or a `.map(…)` as much as beside
-  them. Make it a prop whose default is that text.
+  them. Make it a prop whose default is that text. Any other string of three
+  or more words in an expression's code is read as well, so keep a string that
+  is code, such as a class list or a lookup key, in the frontmatter.
 - **Repeated CSS** warns on the same block of three or more declarations in
   three components, or the same class role (`_badge` in `price_badge`,
   `__badge` in `hero__badge`) in three content or section components. Share it as a component or a variant, or compare the

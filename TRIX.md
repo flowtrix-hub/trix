@@ -475,9 +475,10 @@ CSP on.
    point at exists.
 8. **No HTML props:** `set:html` never takes a prop's value
    ([CMS-ready](#cms-ready), rule 3).
-9. **No hardcoded copy:** a text node of three or more words in a content,
-   section or chrome component (`src/components/global/`) is a prop's default
-   (rule 1).
+9. **No hardcoded copy:** a text node, or a string the markup prints, of three
+   or more words (a number counts as a word; a number alone is never copy) in a
+   content, section or chrome component (`src/components/global/`) is a prop's
+   default (rule 1).
 10. **No repeated CSS:** the same declarations in three components, or the same
     class role (`price_badge`, `hero__badge`) in three content or section
     components. Warning.
@@ -722,7 +723,10 @@ explains itself and is excepted. **Hardcoded copy** fails a text node, or a
 string the markup prints, of three or more words (a number counts as a word; a
 number alone is never copy) in a content, section or chrome component, outside
 `aria-hidden` and `role="img"`, inside a `{render && (…)}` or a `.map(…)` as
-much as beside them: make it a prop whose default is that text. While `CMS_READY` is `false`,
+much as beside them: make it a prop whose default is that text. Any other
+string of three or more words in an expression's code is read as well, so keep
+a string that is code, such as a class list or a lookup key, in the
+frontmatter. While `CMS_READY` is `false`,
 or when `src/consts.ts` doesn't set it, all three are warnings. An item type is exported and
 written over several lines, each field with its own comment, then used as
 `links?: Link[]`:

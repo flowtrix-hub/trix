@@ -88,7 +88,9 @@ the site's own that one of them imports, for the copy the check can't see, and
 add it to the list:
 
 - frontmatter `const`s and arrays whose strings reach the markup;
-- string literals mapped into markup, such as `{["Fast", "Clear"].map(…)}`;
+- strings in `{…}` that the check doesn't read: one or two words, such as
+  `{["Fast", "Clear"].map(…)}`, and a string it takes for code, one compared
+  with `===`, `!==`, `==` or `!=`;
 - copy in attributes: `aria-label`, `alt`, `title`, `placeholder`, and a
   literal handed to a library component (`<Card heading="…">`);
 - text of one or two words, such as a button label or a nav link: the check

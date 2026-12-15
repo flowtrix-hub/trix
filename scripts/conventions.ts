@@ -484,29 +484,42 @@ for (const { path, text } of sources) {
 // frontmatter, `<script>`, `<style>` and comments are blanked to spaces
 // first, so lines stay true. The code in a `{…}` expression is blanked too, so
 // a `{prop}` is not text, but each string in it keeps its words and is read on
-// its own (`{open ? "Close menu" : "Open menu"}` is two labels); a string
-// compared with `===`, `!==`, `==` or `!=` is code. An expression that holds
-// a tag (`{render && (<p>…</p>)}`, a `.map(…)` callback, a fragment) is code
-// before its first tag, after its last `>` and between its top-level
-// elements, and the markup inside them is read, its own `{…}` the same way. An
-// error while `CMS_READY` is on, a warning otherwise; the demo's own
-// components are not CMS content.
+// its own (`{open ? "Close menu" : "Open menu"}` is two labels), and the text
+// around it is one node; a string compared with `===`, `!==`, `==` or `!=` is
+// code. An expression that holds a tag (`{render && (<p>…</p>)}`, a `.map(…)`
+// callback, a fragment) is code before its first tag, after its last `>` and
+// between its top-level elements, and the markup inside them is read, its own
+// `{…}` the same way. An error while `CMS_READY` is on, a warning otherwise;
+// the demo's own components are not CMS content.
 // ponytail: the first `<` and last `>` of an expression bound the markup, so a
 // comparison before a tag (`a <b`) or a `>` after one reads as markup; a real
-// parser would not.
+// parser would not. Every other string in an expression's code is read, not
+// only one the markup prints (`{tags.includes("very long tag name") && …}`, a
+// class list built in a `.map(…)` callback); move a string that is code, such
+// as a class list or a lookup key, into the frontmatter.
 const blank = (s: string) => s.replace(/[^\n]/g, " ");
-// A string keeps its words between two NULs; `${…}` is blanked and `<>"'{}$\`
-// become spaces, so a tag around it still matches.
+// A string keeps its words between two NULs; `${…}` is blanked, a quote
+// becomes `’` (so "Let's" stays one word) and `<>{}$\` spaces, so a tag around
+// it still matches. A `//` comment is code.
 const code = (s: string) =>
-  s.replace(/(["'`])((?:\\.|(?!\1)[^\\\n])*)\1|[^\n]/g, (m, q, str, at) =>
-    !q ||
-    /[=!]=\s*$/.test(s.slice(0, at)) ||
-    /^\s*[=!]=/.test(s.slice(at + m.length))
-      ? blank(m)
-      : `\0${str.replace(/\$\{[^}]*\}/g, blank).replace(/[<>"'`{}$\\]/g, " ")}\0`,
+  s.replace(
+    /(["'`])((?:\\.|(?!\1)[^\\\n])*)\1|\/\/[^\n]*|[^\n]/g,
+    (m, q, str, at) =>
+      !q ||
+      /[=!]=\s*$/.test(s.slice(0, at)) ||
+      /^\s*[=!]=/.test(s.slice(at + m.length))
+        ? blank(m)
+        : `\0${str
+            .replace(/\$\{[^}]*\}/g, blank)
+            .replace(/["'`]/g, "’")
+            .replace(/[<>{}$\\]/g, " ")}\0`,
   );
-// A tag, the fragment's `<>` and `</>` among them.
-const element = /<(\/?)([A-Za-z][\w.:-]*|(?=>))((?:[^>"']|"[^"]*"|'[^']*')*)>/g;
+// A tag, the fragment's `<>` and `</>` among them, past one level of `{…}`
+// in its attributes (`<Card icon={<Icon />}>`).
+const element =
+  /<(\/?)([A-Za-z][\w.:-]*|(?=>))((?:[^>"'{]|"[^"]*"|'[^']*'|\{[^{}]*\})*)>/g;
+const voids =
+  /^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/;
 const strip = (t: string, from: number, to: number): string => {
   for (let i = t.indexOf("{", from); i >= 0 && i < to; i = t.indexOf("{", i)) {
     const end = exprEnd(t, i + 1);
@@ -522,11 +535,16 @@ const strip = (t: string, from: number, to: number): string => {
     if (first < 0 || last < first) {
       t = t.slice(0, i) + code(body) + t.slice(end);
     } else {
+      // Its braces stay, so a tag that holds it in an attribute still ends at
+      // its own `>`.
+      const close = body.endsWith("}") ? 1 : 0;
       t =
         t.slice(0, i) +
-        code(body.slice(0, first)) +
+        "{" +
+        code(body.slice(1, first)) +
         body.slice(first, last + 1) +
-        code(body.slice(last + 1)) +
+        code(body.slice(last + 1, body.length - close)) +
+        "}".repeat(close) +
         t.slice(end);
       t = strip(t, i + first, i + last + 1);
       let depth = 0;
@@ -537,6 +555,12 @@ const strip = (t: string, from: number, to: number): string => {
         depth += m[1] ? -1 : voids.test(m[2]) || m[3].endsWith("/") ? 0 : 1;
         gap = at + m[0].length;
       }
+      // After the last tag, when the span ends at an arrow's `>`.
+      if (!depth)
+        t =
+          t.slice(0, gap) +
+          code(t.slice(gap, i + last + 1)) +
+          t.slice(i + last + 1);
     }
     i = end;
   }
@@ -545,8 +569,6 @@ const strip = (t: string, from: number, to: number): string => {
 const isDemo = (path: string) =>
   /\/(StyleGuide\w*|ComponentGallery)\.astro$/.test(path);
 const WORD = /[\p{L}\p{N}]/u;
-const voids =
-  /^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/;
 const hidden =
   /\b(aria-hidden\s*=\s*(["']true["']|\{\s*true\s*\})|role\s*=\s*["']img["'])/;
 for (const { path, text: source } of sources) {
@@ -563,16 +585,22 @@ for (const { path, text: source } of sources) {
   const stack: { name: string; skip: boolean }[] = [];
   let from = 0;
   const read = (to: number) => {
-    let at = from;
-    for (const node of text.slice(from, to).split("\0")) {
-      const words = node
+    // The text around the strings is one node, each string (between NULs)
+    // another; each part keeps its offset in `text`.
+    const node = text.slice(from, to);
+    const parts: [number, string][] = [
+      [from, node.replace(/\0[^\0]*\0/g, blank)],
+    ];
+    for (const m of node.matchAll(/\0([^\0]*)\0/g))
+      parts.push([from + m.index + 1, m[1]]);
+    for (const [at, part] of parts) {
+      const words = part
         .split(/\s+/)
         .filter((w) => WORD.test(w) && !/^&#?\w+;$/.test(w));
       if (words.length >= 3 && !stack.at(-1)?.skip)
         cmsProblem(
-          `${path}:${lineOf(text, at + node.search(/\S/))}  hardcoded copy "${words.join(" ").slice(0, 40)}" — make it a prop whose default is this text (TRIX.md → CMS-ready, rule 1)`,
+          `${path}:${lineOf(text, at + part.search(/\S/))}  hardcoded copy "${words.join(" ").slice(0, 40)}" — make it a prop whose default is this text (TRIX.md → CMS-ready, rule 1)`,
         );
-      at += node.length + 1;
     }
   };
   for (const m of text.matchAll(element)) {

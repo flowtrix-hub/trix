@@ -51,7 +51,10 @@ for (const file of [
 ])
   cpSync(file, join(root, file));
 
+// Each run of the checker is a case.
+let cases = 0;
 const check = () => {
+  cases++;
   const run = spawnSync("node", [join(root, "scripts/conventions.ts")], {
     encoding: "utf8",
   });
@@ -84,6 +87,7 @@ syncBuiltinESMExports();`;
       join(dir, "HtmlProbe.astro"),
       "---\nconst { heading } = Astro.props;\n---\n<p set:html={heading} />\n",
     );
+    cases++;
     const run = spawnSync(
       "node",
       [
@@ -330,22 +334,35 @@ copyCase(
 );
 
 // Rule 9 reads the strings an expression prints, each on its own, and counts a
-// number as a word: a lone number, a two-word label and a string compared with
-// `===` are not copy. Code between two tags of one expression is not copy; nor
-// is a tag with `/*` or `{a > b}` in an attribute, and copy after it is still
+// number as a word: a lone number, a two-word label (an apostrophe in it
+// included) and a string compared with `===` on either side are not copy. The
+// text around a string is one node. Code between two tags of one expression,
+// after its last tag or in a `//` comment is not copy; nor is a tag with `/*`,
+// `{a > b}` or a tag of its own in an attribute, and copy after it is still
 // read. Copy directly inside a fragment `<>…</>` is read.
 const strings = `---
-const { render, featured, label, open, kind, href, onClick, isButton, show, x, a, b } = Astro.props;
+const { render, featured, label, open, kind, href, onClick, isButton, show, x, a, b, price, items, cond, primary, secondary, tertiary } = Astro.props;
 ---
 {render && (
   <div>
     {featured ? "Our most popular plan" : ""}
     {label ?? "Read the full guide"}
     <button>{open ? "Close menu" : "Open menu"}</button>
+    <p>{label ?? "Let's talk"}</p>
+    <button>{open ? "Don't show" : "Show"}</button>
     {kind === "a very long enum value" && <b>{kind}</b>}
+    {"a very long enum value" === kind && <b>{kind}</b>}
     <p><strong>98%</strong> <span>2024</span></p>
     <p>10,000+ users served</p>
+    <p>Two words {x ? "a b" : ""} two more</p>
+    <p>Starting at {price ?? "$29"} per month</p>
     {href ? <a href={href}>{label}</a> : onClick !== undefined && isButton ? <button>{label}</button> : null}
+    {cond ? <b>x</b> : primary ?? secondary ?? tertiary.map((i) => i)}
+    {items.map((item) => (
+      // each card's link covers the card's whole area
+      <li>{item}</li>
+    ))}
+    {label ?? "https://example.com"} <b>Some copy here now</b>
     <a data-x={a > b} href="/files/*">x</a>
     <form>
       <input type="file" accept="image/*" />
@@ -354,6 +371,8 @@ const { render, featured, label, open, kind, href, onClick, isButton, show, x, a
     </form>
     {show && <>Three words of fragment copy</>}
     {x && <>Some intro words <b>bold</b> middle words here <i>y</i></>}
+    <Card icon={<Icon name="x" />}>body</Card>
+    {x == null ? "Nothing here yet" : x}
   </div>
 )}
 `;
@@ -366,15 +385,19 @@ copyCase(
     ["Our most", "Our most popular plan"],
     ["Read the", "Read the full guide"],
     ["10,000+", "10,000+ users served"],
+    ["Two words {", "Two words two more"],
+    ["Starting at", "Starting at per month"],
+    ["Some copy", "Some copy here now"],
     ["Upload your", "Upload your best photo here"],
     ["Three words", "Three words of fragment copy"],
     ["Some intro", "Some intro words"],
     ["Some intro", "middle words here"],
+    ["Nothing here", "Nothing here yet"],
   ].map(
     ([id, words]) =>
       `src/components/content/StringsProbe.astro:${stringsAt(id)}  hardcoded copy "${words}"`,
   ),
-  "strings, numbers and fragments are read; labels, an enum, lone numbers, code and tags are not",
+  "strings, numbers, fragments and the text around a string are read; labels, enums, lone numbers, code, comments and tags are not",
 );
 
 // Rule 9 reads a file whatever its line endings or leading BOM (a Windows
@@ -907,5 +930,5 @@ assert.match(
 );
 
 console.log(
-  "The our-own-code, real-table, kept-from-the-source and notices rules hold: 19 cases pass.",
+  `The our-own-code, real-table, kept-from-the-source, notices and CMS-ready rules hold: ${cases} cases pass.`,
 );
