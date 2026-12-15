@@ -9,17 +9,25 @@
  *   options: --dist dist  --to .trix/snapshot
  *
  * diff exits 0 when every file is identical, 1 on any difference (one line
- * per file), 2 when there is no snapshot.
+ * per file), 2 when there is no snapshot. An .html file that differs only in
+ * escaping (`'` against `&#39;`) is listed on its own under "Same page after
+ * parsing", for a person to read; it still exits 1.
  */
 
 import { cpSync, existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { join, relative } from "node:path";
+import { parse, serialize } from "parse5";
 import { args } from "./measure/browser.ts";
 
 const [command] = process.argv.slice(2);
 const opts = args();
 const dist = String(opts.dist ?? "dist");
 const to = String(opts.to ?? ".trix/snapshot");
+
+// Script and style text is compared as written, so only an entity in markup
+// or an attribute counts as escaping.
+const sameDocument = (a: Buffer, b: Buffer) =>
+  serialize(parse(a.toString())) === serialize(parse(b.toString()));
 
 const files = (dir: string) =>
   readdirSync(dir, { recursive: true, withFileTypes: true })
@@ -39,12 +47,24 @@ if (command === "save") {
   const before = new Set(files(to));
   const after = files(dist);
   const lines: string[] = [];
-  for (const f of after)
-    if (!before.has(f)) lines.push(`added: ${f}`);
-    else if (!readFileSync(join(to, f)).equals(readFileSync(join(dist, f))))
-      lines.push(`changed: ${f}`);
+  const escaping: string[] = [];
+  for (const f of after) {
+    if (!before.has(f)) {
+      lines.push(`added: ${f}`);
+      continue;
+    }
+    const [was, is] = [readFileSync(join(to, f)), readFileSync(join(dist, f))];
+    if (was.equals(is)) continue;
+    if (f.endsWith(".html") && sameDocument(was, is)) escaping.push(f);
+    else lines.push(`changed: ${f}`);
+  }
   const now = new Set(after);
   for (const f of before) if (!now.has(f)) lines.push(`removed: ${f}`);
+  if (escaping.length)
+    lines.push(
+      `Same page after parsing (${escaping.length}):`,
+      ...escaping.map((f) => `  ${f}`),
+    );
   console.log(
     lines.length
       ? lines.join("\n")

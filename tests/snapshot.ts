@@ -46,4 +46,45 @@ assert.equal(
   "a trailing slash on either folder changes nothing",
 );
 
+// Escaping alone: Astro prints a prop's `'` as `&#39;`. Such a page is named on
+// its own, apart from `changed:`, yet any byte difference still exits 1.
+const page = (body: string, ld = `{"n":"A & B"}`) =>
+  `<!DOCTYPE html><html><head><script type="application/ld+json">${ld}</script></head><body>${body}</body></html>`;
+const diffOf = (before: string, after: string) => {
+  writeFileSync(join(dist, "index.html"), before);
+  run("save");
+  writeFileSync(join(dist, "index.html"), after);
+  return run("diff");
+};
+
+const same = diffOf("<p>it's</p>", "<p>it&#39;s</p>");
+assert.equal(same.status, 1, "escaping only still differs byte for byte");
+assert.match(same.stdout, /Same page after parsing \(1\):\n {2}index\.html/);
+assert.doesNotMatch(same.stdout, /changed:/);
+assert.doesNotMatch(same.stdout, /files match/);
+
+for (const [label, before, after] of [
+  ["a tag printed as text", page("<b>x</b>"), page("&lt;b&gt;x&lt;/b&gt;")],
+  ["a no-break space for a space", page("a&nbsp;b"), page("a b")],
+  ["script text", page("x"), page("x", `{"n":"A &amp; B"}`)],
+]) {
+  const r = diffOf(before, after);
+  assert.equal(r.status, 1, `${label} fails`);
+  assert.match(r.stdout, /changed: index\.html/, `${label} is changed`);
+  assert.doesNotMatch(r.stdout, /Same page/, `${label} is not escaping only`);
+  assert.doesNotMatch(r.stdout, /files match/, label);
+}
+
+diffOf("<p>it's</p>", "<p>it&#39;s</p>");
+writeFileSync(join(dist, "x/y.css"), "d");
+const both = run("diff");
+assert.match(both.stdout, /Same page after parsing \(1\)/);
+assert.match(both.stdout, /changed: x\/y\.css/, "other files are still named");
+
+writeFileSync(join(dist, "index.html"), "<p>it's</p>");
+run("save");
+const identical = run("diff");
+assert.equal(identical.status, 0, "identical files match");
+assert.match(identical.stdout, /All 3 files match the snapshot\./);
+
 console.log("snapshot:diff names every changed, added and removed file.");
