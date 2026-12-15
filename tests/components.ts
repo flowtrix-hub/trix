@@ -1163,6 +1163,10 @@ try {
       assert.equal(top, "0");
       assert.equal(name, "nav-fill");
       assert.notEqual(duration, "0s", "longhands keep the auto duration");
+      // The fill is a ramp over the bar's height (80px), not a switch.
+      await page.evaluate(() => scrollTo(0, 40));
+      const [half] = await navBefore("opacity");
+      assert.ok(+half > 0 && +half < 1, `mid-scroll opacity ${half}`);
       await page.evaluate(() => scrollTo(0, 400));
       assert.deepEqual(await navBefore("opacity"), ["1"]);
       assert.equal(await navHeader("background-color"), "rgba(0, 0, 0, 0)");
@@ -1173,24 +1177,30 @@ try {
           .evaluate((hero) => getComputedStyle(hero).color),
       );
     });
+    // Each visit to the fixture has its own query: revisiting an address can
+    // restore its scroll.
     await it("Nav fill: the open phone menu keeps the bar filled at the top", async () => {
       await page.setViewportSize({ width: 375, height: 800 });
       await page.goto(`${origin}/test/nav-fill?menu`);
       assert.equal(await page.evaluate(() => scrollY), 0);
+      assert.deepEqual(await navBefore("opacity"), ["0"], "closed");
       await page.click(".nav_toggle");
       await page.waitForSelector('.nav_toggle[aria-expanded="true"]');
-      assert.deepEqual(await navBefore("opacity"), ["1"]);
+      assert.deepEqual(await navBefore("opacity"), ["1"], "open");
       await page.keyboard.press("Escape");
+      await page.waitForSelector('.nav_toggle[aria-expanded="false"]');
+      assert.equal(
+        await page
+          .locator(".nav_menu")
+          .evaluate((menu) => menu.matches(":popover-open")),
+        false,
+      );
+      assert.deepEqual(await navBefore("opacity"), ["0"], "closed again");
     });
     await it("Nav fill: a panel open in the bar on a wide screen keeps it filled", async () => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(`${origin}/test/nav-fill?panel`);
       assert.equal(await page.evaluate(() => scrollY), 0);
-      const frames = () =>
-        page.evaluate(async () => {
-          await new Promise(requestAnimationFrame);
-          await new Promise(requestAnimationFrame);
-        });
       await page.evaluate(() => {
         const panel = document.createElement("div");
         panel.popover = "manual";
@@ -1198,15 +1208,12 @@ try {
         document.querySelector(".nav_inner")!.append(panel);
         panel.showPopover();
       });
-      await frames();
       assert.deepEqual(await navBefore("opacity"), ["1"], "open");
-      await page.evaluate(() => {
-        const panel = document.querySelector<HTMLElement>(
-          ".nav_inner > [popover]",
-        )!;
-        panel.hidePopover();
-      });
-      await frames();
+      await page.evaluate(() =>
+        document
+          .querySelector<HTMLElement>(".nav_inner > [popover]")!
+          .hidePopover(),
+      );
       assert.deepEqual(await navBefore("opacity"), ["0"], "closed");
       await page.evaluate(() =>
         document.querySelector(".nav_inner > [popover]")!.remove(),
