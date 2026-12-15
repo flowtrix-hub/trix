@@ -31,7 +31,16 @@ export type Prop = {
  * inline on the prop line (named `prop: { … }`), or imported from a path it
  * could not follow.
  */
-export type Item = { name: string; fields: Prop[] };
+export type Item = {
+  name: string;
+  fields: Prop[];
+  /**
+   * Why there are no fields, where it isn't plain that the type is written on
+   * one line: it comes from a schema (`z.infer<…>`, `CollectionEntry<…>`), or
+   * it sits in a wrapper the reader can't see through.
+   */
+  unreadable?: "schema" | "form";
+};
 
 type Reading = {
   props: Prop[];
@@ -171,10 +180,10 @@ function addTo(byName: Map<string, Prop>, text: string) {
   return added;
 }
 
-// A type some schema or collection gives: `z.infer<typeof schema>`,
-// `CollectionEntry<"blog">["data"]`, bare or as the item of a list.
-const schema =
-  /(?:=|^(?:readonly\s+|(?:Readonly)?Array<\s*|Set<\s*)?)\s*(?:z\.(?:infer|input|output)|CollectionEntry)</;
+// An alias of a schema's type: `type Item = z.infer<typeof schema>;`, its own
+// right-hand side and nothing a comment or a field says.
+const schemaAlias =
+  /^[ \t]*(?:export[ \t]+)?type[ \t]+\w+[ \t]*=\s*(?:z\.(?:infer|input|output)|CollectionEntry)</;
 
 /**
  * The fields of the declaration `open` starts: none from an object type
@@ -189,7 +198,7 @@ function fieldsAt(text: string, open: RegExpExecArray) {
   // an object whose fields this reader can't see.
   return fields.size ||
     body.replace(/`[^`]*`/g, "").includes("{") ||
-    schema.test(body)
+    schemaAlias.test(body)
     ? [...fields.values()]
     : undefined;
 }
@@ -197,25 +206,82 @@ function fieldsAt(text: string, open: RegExpExecArray) {
 // An inline type has no name of its own, so it goes by its prop's.
 const unnamed = (p: Prop) => `${p.name}: { … }`;
 
-// `X`, `X[]`, `readonly X[]`, `Array<X>`, `ReadonlyArray<X>`, `Set<X>`,
-// `Record<K, X>`.
-const listed =
-  /^(?:readonly\s+)?(?:(?:Readonly)?Array<(\w+)>|Set<(\w+)>|Record<[^,]+,\s*(\w+)>|(\w+)(?:\[\])?)$/;
-const pointsAt = (type: string) =>
-  type.split("|").flatMap((branch) => {
-    const m = listed.exec(branch.trim());
-    return m ? [m[1] ?? m[2] ?? m[3] ?? m[4]] : [];
-  });
+/** `text` cut at the top-level `sep`: brackets, strings and `=>` kept whole. */
+function splitTop(text: string, sep: string): string[] {
+  const found: string[] = [];
+  let depth = 0;
+  let quote = "";
+  let from = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quote) {
+      if (c === "\\") i++;
+      else if (c === quote) quote = "";
+    } else if (c === '"' || c === "'" || c === "`") quote = c;
+    else if ("<([{".includes(c)) depth++;
+    else if (c === ">" && text[i - 1] === "=") continue;
+    else if (">)]}".includes(c)) depth--;
+    else if (c === sep && depth === 0) {
+      found.push(text.slice(from, i));
+      from = i + 1;
+    }
+  }
+  found.push(text.slice(from));
+  return found;
+}
 
 /**
- * The type names a prop's type points at: `X`, `X[]`, `Array<X>` and the
- * other list forms, per branch, or the name an inline type, or one a schema
- * gives, goes by.
+ * What a type points at: the names it holds items of, the names inside a
+ * wrapper the reader has no rule for (`opaque`), and whether a schema gives
+ * it. Wrappers are unwrapped to their element: `X[]`, `readonly X[]`,
+ * `Array`, `ReadonlyArray`, `Set`, `ReadonlySet`, `Iterable`, `Readonly`,
+ * `Partial` and `Required` to X; `Record`, `Map` and `ReadonlyMap` to their
+ * value; a tuple to its members.
  */
-const named = (p: Prop) =>
-  inline.test(p.type) || p.types.some((t) => schema.test(t.trim()))
-    ? [unnamed(p)]
-    : p.types.flatMap(pointsAt);
+type Shape = { names: string[]; opaque: string[]; schema: boolean };
+const element: Record<string, number> = {
+  Array: 0,
+  ReadonlyArray: 0,
+  Set: 0,
+  ReadonlySet: 0,
+  Iterable: 0,
+  Readonly: 0,
+  Partial: 0,
+  Required: 0,
+  Record: 1,
+  Map: 1,
+  ReadonlyMap: 1,
+};
+const schemaType = /^(?:z\.(?:infer|input|output)|CollectionEntry)</;
+
+function shapeOf(type: string): Shape {
+  const out: Shape = { names: [], opaque: [], schema: false };
+  const add = (s: Shape) => {
+    out.names.push(...s.names);
+    out.opaque.push(...s.opaque);
+    out.schema ||= s.schema;
+  };
+  for (const part of splitTop(type, "|")) {
+    const branch = part.trim().replace(/^readonly\s+/, "");
+    let m: RegExpExecArray | null;
+    // A literal, an inline object, or a function: no item to read.
+    if (!branch || /^["'`\d{-]/.test(branch) || branch.includes("=>")) continue;
+    if (schemaType.test(branch)) out.schema = true;
+    else if ((m = /^(.*)\[\]$/s.exec(branch))) add(shapeOf(m[1]));
+    else if ((m = /^\((.*)\)$/s.exec(branch))) add(shapeOf(m[1]));
+    else if ((m = /^\[(.*)\]$/s.exec(branch)))
+      for (const member of splitTop(m[1], ",")) add(shapeOf(member));
+    else if (/^\w+$/.test(branch)) out.names.push(branch);
+    else if (
+      (m = /^(\w+)<(.*)>$/s.exec(branch)) &&
+      m[1] in element &&
+      splitTop(m[2], ",")[element[m[1]]]
+    )
+      add(shapeOf(splitTop(m[2], ",")[element[m[1]]]));
+    else out.opaque.push(...(branch.match(/[A-Za-z_]\w*/g) ?? []));
+  }
+  return out;
+}
 
 /**
  * Reads one source. `outside` gives the fields of a type declared elsewhere,
@@ -241,22 +307,53 @@ export function parseProps(
       return fields ? [[m[2], fields] as const] : [];
     }),
   );
-  // An alias of a list (`type Tips = readonly Tip[]`) points where its type does.
-  const aliases = new Map(
-    [
-      ...fm.matchAll(
-        /^[ \t]*(?:export[ \t]+)?type[ \t]+(\w+)[ \t]*=\s*([^;{]+?)\s*;/gm,
-      ),
-    ]
-      .filter(([, , rhs]) => /[[<]/.test(rhs) && pointsAt(rhs).length)
-      .map(([, name, rhs]) => [name, pointsAt(rhs)] as const),
-  );
-  const pointedAt = new Set(
-    [...declared.values()]
-      .flat()
-      .flatMap(named)
-      .flatMap((n) => [n, ...(aliases.get(n) ?? [])]),
-  );
+  // An alias of a list or a schema (`type Tips = readonly Tip[]`) points
+  // where its type does.
+  const aliases = new Map<string, Shape>();
+  for (const [, name, rhs] of fm.matchAll(
+    /^[ \t]*(?:export[ \t]+)?type[ \t]+(\w+)[ \t]*=\s*([^;{]+?)\s*;/gm,
+  )) {
+    const shape = shapeOf(rhs);
+    if (/[[<]/.test(rhs) && (shape.names.length || shape.schema))
+      aliases.set(name, shape);
+  }
+  const isObject = (name: string) =>
+    declared.has(name) || outside(name) !== undefined;
+  // What a prop's type points at: the item types, and a marker, named after
+  // the prop, for a type the reader can't see into: one a schema gives, or an
+  // object inside a wrapper it has no rule for.
+  const unreadable = new Map<string, "schema" | "form">();
+  const reach = (p: Prop) => {
+    if (inline.test(p.type)) return { names: [unnamed(p)], pointed: [] };
+    const shape = p.types.map(shapeOf).reduce(
+      (all, s) => ({
+        names: [...all.names, ...s.names],
+        opaque: [...all.opaque, ...s.opaque],
+        schema: all.schema || s.schema,
+      }),
+      { names: [], opaque: [], schema: false } as Shape,
+    );
+    const why = shape.schema
+      ? "schema"
+      : shape.opaque.some(isObject)
+        ? "form"
+        : undefined;
+    if (why) unreadable.set(unnamed(p), why);
+    return {
+      names: why ? [...shape.names, unnamed(p)] : shape.names,
+      pointed: [...shape.names, ...shape.opaque],
+    };
+  };
+  const named = (p: Prop) => reach(p).names;
+  // Every name an alias leads to, aliases of aliases and cycles included.
+  const pointedAt = new Set<string>();
+  const follow = (name: string) => {
+    if (pointedAt.has(name)) return;
+    pointedAt.add(name);
+    aliases.get(name)?.names.forEach(follow);
+  };
+  for (const fields of declared.values())
+    for (const f of fields) reach(f).pointed.forEach(follow);
   const itemTypes = new Map(
     [...declared].filter(([name]) => pointedAt.has(name)),
   );
@@ -276,10 +373,14 @@ export function parseProps(
   // inline type has no name to export it by: its fields are not read.
   const items: Item[] = [];
   const queue = [...byName.values()].flatMap(named);
+  const expanded = new Set<string>();
   for (const name of queue) {
-    if (items.some((i) => i.name === name)) continue;
-    if (aliases.has(name)) {
-      queue.push(...aliases.get(name)!);
+    if (items.some((i) => i.name === name) || expanded.has(name)) continue;
+    const alias = aliases.get(name);
+    if (alias) {
+      expanded.add(name);
+      queue.push(...alias.names);
+      if (alias.schema) items.push({ name, fields: [], unreadable: "schema" });
       continue;
     }
     const fields =
@@ -287,7 +388,11 @@ export function parseProps(
       outside(name) ??
       (name.endsWith("{ … }") ? [] : undefined);
     if (!fields) continue;
-    items.push({ name, fields });
+    items.push(
+      unreadable.has(name)
+        ? { name, fields, unreadable: unreadable.get(name) }
+        : { name, fields },
+    );
     queue.push(...fields.flatMap(named));
   }
 

@@ -740,11 +740,20 @@ for (const { path } of sources) {
     if (doc === null && name !== "class")
       cmsProblem(`${path}  prop "${name}" ${noDoc}`);
   for (const item of items) {
-    // The reader names an inline type after its prop: `items: { … }`.
+    // The reader names an unnamed type after its prop: `items: { … }`.
     const prop = /^(\w+): \{ … \}$/.exec(item.name)?.[1];
+    const subject = prop
+      ? `the item type of "${prop}"`
+      : `item type ${item.name}`;
+    const how =
+      "one field to a line, here or in a file imported by its path; the CMS import guide lists its fields";
     if (!item.fields.length)
       cmsProblem(
-        `${path}  ${prop ? `the item type of "${prop}" is written inline and` : `item type ${item.name}`} could not be read — export it as a named type written over several lines, one field to a line, here or in a file imported by its path; the CMS import guide lists its fields`,
+        item.unreadable === "schema"
+          ? `${path}  ${subject} comes from a schema and can't be read — write its fields out as a named type, ${how}`
+          : item.unreadable === "form"
+            ? `${path}  ${subject} sits in a wrapper the reader can't follow and could not be read — write it as \`Name[]\` over a named type, ${how}`
+            : `${path}  ${prop ? `the item type of "${prop}" is written inline and` : `item type ${item.name}`} could not be read — export it as a named type written over several lines, ${how}`,
       );
     for (const { name, doc } of item.fields)
       if (doc === null)

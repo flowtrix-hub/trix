@@ -233,6 +233,107 @@ assert.deepEqual(
   "a schema or collection type on the prop line is an item it could not read",
 );
 
+// An alias that leads back to itself ends the walk, it doesn't crash it.
+for (const alias of ["type A = A[];", "type A = string | number | A[];"])
+  assert.doesNotThrow(
+    () => parseProps(`---\n${alias}\ninterface Props {\n  a?: A;\n}\n---\n`),
+    `an alias cycle: ${alias}`,
+  );
+assert.deepEqual(
+  parseProps(
+    `---\n${tip}type A = B[];\ntype B = A[] | Tip;\ninterface Props {\n  a?: A;\n}\n---\n`,
+  ).items.map(shape),
+  [{ name: "Tip", fields: ["text"] }],
+  "two aliases that lead to each other still reach the item type",
+);
+
+// A wrapper unwraps to its element, whatever it nests in; a wrapper it has no
+// rule for, around an object type, is an item it could not read, never a leak
+// of the fields into the props.
+for (const type of [
+  "Map<string, Tip>",
+  "ReadonlyMap<string, Tip>",
+  "Record<string, Tip[]>",
+  "Record<string, readonly Tip[]>",
+  "Tip[][]",
+  "Array<Tip[]>",
+  "Readonly<Record<string, Tip>>",
+  "Readonly<Tip>[]",
+  "Partial<Tip>[]",
+  "Required<Tip>[]",
+  "Iterable<Tip>",
+  "ReadonlySet<Tip>",
+  "readonly [Tip, Tip]",
+  "(Tip | undefined)[]",
+]) {
+  const read = parseProps(
+    `---\n${tip}interface Props {\n  tips?: ${type};\n}\n---\n`,
+  );
+  assert.deepEqual(
+    read.props.map((p) => p.name),
+    ["tips"],
+    `${type}: the prop, and no item field among them`,
+  );
+  assert.deepEqual(
+    read.items.map(shape),
+    [{ name: "Tip", fields: ["text"] }],
+    type,
+  );
+}
+for (const type of ['Pick<Tip, "text">[]', "Promise<Tip>", 'Tip["text"][]']) {
+  const read = parseProps(
+    `---\n${tip}interface Props {\n  tips?: ${type};\n}\n---\n`,
+  );
+  assert.deepEqual(
+    read.props.map((p) => p.name),
+    ["tips"],
+    `${type}: no item field among the props`,
+  );
+  assert.deepEqual(
+    read.items.map((i) => [i.name, i.fields.length, i.unreadable]),
+    [["tips: { … }", 0, "form"]],
+    `${type}: an item it could not read`,
+  );
+}
+assert.deepEqual(
+  parseProps(
+    "---\ninterface Props {\n  onPick?: (tip: Tip) => void;\n  tips?: Record<string, string>;\n}\n---\n",
+  ).items,
+  [],
+  "a function type or a map of strings names no item",
+);
+
+// A schema's type is an item it could not read, bare, in a list or in a map;
+// a scalar prop of that type is one too, as any scalar object prop is.
+const schemaItems = parseProps(`---
+interface Props {
+  post?: CollectionEntry<"blog">;
+  entry: z.infer<typeof s>;
+  byId?: Record<string, z.infer<typeof s>>;
+  list?: readonly CollectionEntry<"blog">[];
+  Item?: Items;
+}
+type Items = Set<z.infer<typeof s>>;
+---
+`);
+assert.deepEqual(
+  schemaItems.items.map((i) => [i.name, i.fields.length, i.unreadable]),
+  [
+    ["post: { … }", 0, "schema"],
+    ["entry: { … }", 0, "schema"],
+    ["byId: { … }", 0, "schema"],
+    ["list: { … }", 0, "schema"],
+    ["Items", 0, "schema"],
+  ],
+);
+assert.equal(
+  parseProps(
+    '---\ntype Size =\n  // = z.infer<typeof s>\n  | "a"\n  | "b";\ninterface Props {\n  sizes?: Size[];\n}\n---\n',
+  ).items.length,
+  0,
+  "a comment that says `= z.infer<` doesn't make a literal alias a schema",
+);
+
 // Imports, in a site of their own: an import Prettier wrapped over several
 // lines, a folder's `index.ts`, and a path that leads nowhere.
 const site = mkdtempSync(join(tmpdir(), "trix-props-"));
@@ -312,6 +413,26 @@ try {
     ).items.map(shape),
     [{ name: "Tip", fields: ["text"] }],
     "a named re-export is followed to the file it comes from",
+  );
+  put("src/types/tip.ts", tip);
+  for (const type of ["Map<string, Tip>", "Record<string, readonly Tip[]>"])
+    assert.deepEqual(
+      component(
+        "ImportedWrapped",
+        'import type { Tip } from "@/types/tip.ts";',
+        `  tips?: ${type};\n`,
+      ).items.map(shape),
+      [{ name: "Tip", fields: ["text"] }],
+      `an imported item type behind ${type} is read`,
+    );
+  assert.deepEqual(
+    component(
+      "ImportedPick",
+      'import type { Tip } from "@/types/tip.ts";',
+      '  tips?: Pick<Tip, "text">[];\n',
+    ).items.map((i) => [i.name, i.fields.length, i.unreadable]),
+    [["tips: { … }", 0, "form"]],
+    "an imported item type in a wrapper it can't follow is an item it could not read",
   );
   put("src/loop/index.ts", 'export * from "./index.ts";\n');
   assert.deepEqual(

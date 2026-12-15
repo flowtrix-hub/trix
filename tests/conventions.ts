@@ -837,6 +837,7 @@ const unreadPaths = [
   join(copyDir, "OneLineProbe.astro"),
   join(copyDir, "LostProbe.astro"),
   join(copyDir, "InlineProbe.astro"),
+  join(copyDir, "SchemaProbe.astro"),
 ];
 const listProbe = (imports: string) => `---
 ${imports}
@@ -878,6 +879,20 @@ const { cards = [] } = Astro.props;
 <ul>{cards.length}</ul>
 `,
 );
+// A type a schema gives has its own words: it is not written inline.
+writeFileSync(
+  unreadPaths[3],
+  `---
+import type { CollectionEntry } from "astro:content";
+interface Props {
+  /** The posts, in order. */
+  posts?: Record<string, CollectionEntry<"blog">>;
+}
+const { posts = {} } = Astro.props;
+---
+<ul>{Object.keys(posts).length}</ul>
+`,
+);
 ({ ok, out } = check());
 for (const probe of ["OneLineProbe", "LostProbe"])
   assert.match(
@@ -890,6 +905,12 @@ assert.match(
   /InlineProbe\.astro {2}the item type of "cards" is written inline and could not be read — export it as a named type/,
   `an inline item type is named\n${out}`,
 );
+assert.match(
+  out,
+  /SchemaProbe\.astro {2}the item type of "posts" comes from a schema and can't be read — write its fields out as a named type, one field to a line/,
+  `a schema type is named in its own words\n${out}`,
+);
+assert.doesNotMatch(out, /SchemaProbe\.astro.*written inline/);
 assert.doesNotMatch(out, /InlineProbe\.astro {2}prop "title"/);
 assert.doesNotMatch(out, /item type Size/, "a literal alias is no item type");
 for (const path of unreadPaths) rmSync(path);
