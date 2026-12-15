@@ -437,6 +437,56 @@ assert.deepEqual(
   [["Opt", ["text"], true]],
   "a named object type beside a plain value gives its fields",
 );
+// A nullish member is no plain value; a literal is. A comma inside a generic
+// or a function type is no divider between fields.
+assert.deepEqual(
+  plainAlias("type Opt = Tip | null;", tip),
+  [["Opt", ["text"], undefined]],
+  "`Tip | null` is Tip, not a plain value",
+);
+assert.deepEqual(
+  plainAlias("type Opt = Tip | undefined;", tip),
+  [["Opt", ["text"], undefined]],
+  "`Tip | undefined` is Tip, not a plain value",
+);
+assert.deepEqual(
+  plainAlias("type Opt = string | Tip | null;", tip),
+  [["Opt", ["text"], true]],
+  "a string beside Tip and null is still a plain value",
+);
+assert.deepEqual(
+  plainAlias('type Opt = "a" | "b" | { value: string };'),
+  [["Opt", ["value"], true]],
+  "string literals are plain values",
+);
+assert.deepEqual(
+  plainAlias(
+    "type Opt = string | { a: Record<string, number>, b: (x: string, y: number) => void; c?: string };",
+  ).map(([name, , plain]) => [name, plain]),
+  [["Opt", true]],
+  "commas in a generic or a function type don't cut the fields",
+);
+const generic = parseProps(
+  "---\ntype Opt = string | { a: Record<string, number>, b: (x: string, y: number) => void; c?: string };\ninterface Props {\n  options?: Opt[];\n}\n---\n",
+).items[0];
+assert.deepEqual(
+  generic.fields.map((f) => [f.name, f.type, f.optional]),
+  [
+    ["a", "Record<string, number>", false],
+    ["b", "(x: string, y: number) => void", false],
+    ["c", "string", true],
+  ],
+  "one-line fields are split at top-level commas and semicolons only",
+);
+// A type an item alias is made of is referenced, so it stays out of the props.
+const named = parseProps(
+  `---\n${tip}type Opt = string | Tip;\ninterface Props {\n  options?: Opt[];\n}\n---\n`,
+);
+assert.deepEqual(
+  named.props.map((p) => p.name),
+  ["options"],
+  "Tip, named by an alias that is an item, doesn't leak into the props",
+);
 assert.deepEqual(
   plainAlias("type Opt = { a: string } | { b: string };"),
   [["Opt", [], undefined]],

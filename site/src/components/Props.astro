@@ -12,6 +12,9 @@ if (!(of in components))
   throw new Error(`<Props of="${of}">: no src/components/${of}.astro`);
 const { props, items } = propsOf(of);
 
+// An inline item has no name of its own: it goes by its prop's.
+const title = (name: string) => name.replace(/: \{ … \}$/, "");
+
 // The universal two last, as every component declares them.
 const rows = [
   ...props.filter((p) => p.name !== "render" && p.name !== "class"),
@@ -75,7 +78,7 @@ const rows = [
   items.map((item) => (
     <>
       <h3>
-        <code>{item.name.replace(/: \{ … \}$/, "")}</code>
+        <code>{title(item.name)}</code>
       </h3>
       {item.fields.length === 0 ? (
         <p class="props_note">
@@ -94,7 +97,7 @@ const rows = [
             class="props_wrap"
             tabindex="0"
             role="region"
-            aria-label={`${item.name} fields`}
+            aria-label={`${title(item.name)} fields`}
           >
             <table class="props_table">
               <thead>

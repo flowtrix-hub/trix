@@ -371,11 +371,16 @@ function shapeOf(type: string): Shape {
 
 const scalar =
   /^(?:string|number|boolean|bigint|symbol|null|undefined|never|["'`\d-].*)$/s;
+// Nothing is not a value a prop takes in the object's place.
+const nullish = /^(?:null|undefined|never)$/;
 
 /** The fields of an object written on one line: `{ a: string; b?: number }`. */
 function oneLine(object: string): Prop[] {
   const inner = object.trim().slice(1, -1);
-  return splitTop(inner.replace(/,/g, ";"), ";").flatMap((entry) => {
+  // Fields end at a top-level `;` or `,`: a comma in a generic or a function
+  // type belongs to it.
+  const entries = splitTop(inner, ";").flatMap((e) => splitTop(e, ","));
+  return entries.flatMap((entry) => {
     const m = /^\s*(\w+)(\??):\s*([^]+?)\s*$/.exec(entry);
     return m
       ? [
@@ -418,6 +423,8 @@ export function parseProps(
   // An alias of plain values and one object (`string | { value: string; … }`)
   // is an item that also takes a plain value; its fields are the object's.
   const plain = new Set<string>();
+  // A type the alias is made of is referenced: it stays out of the props.
+  const madeOf: string[] = [];
   for (const open of fm.matchAll(opener)) {
     if (open[1] !== "type") continue;
     const body = declaration(fm, open.index, false).replace(/;\s*$/, "");
@@ -442,7 +449,9 @@ export function parseProps(
         : undefined;
     if (!fields) continue;
     declared.set(open[2], fields);
-    plain.add(open[2]);
+    if (members.some((m) => scalar.test(m) && !nullish.test(m)))
+      plain.add(open[2]);
+    if (/^\w+$/.test(object)) madeOf.push(object);
   }
   // An alias of a list or a schema (`type Tips = readonly Tip[]`) points
   // where its type does.
@@ -498,6 +507,7 @@ export function parseProps(
     pointedAt.add(name);
     aliases.get(name)?.names.forEach(follow);
   };
+  madeOf.forEach(follow);
   for (const fields of declared.values())
     for (const f of fields) reach(f).pointed.forEach(follow);
   const itemTypes = new Map(
