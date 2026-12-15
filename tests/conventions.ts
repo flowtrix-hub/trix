@@ -117,13 +117,15 @@ syncBuiltinESMExports();`;
 
 // Rule 8: `set:html` takes slot HTML, never a prop. A prop renamed in the
 // destructure, typed or not, read off `Astro.props`, built into a `const`, or
-// reached through an array callback (`items.map((item) => …)`) still counts;
+// reached through an array callback (`items.map((item) => …)`, a typed
+// `([k, v]: [string, string])` too, its type is not a name) still counts;
 // `slotContent(…)` output and `<RichText set:html>` do not.
 let ok: boolean, out: string;
 const probePath = join(root, "src/components/content/HtmlProbe.astro");
 const probe = `---
 const { heading, text: body, items, groups } = Astro.props;
 const icons = ["a", "b"];
+const string = "<b>bold</b>";
 const { lead }: Props = Astro.props;
 const shown = heading.trim();
 const html = render ? await slotContent(Astro.slots) : "";
@@ -153,6 +155,8 @@ const gated = lead ? await slotContent(Astro.slots) : "";
 })}
 {items.map((card: Card) => <p data-case="r" set:html={card.html} />)}
 {items.map((x, i) => <i data-case="s" set:html={icons[i]} />)}
+{Object.entries(groups).map(([k, v]: [string, string]) => <p data-case="t" set:html={k} />)}
+<p data-case="u" set:html={string} />
 `;
 const flagged = [
   "a",
@@ -168,8 +172,9 @@ const flagged = [
   "p",
   "q",
   "r",
+  "t",
 ];
-const slotHtml = ["e", "f", "g", "h", "n", "s"];
+const slotHtml = ["e", "f", "g", "h", "n", "s", "u"];
 const caseLine = (id: string) =>
   probe.split("\n").findIndex((l) => l.includes(`data-case="${id}"`)) + 1;
 const named = (out: string, id: string) =>
@@ -462,6 +467,43 @@ copyCase(
   "CRLF and BOM frontmatter is not copy, a CRLF heading is named on its line, commented-out markup is not copy",
 );
 
+// A self-closing `<style … />` or `<script … />` has no body and no closing
+// tag: the CSS reads (rule 3) and the copy reads (rule 9) go on past it, and a
+// px length in the markup after it is not CSS.
+const selfClosing = {
+  SelfCloseStyleProbe: `---
+const css = ":root{}";
+---
+<style is:inline set:html={css} />
+<section class="self-close-style_wrap">
+  <p>A 16px grid</p>
+</section>
+<style>
+  .self-close-style_wrap { color: blue; }
+</style>
+`,
+  SelfCloseScriptProbe: `---
+const json = "{}";
+---
+<script is:inline type="application/ld+json" set:html={json} />
+<section class="self-close-script_wrap">
+  <p>Three words here</p>
+</section>
+<script>
+  console.log(1);
+</script>
+`,
+};
+copyCase(
+  selfClosing,
+  /SelfClose\w+Probe/,
+  [
+    `src/components/content/SelfCloseScriptProbe.astro:6  hardcoded copy "Three words here"`,
+    `src/components/content/SelfCloseStyleProbe.astro:6  hardcoded copy "A 16px grid"`,
+  ],
+  "a self-closing style or script hides nothing: the copy after it is named, its px is not CSS",
+);
+
 // Rule 10: the same block of 3 or more declarations in three components is
 // one warning, whatever the order, spacing or nested blocks; so is a class
 // role (`_badge`) in three content components. Warnings only.
@@ -579,6 +621,40 @@ assert.deepEqual(
 for (const name of Object.keys({ ...bem, ...wraps }))
   rmSync(join(copyDir, `${name}.astro`));
 assert.ok(check().ok, "the BEM probes are gone and the framework passes again");
+
+// A modifier is not part of its role: `y_badge--on` is the role `_badge`, so
+// the fourth component joins the three and no `_badge--on` is named.
+const modifier = {
+  OneProbe: bemRole("one_badge"),
+  TwoProbe: bemRole("two_badge"),
+  ThreeProbe: bemRole("three_badge"),
+  OnProbe: bemRole("y_badge--on"),
+};
+for (const [name, text] of Object.entries(modifier))
+  writeFileSync(join(copyDir, `${name}.astro`), text);
+({ ok, out } = check());
+assert.ok(ok, "a modifier role only warns");
+assert.deepEqual(
+  out
+    .split("\n")
+    .filter((l) => /_badge\S* in/.test(l))
+    .map((l) => l.trim()),
+  [
+    `_badge in ${Object.keys(modifier)
+      .sort()
+      .map((n) => `src/components/content/${n}.astro`)
+      .join(
+        ", ",
+      )} — compare their rules; a shared part becomes a library component or a variant, a look-alike stays`,
+  ],
+  "one warning for `_badge`, all four listed, no `_badge--on`",
+);
+for (const name of Object.keys(modifier))
+  rmSync(join(copyDir, `${name}.astro`));
+assert.ok(
+  check().ok,
+  "the modifier probes are gone and the framework passes again",
+);
 
 // Rule 10a leaves out the demo's components (the template already repeats a
 // block between StyleGuideComponents and Filter, and an `@property` body

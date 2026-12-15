@@ -140,7 +140,7 @@ for (const { path, text } of sources) {
   // Comments may mention px (a WCAG target size, a design note): skip them.
   const css = (
     path.endsWith(".astro")
-      ? [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)]
+      ? [...text.matchAll(/<style\b[^>]*(?<!\/)>([\s\S]*?)<\/style>/g)]
           .map((m) => m[1])
           .join("\n")
       : text
@@ -346,16 +346,16 @@ const exprEnd = (text: string, from: number) => {
 // 8. No HTML props (TRIX.md → CMS-ready, rule 3). A name is tainted when it is
 // a local unpacked from `Astro.props` (the right side of `key: local`, typed
 // or not), the first parameter of a callback handed to a method of a tainted
-// name (`items.map((item) => …)`; `reduce` also its second), or a `const` built from a tainted name or
-// from `Astro.props`, unless it is built from `slotContent(` or
-// `Astro.slots.render(`: that is slot HTML, though a prop in its condition
-// (`render ? await slotContent(Astro.slots) : ""`) does not change that, and so
-// is a `const` built from that. A prop as one of its values (`heading || await
-// slotContent(Astro.slots)`) does taint it. A `set:html`
-// that names a tainted name is a finding. Exempt: `<RichText set:html>` and a
-// `<Fragment set:html>` directly inside `<RichText>` (rule 3's rich-text
-// exception), and `<script>`, `<style>` and `<svg>`, which carry code and
-// drawings, never copy.
+// name (`items.map((item) => …)`; `reduce` also its second), or a `const`
+// built from a tainted name or from `Astro.props`, unless it is built from
+// `slotContent(` or `Astro.slots.render(`: that is slot HTML, though a prop in
+// its condition (`render ? await slotContent(Astro.slots) : ""`) does not
+// change that, and so is a `const` built from that. A prop as one of its
+// values (`heading || await slotContent(Astro.slots)`) does taint it. A
+// `set:html` that names a tainted name is a finding. Exempt: `<RichText
+// set:html>` and a `<Fragment set:html>` directly inside `<RichText>` (rule
+// 3's rich-text exception), and `<script>`, `<style>` and `<svg>`, which carry
+// code and drawings, never copy.
 const topLevel = (list: string) => {
   const parts: string[] = [];
   let depth = 0;
@@ -436,7 +436,10 @@ for (const { path, text } of sources) {
       // prop is one of its values (`a || await slotContent(…)`); one built
       // from slot HTML counts as slot HTML, whatever else it names. A helper
       // function that returns a prop is not traced; a finer reading needs a
-      // real parser.
+      // real parser. A prop used as a key into a local table (`icons[row.kind]`,
+      // `const glyph = icons[kind]`) taints the result, so `set:html` on it is
+      // named: pass the markup in a slot, or keep the table value under a name
+      // the prop does not feed.
       if (slotty.test(m[2])) {
         if (names(valued(m[2]))) tainted.add(m[1]);
         else slotHtml.add(m[1]);
@@ -457,9 +460,16 @@ for (const { path, text } of sources) {
       if (!names(all.slice(chainStart(all, m.index), m.index))) continue;
       const params = topLevel(m[2] ?? m[3]).map((p) => p.trim());
       for (const p of params.slice(0, m[1].startsWith("reduce") ? 2 : 1))
-        if ("{[".includes(p[0]))
-          unpack(p.slice(1, p.lastIndexOf(p[0] === "{" ? "}" : "]")));
-        else unpack(p.replace(/:[\s\S]*/, ""));
+        if ("{[".includes(p[0])) {
+          // Up to the bracket that closes the first, so `: Type` is left out.
+          let depth = 0;
+          let close = 1;
+          for (; close < p.length; close++) {
+            if ("{[(".includes(p[close])) depth++;
+            else if ("}])".includes(p[close]) && !depth--) break;
+          }
+          unpack(p.slice(1, close));
+        } else unpack(p.replace(/:[\s\S]*/, ""));
     }
   }
   for (const m of markup.matchAll(/set:html=\{/g)) {
@@ -587,7 +597,10 @@ for (const { path, text: source } of sources) {
     continue;
   let text = source
     .replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---\r?\n/, blank)
-    .replace(/<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1>/g, blank);
+    .replace(
+      /<!--[\s\S]*?-->|<(script|style)\b[^>]*(?<!\/)>[\s\S]*?<\/\1>/g,
+      blank,
+    );
   text = strip(text, 0, text.length);
   // ponytail: a tag walker, not a parser; an unclosed tag pops to its match.
   const stack: { name: string; skip: boolean }[] = [];
@@ -642,7 +655,9 @@ const cssRoles = new Map<string, Set<string>>();
 for (const { path, text } of sources) {
   if (!/^src\/components\/.*\.astro$/.test(path) || isDemo(path)) continue;
   const inLibrary = /^src\/components\/(content|section)\//.test(path);
-  for (const [, css] of text.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)) {
+  for (const [, css] of text.matchAll(
+    /<style\b[^>]*(?<!\/)>([\s\S]*?)<\/style>/g,
+  )) {
     const clean = css.replace(/\/\*[\s\S]*?\*\//g, "");
     const own: string[][] = [[]];
     const heads: string[] = [];
@@ -681,7 +696,7 @@ for (const { path, text } of sources) {
     }
     if (inLibrary)
       for (const [, name] of clean.matchAll(
-        /\.[a-z][a-z0-9-]*__?([a-z][a-z0-9-]*)/g,
+        /\.[a-z][a-z0-9-]*__?([a-z][a-z0-9]*(?:-[a-z0-9]+)*)/g,
       ))
         if (name !== "wrap")
           cssRoles.set(
