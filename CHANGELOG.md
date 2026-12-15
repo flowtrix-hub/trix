@@ -3,28 +3,34 @@
 ## 1.4.0 — 2026-12-15
 
 Design options that are off by default, a `Counter`, and a screenshot check of
-the rebuild against its source.
+the rebuild against its source. With the options left off, nothing on an
+existing site changes.
 
-- **New and off by default, so nothing on an existing site changes.**
-  `--button-hover-lift` (`none`) lifts a button on hover, `--field-underline`
-  (`0`) underlines the fields, `Form`'s `send` (`formdata`) can post JSON, and
-  `Modal`'s `closeLabel` (`Close`) words its close button. Under motion,
-  `translate` joins every button's transition list, so a button the site
-  moves with `translate` keeps that move and doesn't lift. `SkipLink` keeps its
-  own slide. A `Button` directly inside a `[data-animate]` reveal can jump by
-  the lift once the reveal ends; `button.mdx` says so.
-- **Upgrade note: `--field-radius` takes one length.** The field radius is now
-  `calc(var(--field-radius) * …)`, so a two-value radius (`8px 4px`,
-  `8px / 4px`) no longer applies and the corners go square. Set one length.
-- **Underlined fields** are exactly as tall as boxed ones, because the dropped
-  top border comes back as padding, and they keep the focus outline. An open
+- **The style guide's typography slider goes to 1920** and marks where sizes
+  stop growing.
+- **A hover lift for buttons, off by default.** `--button-hover-lift` (`none`)
+  lifts a button on hover, and with it off nothing on an existing site
+  changes. Under motion, `translate` joins the transition list of every button
+  except the link variant's, so a button the site moves with `translate` keeps
+  that move and doesn't lift. `SkipLink` keeps its own slide. A `Button`
+  directly inside a `[data-animate]` reveal can jump by the lift once the
+  reveal ends; `button.mdx` says so.
+- **Underlined fields, off by default.** `--field-underline` (`0`) underlines
+  the fields. They are exactly as tall as boxed ones, because the dropped top
+  border comes back as padding, and they keep the focus outline. An open
   `Select`'s control stays underlined; only its list keeps the boxed look. The
   field hover fill now blends in Oklab between the same two colours, and the
   default fill computes as `lab()`, at the same colour.
-- **`Form` can send JSON.** `send="json"` posts the same fields, with values
-  kept as strings; an empty checkbox group or `select multiple` sends `[]`. A
-  file input inside a `send="json"` form, or a GET form with `send="json"`,
-  stops the build with a message.
+- **Upgrade note: `--field-radius` takes one length.** The field radius is now
+  `calc(var(--field-radius) * …)`, so a two-value radius (`8px 4px`,
+  `8px / 4px`) no longer applies and the corners go square. Set one length.
+- **`Form` can send JSON, off by default.** `send` (`formdata`) set to `json`
+  posts the same fields, with values kept as strings; an empty checkbox group
+  or `select multiple` sends `[]`. A file input inside a `send="json"` form, or
+  a GET form with `send="json"`, stops the build with a message.
+- **A linked `Img` in a `Marquee` takes the strip's height**, as an unlinked
+  one does, so a logo inside a link that is a panel's direct child is sized
+  like one outside. `marquee.mdx` shows a logo strip.
 - **`Counter` is new**, with `--count-duration` (1600ms, capped at 5000ms). The
   final number is in the HTML. Under reduced motion, or in a browser where the
   hiding rule doesn't apply, it shows the number at once; if a browser rejects
@@ -33,19 +39,14 @@ the rebuild against its source.
   upgraded without the token counts for 1600ms. `TRIX.md` records the one
   motion exception: digits change in a box already at its final width.
   Webflow migrations now map `fs-numbercount` to `Counter`.
-- **A linked `Img` in a `Marquee` takes the strip's height**, as an unlinked
-  one does, so a logo inside a link that is a panel's direct child is sized
-  like one outside. `marquee.mdx` shows a logo strip.
-- **Fixed:** a `Modal` inside a `Marquee` no longer opens when any `href="#"`
-  link is clicked; the strip's id-less copy stays shut.
-- **Fixed:** `Modal`'s close button can be worded (`closeLabel`), so a
-  CMS-ready site carries no hard-coded `Close`.
+- **`Modal`'s `closeLabel` is new, off by default** (`Close`): the close button
+  can be worded, so a CMS-ready site carries no hard-coded `Close`. **Fixed:**
+  a `Modal` inside a `Marquee` no longer opens when any `href="#"` link is
+  clicked; the strip's id-less copy stays shut.
 - **`visual-check.mjs source` compares the rebuild with the source.** It takes
   every page of the rebuild at every width against the source, with masks and
-  `--refresh`. `compare` and `capture` are unchanged, and `parity` skips
-  wildcard redirects.
-- **The style guide's typography slider goes to 1920** and marks where sizes
-  stop growing.
+  `--refresh`. `compare` and `capture` are unchanged.
+- `parity` (`scripts/seo/parity.ts`) now skips wildcard redirects.
 - The installer is 0.4.4: its README names `Counter` and `Filter`. A maintainer
   publishes it from Actions → Publish installer.
 
