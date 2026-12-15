@@ -1453,8 +1453,10 @@ try {
       // Colours go through a 1x1 canvas, so lab() and rgb() compare as pixels.
       const read = async () => {
         // The fill and border ease between values; read them once settled.
-        await page.evaluate(() =>
-          Promise.all(document.getAnimations().map((a) => a.finished)),
+        await controls.evaluateAll((els) =>
+          Promise.all(
+            els.flatMap((el) => el.getAnimations().map((a) => a.finished)),
+          ),
         );
         return controls.evaluateAll((els) => {
           const canvas = document.createElement("canvas");
@@ -1495,6 +1497,8 @@ try {
           });
         });
       };
+      // A Textarea grown past its lines is the case a missing border shows in.
+      await page.locator("textarea").fill("line\n".repeat(12));
       await page.mouse.move(0, 0);
       const boxed = await read();
       const checkBoxed = (now: typeof boxed, what: string) =>
@@ -1522,12 +1526,7 @@ try {
         assert.equal(c.radius, "0px", `${at} radius`);
         assert.equal(c.padding, "0px", `${at} padding`);
         assert.equal(c.fill[3], 0, `${at} fill alpha`);
-        // The min-height holds; an input's own line can sit a hair above it
-        // when boxed, so a rounding step is not a change.
-        assert.ok(
-          Math.abs(c.height - boxed[i].height) < 0.5,
-          `${at} height ${c.height} is not ${boxed[i].height}`,
-        );
+        assert.equal(c.height, boxed[i].height, `${at} height`);
         if (c.mark !== null) assert.equal(c.mark, "0px", `${at} mark`);
       });
       // The focus ring stays: the underline is no substitute for it.
@@ -1548,12 +1547,79 @@ try {
       });
       // A site whose tokens.css has no such token looks like 1.3.
       await dropToken(page, "--field-underline");
+      assert.equal(
+        await page.evaluate(() =>
+          getComputedStyle(document.documentElement).getPropertyValue(
+            "--field-underline",
+          ),
+        ),
+        "",
+        "the token is gone from the served CSS",
+      );
       await page.mouse.move(0, 0);
       const again = await read();
       checkBoxed(again, "older tokens.css");
       again.forEach((c, i) =>
         assert.equal(c.height, boxed[i].height, `older, ${i}`),
       );
+    });
+
+    await it("Fields: an open Select is boxed at --field-underline: 1, and closed again it is underlined", async () => {
+      await page.goto(`${origin}/test/fields`);
+      await page.evaluate(() =>
+        document.documentElement.style.setProperty("--field-underline", "1"),
+      );
+      const select = page.locator("select.field-control");
+      const look = () =>
+        select.evaluate((el) => {
+          const style = getComputedStyle(el);
+          return {
+            open: el.matches(":open"),
+            padding: style.paddingLeft,
+            fontSize: style.fontSize,
+            borders: [style.borderTopWidth, style.borderLeftWidth],
+            height: el.getBoundingClientRect().height,
+          };
+        });
+      const closed = await look();
+      assert.deepEqual(closed.borders, ["0px", "0px"], "underlined closed");
+      await select.click();
+      await page.waitForTimeout(300);
+      const open = await look();
+      assert.ok(open.open, "the select is open");
+      assert.equal(open.padding, open.fontSize, "boxed inline padding");
+      assert.deepEqual(open.borders, ["1px", "1px"], "boxed borders");
+      assert.equal(open.height, closed.height, "no jump in height");
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(300);
+      const after = await look();
+      assert.ok(!after.open, "closed again");
+      assert.equal(after.padding, "0px", "underlined again");
+    });
+
+    await it("Fields: an invalid field's line gets thicker underlined, and keeps the 1.3 box-shadow boxed", async () => {
+      await page.goto(`${origin}/test/fields`);
+      const bare = page.locator("input.field-control[aria-label=Bare]");
+      await bare.evaluate((el) => el.setAttribute("required", ""));
+      await bare.fill("x");
+      await bare.fill("");
+      await bare.blur();
+      await page.waitForTimeout(300);
+      const shadow = () =>
+        bare.evaluate((el) => {
+          const style = getComputedStyle(el);
+          return [style.boxShadow, style.borderBottomColor];
+        });
+      const [boxedShadow, boxedColor] = await shadow();
+      assert.match(boxedShadow, /0px 0px 0px 1px inset$/, "boxed");
+      await page.evaluate(() =>
+        document.documentElement.style.setProperty("--field-underline", "1"),
+      );
+      await page.waitForTimeout(300);
+      const [shadowNow, color] = await shadow();
+      assert.match(shadowNow, /0px -1px 0px 0px inset$/, "underlined");
+      assert.equal(color, boxedColor, "the line takes the text colour");
+      assert.ok(shadowNow.startsWith(color), "the shadow matches the line");
     });
 
     await it("Dropdown in the builder: no gap under its toggle, a mega panel across the page, and in the flow of a phone menu", async () => {
