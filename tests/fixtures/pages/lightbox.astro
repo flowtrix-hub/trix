@@ -1,0 +1,73 @@
+---
+import Layout from "@/layouts/BaseLayout.astro";
+import Section from "@/components/wrapper/Section.astro";
+import Grid from "@/components/wrapper/Grid.astro";
+import Img from "@/components/media/Img.astro";
+import Marquee from "@/components/interactive/Marquee.astro";
+import Slider from "@/components/interactive/Slider.astro";
+import bg from "@/assets/shared/graphics/background.svg";
+import tall from "./_tall.jpg";
+
+const OG = { src: "/og-image.jpg", width: 1200, height: 630 };
+const LONG =
+  "A caption that runs on for a long while, the way a museum label or a photo essay's note sometimes does. It names the picture, the place it was taken and the people in it, then the season, the light and the hour. It goes on to say what the photographer was after, what the frame leaves out, and why that choice still matters to anyone who looks at it now. Then it mentions the camera, the lens, the film or the sensor, and the paper it was first printed on. It closes with the archive that keeps the original, the number it is filed under, and a line of thanks to the family who lent it for this page, so the caption reaches far past a phone's screen.";
+---
+
+<Layout title="Img lightbox">
+  <Section>
+    <button id="before">Before</button>
+    <div id="raster">
+      <Img
+        src={tall}
+        alt="A tall test picture"
+        lightbox
+        caption="Short caption"
+        variant="constrained"
+        width={300}
+      />
+    </div>
+    <div id="svg"><Img src={bg} alt="Background" lightbox /></div>
+    <div id="public"><Img {...OG} lightbox caption="A dome" /></div>
+    <div id="empty">
+      <Img {...OG} alt="Named by alt" lightbox caption="" />
+    </div>
+    <div id="long">
+      <Img
+        src={tall}
+        alt="Tall"
+        lightbox
+        caption={LONG}
+        closeLabel="Schließen"
+      />
+    </div>
+    <div id="plain"><Img src={tall} alt="Plain" /></div>
+  </Section>
+  <Section id="twins">
+    <Img {...OG} alt="Plain twin" />
+    <Img {...OG} alt="Boxed twin" lightbox />
+  </Section>
+  <Section id="narrow" align="center">
+    <Img {...OG} variant="densities" alt="Plain narrow" />
+    <Img {...OG} variant="densities" alt="Boxed narrow" lightbox />
+    <Img {...OG} class="max-width-small" alt="Plain small" />
+    <Img {...OG} class="max-width-small" alt="Boxed small" lightbox />
+  </Section>
+  <Section>
+    <Grid id="grid" xsmall={2}>
+      <Img {...OG} alt="Plain cell" />
+      <Img {...OG} alt="Boxed cell" lightbox />
+      <Img src={tall} alt="Tall cell" />
+      <Img {...OG} alt="Beside tall" lightbox />
+      <Img src={tall} alt="Tall again" />
+      <Img {...OG} variant="densities" alt="Dense beside tall" lightbox />
+    </Grid>
+    <Marquee id="strip" label="Pictures">
+      <Img {...OG} alt="Plain in the strip" />
+      <Img {...OG} alt="Boxed in the strip" lightbox />
+    </Marquee>
+    <Slider id="slides" label="Gallery" small={2}>
+      <Img {...OG} alt="Plain slide" />
+      {[1, 2, 3].map((n) => <Img {...OG} alt={`Slide ${n}`} lightbox />)}
+    </Slider>
+  </Section>
+</Layout>

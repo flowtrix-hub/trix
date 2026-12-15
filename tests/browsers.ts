@@ -432,6 +432,7 @@ const PAGE_FACTS = `async () => {
       tabs: '[role="tablist"] [role="tab"]', modal: "[data-modal-open]", slider: '.slider_controls button[data-step="1"]',
       marquee: "[data-marquee-toggle]", compare: "[data-compare]", video: "[data-video-toggle]", reveal: "[data-animate]",
       row: ".row", spacer: ".container > .spacer", overlay: ".grid-overlay_wrap",
+      lightbox: ".image_open",
     }).map(([k, sel]) => [k, !!document.querySelector(sel)])),
   };
 }`;
@@ -689,6 +690,40 @@ async function testPage(driver: Driver, page: Page, path: string) {
         `() => {
       const opener = document.querySelector("[data-modal-open]");
       return !document.getElementById(opener.dataset.modalOpen).open && document.activeElement === opener;
+    }`,
+      ),
+    );
+  }
+  if (has.lightbox) {
+    await fresh();
+    // By script, not Tab: WebKit, like Safari by default, skips links on Tab.
+    await page.evaluate(`() => document.querySelector(".image_open").focus()`);
+    check(
+      where,
+      "lightbox link takes focus",
+      await until(
+        page,
+        `() => document.activeElement?.matches(".image_open") === true`,
+      ),
+    );
+    await page.press("Enter");
+    check(
+      where,
+      "lightbox opens on Enter",
+      await until(
+        page,
+        `() => document.getElementById(document.querySelector(".image_open").dataset.modalOpen)?.open === true`,
+      ),
+    );
+    await page.press("Escape");
+    check(
+      where,
+      "lightbox closes on Escape and returns focus",
+      await until(
+        page,
+        `() => {
+      const link = document.querySelector(".image_open");
+      return !document.getElementById(link.dataset.modalOpen).open && document.activeElement === link;
     }`,
       ),
     );

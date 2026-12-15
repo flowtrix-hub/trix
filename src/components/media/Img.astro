@@ -1,8 +1,10 @@
 ---
 import type { ImageMetadata } from "astro";
 import type { ComponentProps, HTMLAttributes } from "astro/types";
-import { Image, imageConfig } from "astro:assets";
+import { Image, getImage, imageConfig } from "astro:assets";
 import { isRemoteAllowed } from "astro/assets/utils";
+import Modal from "@/components/interactive/Modal.astro";
+import { uid } from "@/utils/unique-id.ts";
 
 type ImageVariant = "full-width" | "constrained" | "densities";
 type ImageQuality = "low" | "mid" | "high" | "max";
@@ -46,12 +48,21 @@ type Props = ImgFields &
   Responsive & {
     /** How much detail the optimised files keep, against how much they weigh. */
     quality?: ImageQuality;
+    /** Opens the picture larger in a dialog when pressed. Without scripts, the link opens the picture's file. */
+    lightbox?: boolean;
+    /** With `lightbox`: words shown under the larger picture; they also name its dialog. */
+    caption?: string;
+    /** Label the close button announces. Defaults to `Close`. */
+    closeLabel?: string;
   };
 
 type AllProps = ImgFields & {
   variant?: ImageVariant;
   sizes?: string;
   quality?: ImageQuality;
+  lightbox?: boolean;
+  caption?: string;
+  closeLabel?: string;
 };
 
 const {
@@ -63,6 +74,9 @@ const {
   height,
   sizes,
   quality = "high",
+  lightbox = false,
+  caption,
+  closeLabel,
   transparent = false,
   loading,
   fetchPriority = "auto",
@@ -84,6 +98,7 @@ const svg = imported ? src.format === "svg" : /\.svg([?#].*)?$/i.test(src);
 const sized = typeof width === "number" && typeof height === "number";
 const crop = imported && sized;
 const load = loading ?? (fetchPriority === "high" ? "eager" : "lazy");
+const opens = render && src && lightbox;
 
 // The widest file worth making: no wider than the source holds at the
 // requested proportions, nor than the size asked of a remote picture.
@@ -104,7 +119,8 @@ if (import.meta.env.DEV) {
     (key) => Astro.props[key] !== undefined,
   );
   if (!src) notices.push("no `src`, so nothing is output.");
-  else if (render) {
+  // A lightbox's thumbnail renders as a plain Img, and gives these itself.
+  else if (render && !lightbox) {
     if (unused.length && fromPublic)
       notices.push(
         `${unused.join(", ")} ignored: "${src}" is served unprocessed from public/. Import it from src/assets to have it optimised.`,
@@ -137,6 +153,12 @@ if (import.meta.env.DEV) {
         );
     }
   }
+  if (opens && !alt && !caption)
+    notices.push(
+      "`lightbox` needs `alt` or `caption`: the link and the dialog are named by them.",
+    );
+  if (!lightbox && (caption !== undefined || closeLabel !== undefined))
+    notices.push("`caption` and `closeLabel` apply only with `lightbox`.");
   for (const notice of notices) console.warn(`[trix] <Img>: ${notice}`);
 }
 
@@ -164,10 +186,37 @@ function responsive(): object {
     ...(crop && { widths: upTo([width, 2 * width]) }),
   };
 }
+
+// The link opens `full`; the dialog shows `large`, never cropped, no wider
+// than the widest screen size.
+let id: string | undefined;
+let full: string | undefined;
+let large: Props | undefined;
+if (opens) {
+  id = uid("lightbox");
+  const shown = { src, alt, transparent, loading: "lazy" } as const;
+  if (!imported) {
+    full = src;
+    large = { ...shown, width, height };
+  } else if (svg) {
+    full = src.src;
+    large = shown;
+  } else {
+    const most = Math.min(src.width, 2560);
+    full = (
+      await getImage({
+        src,
+        width: most,
+        ...(quality !== "high" && { quality }),
+      })
+    ).src;
+    large = { ...shown, variant: "constrained", width: most, quality };
+  }
+}
 ---
 
 {
-  render && src && fromPublic && (
+  !lightbox && render && src && fromPublic && (
     <img
       {...{
         src,
@@ -184,7 +233,7 @@ function responsive(): object {
   )
 }
 {
-  render && src && !fromPublic && (
+  !lightbox && render && src && !fromPublic && (
     <Image
       {...({
         src,
@@ -204,3 +253,81 @@ function responsive(): object {
     />
   )
 }
+{
+  opens && (
+    <div class="image_lightbox">
+      <a
+        class="image_open"
+        href={full}
+        data-modal-open={id}
+        aria-haspopup="dialog"
+        data-astro-prefetch="false"
+        data-astro-reload
+        aria-label={alt ? undefined : caption || undefined}
+      >
+        <Astro.self
+          {...Astro.props}
+          lightbox={false}
+          caption={undefined}
+          closeLabel={undefined}
+        />
+      </a>
+      <Modal
+        id={id}
+        label={caption || alt}
+        variant="lightbox"
+        closeLabel={closeLabel}
+      >
+        <figure class="image_figure">
+          <Astro.self {...large!} />
+          {caption && <figcaption class="image_caption">{caption}</figcaption>}
+        </figure>
+      </Modal>
+    </div>
+  )
+}
+
+<style is:global>
+  @layer components {
+    /* Out of the layout: a Slider makes one slide of the picture, and a
+       Marquee counts it once. */
+    .image_lightbox {
+      display: contents;
+    }
+
+    /* A real box, so it takes focus, sized as the picture would be on its
+       own and lining it up as its container lines up a plain one. */
+    .image_open {
+      display: grid;
+      justify-items: var(--_alignment, start);
+      width: 100%;
+      align-self: start;
+      cursor: zoom-in;
+    }
+
+    .image_open:has(> .densities) {
+      width: auto;
+      height: max-content;
+      align-self: auto;
+    }
+
+    /* Presses beside the picture and its caption pass through, and close
+       the dialog. */
+    .image_figure {
+      display: grid;
+      justify-items: center;
+      gap: var(--space-3);
+      margin: 0;
+      pointer-events: none;
+    }
+
+    .image_figure > * {
+      pointer-events: auto;
+    }
+
+    .image_caption {
+      max-width: 40rem;
+      text-align: center;
+    }
+  }
+</style>

@@ -194,11 +194,19 @@ const count = Math.max(topElements(markup).length, 1);
       margin-block: 0;
     }
 
+    /* A lightbox's link takes its picture's width in the row. */
+    .marquee_panel > .image_lightbox > .image_open {
+      flex: none;
+      width: auto;
+      align-self: auto;
+    }
+
     /* A set height makes the width follow the media's own ratio, known
        before it loads, so the panel keeps its width. A logo inside a link
        that is a panel's direct child is sized like one outside it. */
     .marquee_panel > :is(.image, .video),
-    .marquee_panel > a > :is(.image, .video) {
+    .marquee_panel > a > :is(.image, .video),
+    .marquee_panel > .image_lightbox > .image_open > .image {
       width: auto;
       height: var(--_item-height);
     }

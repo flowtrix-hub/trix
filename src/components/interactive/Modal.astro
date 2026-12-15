@@ -11,7 +11,7 @@ type Props = HTMLAttributes<"dialog"> & {
   /** Accessible name. */
   label?: string;
   /** How the modal sits on the screen. */
-  variant?: "small" | "side-panel" | "full-screen";
+  variant?: "small" | "side-panel" | "full-screen" | "lightbox";
   /** Opens as the page loads, for a newsletter sign-up or an announcement. */
   openOnLoad?: boolean;
   /** Days an `openOnLoad` modal stays shut once closed. Without it, it opens on every visit.
@@ -63,7 +63,13 @@ if (
   render && id && inner && (
     <dialog
       id={id}
-      class:list={["modal_wrap", look, { preview }, className]}
+      class:list={[
+        "modal_wrap",
+        look,
+        variant === "lightbox" && "theme-dark",
+        { preview },
+        className,
+      ]}
       aria-label={label}
       data-modal-on-load={onLoad}
       {...rest}
@@ -161,6 +167,13 @@ if (
       const { target } = event;
       const via = target instanceof Element ? target.closest(openers) : null;
       if (!via) return;
+      // A modified press on a link to a file opens that file, as a link does.
+      if (
+        via instanceof HTMLAnchorElement &&
+        !via.getAttribute("href")?.startsWith("#") &&
+        (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      )
+        return;
       show(via);
       event.preventDefault();
     };
@@ -267,12 +280,39 @@ if (
       justify-content: end;
     }
 
-    .modal_wrap.full-screen {
+    .modal_wrap:is(.full-screen, .lightbox) {
       --_from: 0 0;
       --_body: 0 2rem;
       --_room: 100dvh;
       padding: 0;
       align-items: stretch;
+    }
+
+    /* Lightbox: a picture on a dark scrim, with no panel */
+
+    .modal_wrap.lightbox {
+      --_backdrop: color-mix(in lab, black 85%, transparent);
+    }
+
+    /* The content fills the dialog, so presses pass through it to the dialog,
+       the space around the picture, which closes it on press and release. */
+    .modal_wrap.lightbox .modal_content {
+      background: none;
+      pointer-events: none;
+    }
+
+    .modal_wrap.lightbox .modal_close {
+      pointer-events: auto;
+    }
+
+    :where(.modal_wrap.lightbox .modal_body > *) {
+      pointer-events: auto;
+    }
+
+    .modal_wrap.lightbox .modal_body :is(img, video) {
+      width: auto;
+      height: auto;
+      margin-inline: auto;
     }
 
     /* Content */
@@ -297,7 +337,7 @@ if (
       border-radius: 0;
     }
 
-    .modal_wrap.full-screen .modal_content {
+    .modal_wrap:is(.full-screen, .lightbox) .modal_content {
       max-width: none;
       max-height: none;
       border-radius: 0;
@@ -329,7 +369,7 @@ if (
       overscroll-behavior: contain;
     }
 
-    .modal_wrap.full-screen .modal_scroll {
+    .modal_wrap:is(.full-screen, .lightbox) .modal_scroll {
       height: 100%;
     }
 
@@ -346,7 +386,7 @@ if (
       object-fit: contain;
     }
 
-    .modal_wrap.full-screen .modal_body {
+    .modal_wrap:is(.full-screen, .lightbox) .modal_body {
       min-height: 100%;
       display: grid;
       align-content: center;
