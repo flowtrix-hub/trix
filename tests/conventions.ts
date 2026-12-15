@@ -122,7 +122,8 @@ syncBuiltinESMExports();`;
 let ok: boolean, out: string;
 const probePath = join(root, "src/components/content/HtmlProbe.astro");
 const probe = `---
-const { heading, text: body, items } = Astro.props;
+const { heading, text: body, items, groups } = Astro.props;
+const icons = ["a", "b"];
 const { lead }: Props = Astro.props;
 const shown = heading.trim();
 const html = render ? await slotContent(Astro.slots) : "";
@@ -144,9 +145,31 @@ const gated = lead ? await slotContent(Astro.slots) : "";
 <p data-case="l" set:html={lead} />
 <p data-case="m" set:html={either} />
 <p data-case="n" set:html={gated} />
+{Object.entries(groups).map(([key, value]) => <p data-case="o" set:html={value} />)}
+{items.reduce((acc, entry) => [...acc, <p data-case="p" set:html={entry.body} />], [])}
+{items.map((row) => {
+  const rowHtml = row.html;
+  return <p data-case="q" set:html={rowHtml} />;
+})}
+{items.map((card: Card) => <p data-case="r" set:html={card.html} />)}
+{items.map((x, i) => <i data-case="s" set:html={icons[i]} />)}
 `;
-const flagged = ["a", "b", "c", "d", "i", "j", "k", "l", "m"];
-const slotHtml = ["e", "f", "g", "h", "n"];
+const flagged = [
+  "a",
+  "b",
+  "c",
+  "d",
+  "i",
+  "j",
+  "k",
+  "l",
+  "m",
+  "o",
+  "p",
+  "q",
+  "r",
+];
+const slotHtml = ["e", "f", "g", "h", "n", "s"];
 const caseLine = (id: string) =>
   probe.split("\n").findIndex((l) => l.includes(`data-case="${id}"`)) + 1;
 const named = (out: string, id: string) =>
@@ -373,6 +396,7 @@ const { render, featured, label, open, kind, href, onClick, isButton, show, x, a
     {x && <>Some intro words <b>bold</b> middle words here <i>y</i></>}
     <Card icon={<Icon name="x" />}>body</Card>
     {x == null ? "Nothing here yet" : x}
+    {a && <p>one</p>}more words after here
   </div>
 )}
 `;
@@ -393,6 +417,7 @@ copyCase(
     ["Some intro", "Some intro words"],
     ["Some intro", "middle words here"],
     ["Nothing here", "Nothing here yet"],
+    ["more words after", "more words after here"],
   ].map(
     ([id, words]) =>
       `src/components/content/StringsProbe.astro:${stringsAt(id)}  hardcoded copy "${words}"`,

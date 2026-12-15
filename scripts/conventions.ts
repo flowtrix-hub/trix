@@ -346,7 +346,7 @@ const exprEnd = (text: string, from: number) => {
 // 8. No HTML props (TRIX.md → CMS-ready, rule 3). A name is tainted when it is
 // a local unpacked from `Astro.props` (the right side of `key: local`, typed
 // or not), the first parameter of a callback handed to a method of a tainted
-// name (`items.map((item) => …)`), or a `const` built from a tainted name or
+// name (`items.map((item) => …)`; `reduce` also its second), or a `const` built from a tainted name or
 // from `Astro.props`, unless it is built from `slotContent(` or
 // `Astro.slots.render(`: that is slot HTML, though a prop in its condition
 // (`render ? await slotContent(Astro.slots) : ""`) does not change that, and so
@@ -429,7 +429,7 @@ for (const { path, text } of sources) {
   const all = frontmatter + "\n" + markup;
   for (let size = -1; size !== tainted.size + slotHtml.size;) {
     size = tainted.size + slotHtml.size;
-    for (const m of frontmatter.matchAll(
+    for (const m of all.matchAll(
       /\b(?:const|let)\s+([\w$]+)\s*(?::[^=]+)?=\s*([\s\S]*?);\s*(?:\n|$)/g,
     )) {
       // ponytail: a const built from `slotContent(…)` is slot HTML unless a
@@ -444,17 +444,22 @@ for (const { path, text } of sources) {
         slotHtml.add(m[1]);
       else if (names(m[2])) tainted.add(m[1]);
     }
-    // The first parameter of a callback handed to a method of a tainted
-    // chain (`items.map((item) => …)`, `({ answer }) => …`) is tainted too.
+    // The item of a callback handed to a method of a tainted chain
+    // (`items.map((item) => …)`, `({ answer }) => …`, `([key, value]) => …`,
+    // `(card: Card) => …`) is tainted too: its first parameter, and the second
+    // of `reduce`/`reduceRight`.
     // ponytail: names are file-wide, not scoped; one name reused for a prop
-    // and for slot HTML is read as the prop.
+    // and for slot HTML is read as the prop. `Array.from(items, (x) => …)`
+    // takes its callback as a second argument and is not followed.
     for (const m of all.matchAll(
-      /\.[\w$]+\(\s*(?:async\s+)?(?:\(([^()]*)\)|([\w$]+))\s*=>/g,
+      /\.([\w$]+)\(\s*(?:async\s+)?(?:\(([^()]*)\)|([\w$]+))\s*=>/g,
     )) {
       if (!names(all.slice(chainStart(all, m.index), m.index))) continue;
-      const first = topLevel(m[1] ?? m[2])[0].trim();
-      if (first.startsWith("{")) unpack(first.slice(1, first.lastIndexOf("}")));
-      else unpack(first);
+      const params = topLevel(m[2] ?? m[3]).map((p) => p.trim());
+      for (const p of params.slice(0, m[1].startsWith("reduce") ? 2 : 1))
+        if ("{[".includes(p[0]))
+          unpack(p.slice(1, p.lastIndexOf(p[0] === "{" ? "}" : "]")));
+        else unpack(p.replace(/:[\s\S]*/, ""));
     }
   }
   for (const m of markup.matchAll(/set:html=\{/g)) {
@@ -496,7 +501,10 @@ for (const { path, text } of sources) {
 // parser would not. Every other string in an expression's code is read, not
 // only one the markup prints (`{tags.includes("very long tag name") && …}`, a
 // class list built in a `.map(…)` callback); move a string that is code, such
-// as a class list or a lookup key, into the frontmatter.
+// as a class list or a lookup key, into the frontmatter. A tag is read with one
+// level of `{…}` in its attributes (`<Card icon={<Icon />}>`); two levels
+// (`icon={<Icon label={a ? <b>y</b> : null} />}`) cut the tag short: move the
+// inner expression into a frontmatter const.
 const blank = (s: string) => s.replace(/[^\n]/g, " ");
 // A string keeps its words between two NULs; `${…}` is blanked, a quote
 // becomes `’` (so "Let's" stays one word) and `<>{}$\` spaces, so a tag around
@@ -599,7 +607,7 @@ for (const { path, text: source } of sources) {
         .filter((w) => WORD.test(w) && !/^&#?\w+;$/.test(w));
       if (words.length >= 3 && !stack.at(-1)?.skip)
         cmsProblem(
-          `${path}:${lineOf(text, at + part.search(/\S/))}  hardcoded copy "${words.join(" ").slice(0, 40)}" — make it a prop whose default is this text (TRIX.md → CMS-ready, rule 1)`,
+          `${path}:${lineOf(text, at + part.search(/\S/))}  hardcoded copy "${words.join(" ").replace(/[{}]/g, "").slice(0, 40)}" — make it a prop whose default is this text (TRIX.md → CMS-ready, rule 1)`,
         );
     }
   };
