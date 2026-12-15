@@ -47,6 +47,19 @@ readers say for the field, and is spoken aloud as it shows.
 />
 ```
 
+## From the design
+
+The `Components — field` group in `tokens.css` sets every field at once:
+`Input`, [`Select`](/docs/components/select) and
+[`Textarea`](/docs/components/textarea).
+
+| Token                    | Default               | Sets                                                                                                                                                                          |
+| ------------------------ | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--field-padding-block`  | `0.75em`              | the padding, top/bottom                                                                                                                                                       |
+| `--field-padding-inline` | `1em`                 | and left/right                                                                                                                                                                |
+| `--field-radius`         | `var(--radius-small)` | the corner (one length)                                                                                                                                                       |
+| `--field-underline`      | `0`                   | `0` boxes every field, `1` draws only the bottom line, flush with the label; other values aren't supported. Keep the line at 3:1 against the background. The focus ring stays |
+
 ## Props
 
 <Props of="form/Input" />

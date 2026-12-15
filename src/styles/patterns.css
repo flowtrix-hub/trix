@@ -237,15 +237,30 @@
   color: var(--text-2);
 }
 
+/*
+  --field-underline is 0 (boxed) or 1 (only the bottom line). It is read on the
+  field too, so Select's arrow, a sibling of the control, can follow it, and on
+  the control, so one outside a .field does as well. The fallback keeps a
+  tokens.css from before the token working: without it, calc() is invalid and
+  the border width falls back to medium.
+*/
+.field,
+.field-control {
+  --_underline: var(--field-underline, 0);
+  --_box: calc(1 - var(--_underline));
+}
+
 .field-control {
   --_field-pad-block: var(--field-padding-block);
-  --_field-pad-inline: var(--field-padding-inline);
+  --_field-pad-inline: calc(var(--field-padding-inline) * var(--_box));
   width: 100%;
   min-height: calc(1lh + var(--_field-pad-block) * 2 + var(--border-width) * 2);
   padding: var(--_field-pad-block) var(--_field-pad-inline);
-  border: var(--border-width) solid color-mix(in lab, var(--text) 50%, transparent);
-  border-radius: var(--field-radius);
-  background-color: var(--background-2);
+  border-style: solid;
+  border-color: color-mix(in lab, var(--text) 50%, transparent);
+  border-width: calc(var(--border-width) * var(--_box)) calc(var(--border-width) * var(--_box)) var(--border-width);
+  border-radius: calc(var(--field-radius) * var(--_box));
+  background-color: color-mix(in lab, var(--background-2) calc(var(--_box) * 100%), transparent);
   color: inherit;
   transition:
     background-color var(--hover-duration) var(--hover-ease),
@@ -257,7 +272,7 @@
 
   @media (hover: hover) {
     &:hover:not(:disabled) {
-      background-color: var(--background-3);
+      background-color: color-mix(in lab, var(--background-3) calc(var(--_box) * 100%), transparent);
     }
   }
 
@@ -273,7 +288,7 @@
 
   &:user-invalid {
     border-color: var(--text);
-    box-shadow: inset 0 0 0 var(--border-width) var(--text);
+    box-shadow: inset 0 calc(var(--border-width) * -1 * var(--_underline)) 0 calc(var(--border-width) * var(--_box)) var(--text);
   }
 }
 

@@ -413,6 +413,7 @@ Fluid values interpolate between **Mobile** (320px viewport) and **Desktop** (14
 | `--field-padding-block` | `0.75em` |
 | `--field-padding-inline` | `1em` |
 | `--field-radius` | `var(--radius-small) → 0.5rem` |
+| `--field-underline` | `0` |
 
 ## Components — card
 

@@ -362,6 +362,7 @@
   --field-padding-block: 0.75em;
   --field-padding-inline: 1em;
   --field-radius: var(--radius-small);
+  --field-underline: 0;
 
   /* Components — card */
   --card-radius: var(--radius-main);

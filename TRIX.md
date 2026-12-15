@@ -129,10 +129,10 @@ is going well or needs attention; `Badge` and `Tag` fill with them.
 
 The end of `tokens.css` has five groups for the controls themselves:
 `Components — button` (padding, radius, label settings and the hover lift),
-`Components — field` (padding and radius), `Components — card` (radius),
-`Components — tag` and `Components — badge` (padding and radius). Change
-`--button-radius`, `--field-padding-block` or `--card-radius` there and every
-button, field or card on the site follows.
+`Components — field` (padding, radius and underline), `Components — card`
+(radius), `Components — tag` and `Components — badge` (padding and radius).
+Change `--button-radius`, `--field-padding-block` or `--card-radius` there and
+every button, field or card on the site follows.
 
 ## Breakpoints
 
