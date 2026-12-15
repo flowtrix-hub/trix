@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 — 2026-12-15
 
 Every Trix site is ready for a CMS from its first section.
 
