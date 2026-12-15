@@ -64,19 +64,24 @@ Colours are theme roles (`--button-*` in `themes.css`). The rest is the
 `Components — button` group in `tokens.css`, so a design's button lands there
 once, not on every `Button`:
 
-| Token                           | Default               | Sets                                                                                                                                                                                                                                                                                        |
-| ------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--button-small-padding-block`  | `0.5em`               | `size="small"`'s padding, top/bottom                                                                                                                                                                                                                                                        |
-| `--button-small-padding-inline` | `1em`                 | and left/right                                                                                                                                                                                                                                                                              |
-| `--button-large-padding-block`  | `1em`                 | `size="large"`'s padding, top/bottom                                                                                                                                                                                                                                                        |
-| `--button-large-padding-inline` | `2em`                 | and left/right                                                                                                                                                                                                                                                                              |
-| `--button-label-family`         | `inherit`             | the label's font                                                                                                                                                                                                                                                                            |
-| `--button-label-size`           | `inherit`             | its size                                                                                                                                                                                                                                                                                    |
-| `--button-label-letter-spacing` | `inherit`             | its tracking                                                                                                                                                                                                                                                                                |
-| `--button-label-text-transform` | `inherit`             | its case                                                                                                                                                                                                                                                                                    |
-| `--button-icon-radius`          | `var(--radius-round)` | the corner of `arrow`, `play`, `close`                                                                                                                                                                                                                                                      |
-| `--button-radius`               | `0.5em`               | the corner; `var(--radius-round)` makes a pill                                                                                                                                                                                                                                              |
-| `--button-hover-lift`           | `none`                | how far a button moves on hover, as a `translate` value such as `0 -0.125em`; `none` keeps it still. Never under reduced motion, on a link button, in a Card or on a button the site places with `translate`. Inside an `animate` block, put buttons in a `ButtonWrapper` so the lift eases |
+| Token                           | Default               | Sets                                   |
+| ------------------------------- | --------------------- | -------------------------------------- |
+| `--button-small-padding-block`  | `0.5em`               | `size="small"`'s padding, top/bottom   |
+| `--button-small-padding-inline` | `1em`                 | and left/right                         |
+| `--button-large-padding-block`  | `1em`                 | `size="large"`'s padding, top/bottom   |
+| `--button-large-padding-inline` | `2em`                 | and left/right                         |
+| `--button-label-family`         | `inherit`             | the label's font                       |
+| `--button-label-size`           | `inherit`             | its size                               |
+| `--button-label-letter-spacing` | `inherit`             | its tracking                           |
+| `--button-label-text-transform` | `inherit`             | its case                               |
+| `--button-icon-radius`          | `var(--radius-round)` | the corner of `arrow`, `play`, `close` |
+| `--button-radius`               | `0.5em`               | the corner (`--radius-round`: a pill)  |
+| `--button-hover-lift`           | `none`                | how far it moves on hover              |
+
+The lift is a `translate` value such as `0 -0.125em`; `none` keeps the button
+still. It never lifts a button under reduced motion, a link button, a button in
+a Card or one the site places with `translate`. Inside an `animate` block, put
+buttons in a `ButtonWrapper` so the lift eases.
 
 A pill with a small lift, set on this one button:
 
