@@ -60,10 +60,13 @@ first site upgraded to 1.2.1.
 1.2.3 lets `Slider` leave out its arrows and a still `Marquee` scroll under
 reduced motion, and names `/*` as the switch that keeps a site out of search
 until launch. 1.2.4 leaves the focus ring to the browser unless the owner asks
-for Trix's. 1.3.0 makes every site ready for a CMS from its first section: copy
-as props, a page as a run of sections, the checks that keep it so,
-`/trix-cms-ready` for older sites, and `Badge`, `Tag` and `SectionHeader` in the
-library.
+for Trix's.
+
+## Phase 5 — CMS-ready (1.3)
+
+1.3.0 makes every site ready for a CMS from its first section: copy as props, a
+page as a run of sections, the checks that keep it so, `/trix-cms-ready` for
+older sites, and `Badge`, `Tag` and `SectionHeader` in the library.
 
 ## Later
 

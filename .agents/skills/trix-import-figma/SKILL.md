@@ -383,9 +383,10 @@ snapping a value past its tolerance.
 
 ## Building the page
 
-Before any markup, make the component inventory (`TRIX.md` → CMS-ready → Take inventory
-before building a page): map each frame's elements to a component in
-`src/components/` or a variant of one.
+Before any markup, make the component inventory (`TRIX.md` → CMS-ready → Take
+inventory before building a page): map each frame's elements to a component in
+`src/components/` or a variant of one. Record each miss in `PROJECT.md` →
+Decisions.
 
 | Design element                          | Trix part                                                                                                                                            |
 | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |

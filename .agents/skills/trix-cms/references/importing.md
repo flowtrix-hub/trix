@@ -14,12 +14,12 @@ head, chrome takes props, decoration marked, scripts read counts from the DOM,
 visuals survive content changes, and a shared view takes a page id. Read the
 rules there; they are not repeated here.
 
-`CMS_READY` in `src/consts.ts` is `true` while they hold. `npm run check`
-reads the components (prop docs, no HTML props, no hardcoded copy);
-`npm run seo` reads the built pages (only sections in `<main>`, no JSON-LD in
-`<body>`, no empty `alt`, one h1). Both must be clean before an import. The one
-exception is a kept exception the owner chose: `CMS_READY` is then `false`, `PROJECT.md` says why,
-and the warnings it leaves stay.
+`CMS_READY` in `src/consts.ts` is `true` while they hold. `npm run check` reads
+the components (prop docs, no HTML props, no hardcoded copy); `npm run seo`
+reads the built pages (only sections in `<main>`, no JSON-LD in `<body>`, no
+empty `alt`, one h1). Both must be clean before an import. The one exception is
+a kept exception the owner chose: `CMS_READY` is then `false`, `PROJECT.md` says
+why, and the warnings it leaves stay.
 
 ## How a CMS models the site
 
@@ -41,9 +41,9 @@ is `[]`.
 
 ## What is not content
 
-Anything `aria-hidden`, and anything inside a `role="img"` mock-up is decoration.
-Nothing in them is a field. The `label` prop that names a mock-up for screen
-readers is a field, and it changes with the content.
+Anything `aria-hidden`, and anything inside a `role="img"` mock-up is
+decoration. Nothing in them is a field. The `label` prop that names a mock-up
+for screen readers is a field, and it changes with the content.
 
 ## A shared view
 

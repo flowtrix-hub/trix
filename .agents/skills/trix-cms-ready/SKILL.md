@@ -166,9 +166,15 @@ Every file must be identical but for three kinds of difference, which stay:
   as a `<section>`, its attributes and content unchanged, counts too (a
   `<div>` or `<header>` in `<main>`, a block whose root is a `<div>`, a page's
   `Modal` moved into a block), once a grep of `src/` finds no CSS or script
-  that selects the old tag. If one does, the change is a question for the
+  that selects the old tag, or the new one, by itself or through a parent
+  (`div`, `section`, `.x > div`, `section > div`, `:first-of-type`,
+  `querySelector("section")`). If one does, the change is a question for the
   owner (step 6).
 - **A change the owner chose** in step 6, such as an added `aria-hidden`.
+
+A file under "Same page after parsing" differs only in escaping, such as `'`
+against `&#39;`: check it by eye and note it; every file under `changed:` is a
+real difference and must be explained or fixed.
 
 For every file the diff names, on the list below or not, print the words that
 changed. The built HTML is one long line, so a plain word diff prints the
@@ -202,11 +208,10 @@ npm run build
 npm run seo
 ```
 
-All three pass. A `check` failure (hardcoded copy, a prop with no doc comment,
-a `set:html` that takes a prop) and an `seo`
-failure whose fix changes nothing visitors meet (something other than a
-section in `<main>`, JSON-LD in `<body>`) are what step 4 missed: go back, fix
-it and prove it.
+All three pass. A `check` failure (hardcoded copy, a prop with no doc comment, a
+`set:html` that takes a prop) and an `seo` failure whose fix changes nothing
+visitors meet (something other than a section in `<main>`, JSON-LD in `<body>`)
+are what step 4 missed: go back, fix it and prove it.
 
 Repeated-CSS lines may stay, since they have no bearing on an import. Compare
 the rules of each, as `/trix-build` says, and never rename a class to silence

@@ -30,24 +30,24 @@ off, recommend it and ask rather than work around it. In a migration the
 source wins: what it does stays as it was, and Trix's way is a suggestion to
 the owner, made only on a yes.
 
-Before a page is built, take inventory (`TRIX.md` → CMS-ready → Take
-inventory before building a page): map each element of the design to a
-component or variant that exists, and write down only the misses as new.
+Before a page is built, take inventory (`TRIX.md` → CMS-ready → Take inventory
+before building a page): map each element of the design to a component or
+variant that exists, and record only the misses as new, with their reasons, in
+`PROJECT.md` → Decisions.
 
 ## Eleven places Trix diverges
 
 **1. Compose from components; text is a component too.** Three levels per
-section: `Section`; layout (`Grid`, `ContentWrapper` or `Row`/`Col`);
-content: `Heading`, `Eyebrow`, `Paragraph`, `RichText`, `Badge`, `Tag`;
-`Img`, `Button`, `ButtonWrapper`, `SectionHeader`. A plain `<div>` with
-classes is the exception. `Heading`'s
-`tag` is the outline (`h2`), `variant` is the look (`"h1"`) — never pick a
-level for its size. Data read across rows and down columns (a comparison,
+section: `Section`; layout (`Grid`, `ContentWrapper` or `Row`/`Col`); content:
+`Heading`, `Eyebrow`, `Paragraph`, `RichText`, `Badge`, `Tag`; `Img`, `Button`,
+`ButtonWrapper`, `SectionHeader`. A plain `<div>` with classes is the exception.
+`Heading`'s `tag` is the outline (`h2`), `variant` is the look (`"h1"`) — never
+pick a level for its size. Data read across rows and down columns (a comparison,
 pricing features, a timetable) is a `<table>`, with `<th scope="col">` and
-`<th scope="row">` headers and `<td>` cells, never `div`s or a CSS grid,
-however it is styled (`TRIX.md` → Building a page). Each band is a content block
-in `src/components/content/`, written with its copy as props from the first
-line, defaults from the design; the page writes only those, one after another
+`<th scope="row">` headers and `<td>` cells, never `div`s or a CSS grid, however
+it is styled (`TRIX.md` → Building a page). Each band is a content block in
+`src/components/content/`, written with its copy as props from the first line,
+defaults from the design; the page writes only those, one after another
 (`TRIX.md` → CMS-ready).
 
 **2. Values come from tokens, never from the page.** No px, no hex, no
@@ -78,12 +78,12 @@ the role tokens — `--background`, `--text`, `--border`, `--button-*` — never
 a palette swatch and never a selector that branches on the theme. A color
 that differs per theme is a role in `themes.css`, in every theme block.
 
-**7. Beyond content blocks, make a component of your own only for CSS or
-script bound to one block.**
-Then: the root class ends in `_wrap`, children are `family_role`, a variant
-adds one plain class to the root (`.cta_wrap.split`), the CSS lives in that
-file's `<style is:global>` within `@layer components`, props are typed with
-`render` first. Work through `TRIX.md` → Component acceptance list.
+**7. Beyond content blocks, make a component of your own only for CSS or script
+bound to one block.** Then: the root class ends in `_wrap`, children are
+`family_role`, a variant adds one plain class to the root (`.cta_wrap.split`),
+the CSS lives in that file's `<style is:global>` within `@layer components`,
+props are typed with `render` first. Work through `TRIX.md` → Component
+acceptance list.
 
 **8. Utilities are the last layer, so they already win.** `!important`
 means the rule is in the wrong layer. Past about four utilities on one
@@ -132,9 +132,9 @@ Read what `npm run check` prints under `Convention problems` and under
 Clear hardcoded copy, a prop with no doc comment and a `set:html` that takes a
 prop. Hardcoded copy is a text node, or a string the markup prints, of three or
 more words (a number counts as a word; a number alone is never copy). A
-repeated-CSS line means compare
-the rules: fold true copies into one component with a variant; a look-alike
-stays as it is. Never rename a class to silence the line.
+repeated-CSS line means compare the rules: fold true copies into one component
+with a variant; a look-alike stays as it is. Never rename a class to silence the
+line.
 
 A section is done when each line holds (`TRIX.md` → CMS-ready has the detail):
 
