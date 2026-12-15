@@ -1538,9 +1538,13 @@ try {
         await fresh.close();
       }
     });
+    // Each visit gets its own address: going to the same one again restores
+    // the scroll, so #c-far could start counting before a token is set.
+    let visit = 0;
+    const counterPage = () => page.goto(`${origin}/test/counter?${++visit}`);
     // Counts for the 1600ms fallback: still going at 400ms, done by 3000ms.
     const fallsBack = async (setup: () => Promise<unknown>) => {
-      await page.goto(`${origin}/test/counter`);
+      await counterPage();
       await setup();
       const far = page.locator("#c-far");
       const done = () =>
@@ -1570,7 +1574,7 @@ try {
     // first number past 0, so a late start doesn't count; 0 if it never
     // showed one.
     const countsFor = async (tokens: Record<string, string>) => {
-      await page.goto(`${origin}/test/counter`);
+      await counterPage();
       return page.evaluate(async (tokens) => {
         for (const [name, value] of Object.entries(tokens))
           document.documentElement.style.setProperty(name, value);
