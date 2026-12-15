@@ -77,6 +77,22 @@
     "$type": "color",
     "$value": "{background}"
   },
+  "positive-background": {
+    "$type": "color",
+    "$value": "{color.green.100}"
+  },
+  "positive-text": {
+    "$type": "color",
+    "$value": "{color.green.800}"
+  },
+  "caution-background": {
+    "$type": "color",
+    "$value": "{color.amber.100}"
+  },
+  "caution-text": {
+    "$type": "color",
+    "$value": "{color.amber.800}"
+  },
   "button-background": {
     "$type": "color",
     "$value": "{color.brand.300}"

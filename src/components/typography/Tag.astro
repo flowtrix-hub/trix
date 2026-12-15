@@ -1,0 +1,53 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { slotContent } from "@/utils/slots.ts";
+
+type Props = HTMLAttributes<"span"> & {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** How much the tag stands out. */
+  tone?: "green" | "neutral";
+  /** HTML tag to output. */
+  tag?: "span" | "li";
+};
+
+const {
+  render = true,
+  tone = "green",
+  tag: Element = "span",
+  class: extra,
+  ...passed
+} = Astro.props;
+
+const html = render ? await slotContent(Astro.slots) : "";
+const classes = ["tag_wrap", "text-style-eyebrow"];
+if (tone !== "green") classes.push(tone);
+if (extra) classes.push(extra);
+---
+
+{html && <Element class={classes.join(" ")} {...passed} set:html={html} />}
+
+<style is:global>
+  @layer components {
+    .tag_wrap {
+      display: inline-block;
+      max-width: 100%;
+      margin-top: 0;
+      overflow-wrap: anywhere;
+      padding: var(--tag-padding-block) var(--tag-padding-inline);
+      border-radius: var(--tag-radius);
+      background-color: var(--positive-background);
+      color: var(--positive-text);
+
+      &::before,
+      &::after {
+        content: none;
+      }
+
+      &.neutral {
+        background-color: color-mix(in lab, currentcolor 8%, transparent);
+        color: var(--text-2);
+      }
+    }
+  }
+</style>

@@ -2,11 +2,18 @@
 import type { HTMLAttributes } from "astro/types";
 import { pagePath } from "@/utils/seo.ts";
 
+export type Crumb = {
+  /** The step's words. */
+  label: string;
+  /** Where the step goes. The final step, this page, can leave it out. */
+  href?: string;
+};
+
 interface Props extends HTMLAttributes<"nav"> {
   /** Set `false` to output nothing. */
   render?: boolean;
   /** Every step from the home page down to this one. The final step is this page, which can leave out `href`. */
-  items: { label: string; href?: string }[];
+  items: Crumb[];
 }
 
 const { render = true, items, class: extra, ...rest } = Astro.props;

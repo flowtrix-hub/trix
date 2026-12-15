@@ -172,7 +172,7 @@ const { render = true, title = "Hi", items = [] } = Astro.props;
 
   it("a section's table has its props and docs, and leaves out render and class", () => {
     const [own, fields = ""] = between("### Hero", "## Shared parts").split(
-      "\n#### Item fields\n",
+      "\n#### Item fields: `Item`\n",
     );
     const hero = own.split("\n");
     assert.ok(
@@ -191,6 +191,99 @@ const { render = true, title = "Hi", items = [] } = Astro.props;
       /^\| `label` +\| `string` +\| The item's label\. +\|$/m,
     );
     assert.ok(!between("### Faq", "### Hero").includes("Item fields"));
+  });
+
+  it("each item type has a table of its own, and a field named like a prop keeps the prop's doc", () => {
+    const items = join(tmp, "items");
+    put(
+      "src/layouts/BaseLayout.astro",
+      "---\n---\n<main><slot /></main>\n",
+      items,
+    );
+    put(
+      "src/components/content/Features.astro",
+      `---
+export type Step = {
+  /** A step's title. */
+  title: string;
+};
+
+export type Feature = {
+  /** The feature's own heading. */
+  heading: string;
+  /** Its steps, in order. */
+  steps: Step[];
+};
+
+export type Note = { text: string };
+
+interface Props {
+  /** The section's heading. */
+  heading?: string;
+  /** The features, in order. */
+  items?: Feature[];
+  /** Notes below the features. */
+  notes?: Note[];
+  /** Links under the features. */
+  links?: {
+    /** A link's words. */
+    label: string;
+  }[];
+}
+
+const { heading, items = [] } = Astro.props;
+---
+
+<section>{heading}{items.length}</section>
+`,
+      items,
+    );
+    put(
+      "src/pages/index.astro",
+      page(
+        "Layout",
+        "  <Features />",
+        `import Features from "@/components/content/Features.astro";\n`,
+      ),
+      items,
+    );
+    run(items, "docs/cms-import.md");
+    const guide = readFileSync(join(items, "docs/cms-import.md"), "utf8");
+    const block = guide.slice(
+      guide.indexOf("### Features"),
+      guide.indexOf("## Not content"),
+    );
+    const [own, feature = "", step = ""] = block.split(
+      /\n#### Item fields: `(?:Feature|Step)`\n/,
+    );
+    assert.match(
+      own,
+      /^\| `heading` +\| `string` +\| The section's heading\. +\|$/m,
+    );
+    assert.match(own, /^\| `items` +\| `Feature\[\]` +\|/m);
+    assert.ok(!own.includes("own heading") && !own.includes("`steps`"), own);
+    assert.match(
+      feature,
+      /^\| `heading` +\| `string` +\| The feature's own heading\. +\|$/m,
+    );
+    assert.match(
+      feature,
+      /^\| `steps` +\| `Step\[\]` +\| Its steps, in order\./m,
+    );
+    assert.ok(!feature.includes("`title`"), feature);
+    assert.match(step, /^\| `title` +\| `string` +\| A step's title\. +\|$/m);
+    // A type written on one line can't be read, and the guide says so.
+    assert.match(
+      block,
+      /#### Item fields: `Note`\n\nIts fields could not be read; `npm run check` says why\./,
+    );
+    // Nor can one typed inline, and its fields are no props.
+    assert.match(
+      block,
+      /#### Item fields: `links: \{ … \}`\n\nIts fields could not be read; `npm run check` says why\./,
+    );
+    assert.ok(!own.includes("`label`"), own);
+    prettier(join(items, "docs/cms-import.md"));
   });
 
   it("a doc comment with an emoji or *emphasis* is written as Prettier writes it", () => {

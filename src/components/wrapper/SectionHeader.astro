@@ -1,0 +1,107 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { slotContent } from "@/utils/slots.ts";
+
+type Props = HTMLAttributes<"header"> & {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** `split` puts the action beside the title block from 48rem; `centered` centres one column from 48rem. */
+  align?: "split" | "centered";
+};
+
+const { render = true, align = "split", class: extra, ...passed } = Astro.props;
+
+const html = render ? await slotContent(Astro.slots) : "";
+const classes = ["section-header_wrap"];
+if (align !== "split") classes.push(align);
+if (extra) classes.push(extra);
+---
+
+{html && <header class={classes.join(" ")} {...passed} set:html={html} />}
+
+<style is:global>
+  @layer components {
+    /*
+      Layout only: the section passes its own heading, text and action into
+      it. The first and last margins are trimmed as .margin-trim does, on the
+      header's children and on theirs, a title block's in either align.
+    */
+    .section-header_wrap {
+      --_alignment: start;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: start;
+      gap: var(--space-6);
+
+      & > :first-child,
+      & > * > :first-child {
+        margin-top: 0;
+      }
+
+      & > :last-child,
+      & > * > :last-child {
+        margin-bottom: 0;
+      }
+
+      /* The title takes the room the action leaves. */
+      &:not(.centered) > :first-child {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+
+      /*
+        A wrapper holding the title's text lays it out as ContentWrapper's
+        columns do, from the start in a split and centred in a centred header.
+        A heading, text or label given first is left alone: flex would split
+        its inline markup into items.
+      */
+      &
+        > :first-child:not(
+          .heading,
+          .text,
+          .eyebrow_wrap,
+          .badge_wrap,
+          .tag_wrap
+        ) {
+        display: flex;
+        flex-direction: column;
+        align-items: var(--_alignment);
+      }
+
+      /* A split's action is spaced by the header's gap. */
+      &:not(.centered) > .button-wrapper {
+        margin-top: 0;
+      }
+
+      @media (width >= 48rem) {
+        flex-direction: row;
+        align-items: end;
+        justify-content: space-between;
+
+        & > :is(.button_wrap, .button-wrapper) {
+          flex: none;
+        }
+      }
+
+      /*
+        The text keeps its own rhythm; the heading and the lede set the space.
+        A bare action takes the space a ButtonWrapper has above it.
+      */
+      &.centered {
+        gap: 0;
+
+        & > .button_wrap:not(:first-child) {
+          margin-top: var(--space-6);
+        }
+
+        @media (width >= 48rem) {
+          --_alignment: center;
+          flex-direction: column;
+          align-items: center;
+          text-align: center;
+        }
+      }
+    }
+  }
+</style>

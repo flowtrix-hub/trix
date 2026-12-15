@@ -1,0 +1,79 @@
+---
+title: SectionHeader
+description: The header at the top of a section, laid out as a title block with its action beside it, or as one centred column.
+order: 16
+component: wrapper/SectionHeader
+---
+
+```astro live stage="full"
+<SectionHeader>
+  <div>
+    <Eyebrow>Journal</Eyebrow>
+    <Heading tag="h2" variant="h3">Notes from the studio</Heading>
+    <Paragraph>What we are making, and what we learned making it.</Paragraph>
+  </div>
+  <Button element="link" href="/docs">All notes</Button>
+</SectionHeader>
+```
+
+```astro live stage="full"
+<SectionHeader align="centered">
+  <div>
+    <Eyebrow>Journal</Eyebrow>
+    <Heading tag="h2" variant="h3">Notes from the studio</Heading>
+    <Paragraph>What we are making, and what we learned making it.</Paragraph>
+  </div>
+  <Button element="link" href="/docs">All notes</Button>
+</SectionHeader>
+```
+
+It holds layout and no copy: the section passes its own props into the
+children it puts inside ([CMS-ready](/docs/guides/cms-ready), rule 1), so one
+header serves any heading, lede and label a CMS supplies. The root is a
+`<header>`, and it takes any attribute a `<header>` does. When every part
+inside it is empty, as when the CMS leaves the copy blank, it prints nothing,
+so no empty header takes a gap in the section.
+
+## Split
+
+The default. From 48rem the title block sits at the start and the action at
+the end of one row, their bottoms aligned; below it they stack, left aligned.
+Write the children as a title block, then the action, in either align: the
+title block in one element, so the action can sit beside it as a unit, a
+`<div>` around the eyebrow, heading and lede, which the header lays out as a
+column, from the start in a split and centred in a centred header. A lone
+`Heading` or `Paragraph` is a title block on its own and is left as it is:
+
+```astro
+<SectionHeader>
+  <div>
+    <Eyebrow>{label}</Eyebrow>
+    <Heading>{heading}</Heading>
+  </div>
+  <ButtonWrapper>…</ButtonWrapper>
+</SectionHeader>
+```
+
+The action is a `Button` or a `ButtonWrapper` and is optional: without one,
+the title block fills the header. On a right-to-left page the action is on the
+left.
+
+## Centered
+
+`align="centered"` puts the title block and the action in one column and
+centres them from 48rem; on a phone it aligns left. It takes the same
+children as a split, so switching `align` changes the look and nothing else.
+The eyebrow, heading, lede and buttons can also be direct children of the
+header, with no title block around them.
+
+## Spacing
+
+The space between the parts is the text's own rhythm, set by each text
+style's margins, and the space between the title block and its action is
+`--space-6`, in either align. The margin above the first text and below the
+last is trimmed, as `margin-trim` does, so the header's edges are its
+content's edges and the section's `gap` is the only space around it.
+
+## Props
+
+<Props of="wrapper/SectionHeader" />

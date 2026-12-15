@@ -19,6 +19,7 @@ cleans up after the page it leaves. Astro's Content Security Policy (`CSP` in
 | `Wrapper/Section`             | every full-width band of a page; owns padding, theme and the centered container             | `theme` (inherit, light, dark, brand) · `paddingTop` / `paddingBottom` (none, even, xsmall–xlarge, navoverlap) · `gap` (0, 1–12, xsmall–xlarge) · `align` · `fullHeight` · `background` slot (by hand: `.section_background`)                                                                     |
 | `Wrapper/Row` + `Wrapper/Col` | any layout drawn on the 12-column grid — `8 + 4`, `6` + `5 offset 1`, a centered `8`        | Row: `gap`, `rowGap` (0, 1–12; default the site gutter) · `align` · `animate`. Col: `span` 1–12 (desktop; tablet and mobile stack automatically) · `xsmall` / `small` / `medium` / `large` (exact spans, win over `span`) · `offset` (0–11, center) · `order` (first, last) · `align` · `animate` |
 | `Wrapper/ContentWrapper`      | a block of eyebrow, heading, text and buttons, alone or beside media                        | `variant`: stack, auto-width, columns, breakout, contain, sticky-content, sticky-visual, card · `reverse` · `centered` · `distribute` · `column2` slot                                                                                                                                            |
+| `Wrapper/SectionHeader`       | the header at the top of a section: a title block with its action beside it, or centred     | `align`: split (the action beside the title from 48rem), centered (one centred column from 48rem) · holds layout only: the section passes its copy into the children                                                                                                                              |
 | `Wrapper/Grid`                | repeating, equal-width items: cards, logos, team                                            | `xsmall`–`large` column counts per tier; or `variant` autofit / autofill, sized by `minColumnWidth` and `maxColumnCount` · `animate` · children may use `span-*` classes                                                                                                                          |
 | `Global/Breadcrumbs`          | the trail from the home page to this one; `breadcrumbTrail()` gives its BreadcrumbList      | `items` (label, href; the last item is this page)                                                                                                                                                                                                                                                 |
 | `Global/NavBanner`            | a one-line announcement above the nav, in the brand theme; before `<Nav />` in `BaseLayout` | `href` (omit for plain text)                                                                                                                                                                                                                                                                      |
@@ -41,12 +42,14 @@ anywhere with `gridOverlay`.
 
 ## Typography
 
-| Component              | Use it for                | Variants and key props                                                                                |
-| ---------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `Typography/Heading`   | headings                  | `tag` (h1–h6, the level) · `variant` (any text style; defaults to the tag) · `maxWidth` in characters |
-| `Typography/Paragraph` | body text                 | `tag` (p, span, div) · `variant` (any text style) · `maxWidth`                                        |
-| `Typography/Eyebrow`   | the label above a heading | `variant`: default (with marker), tag                                                                 |
-| `Typography/RichText`  | CMS and long-form content | `variant` (base text style)                                                                           |
+| Component              | Use it for                  | Variants and key props                                                                                |
+| ---------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `Typography/Heading`   | headings                    | `tag` (h1–h6, the level) · `variant` (any text style; defaults to the tag) · `maxWidth` in characters |
+| `Typography/Paragraph` | body text                   | `tag` (p, span, div) · `variant` (any text style) · `maxWidth`                                        |
+| `Typography/Eyebrow`   | the label above a heading   | `variant`: default (with marker), tag                                                                 |
+| `Typography/Badge`     | a state: live, ready, draft | `tone`: green, quiet, amber · `size`: main, small · `live` (a dot before the text)                    |
+| `Typography/Tag`       | a feature or step label     | `tone`: green, neutral · `tag` (span, li)                                                             |
+| `Typography/RichText`  | CMS and long-form content   | `variant` (base text style)                                                                           |
 
 ## Actions and items
 

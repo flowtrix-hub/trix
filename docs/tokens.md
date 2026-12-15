@@ -34,6 +34,12 @@ Fluid values interpolate between **Mobile** (320px viewport) and **Desktop** (14
 | `--brand-900` | `#003e1e` |
 | `--brand-950` | `#00220e` |
 | `--brand-text` | `#000000` |
+| `--green-100` | `#dcfce4` |
+| `--green-300` | `#57e07d` |
+| `--green-800` | `#136b2e` |
+| `--amber-100` | `#fdf1d8` |
+| `--amber-300` | `#e8b04a` |
+| `--amber-800` | `#7a4f06` |
 
 ## Typography — families
 
@@ -418,6 +424,16 @@ Fluid values interpolate between **Mobile** (320px viewport) and **Desktop** (14
 | Token | Value |
 | --- | --- |
 | `--tag-radius` | `var(--radius-small) → 0.5rem` |
+| `--tag-padding-block` | `0.25em` |
+| `--tag-padding-inline` | `0.65em` |
+
+## Components — badge
+
+| Token | Value |
+| --- | --- |
+| `--badge-radius` | `var(--radius-xsmall) → 0.25rem` |
+| `--badge-padding-block` | `0.25em` |
+| `--badge-padding-inline` | `0.5em` |
 
 ## Layout grid
 
@@ -451,6 +467,10 @@ column is exactly `span 3`.
 | `--selection-text` | `#ffffff` | `#0a0a0a` | `#0fd375` |
 | `--tag-background` | `#000000` | `#ffffff` | `#000000` |
 | `--tag-text` | `#ffffff` | `#0a0a0a` | `#0fd375` |
+| `--positive-background` | `#dcfce4` | `#57e07d26` | `#dcfce4` |
+| `--positive-text` | `#136b2e` | `#57e07d` | `#136b2e` |
+| `--caution-background` | `#fdf1d8` | `#e8b04a24` | `#fdf1d8` |
+| `--caution-text` | `#7a4f06` | `#e8b04a` | `#7a4f06` |
 | `--button-background` | `#0fd375` | `#0fd375` | `#000000` |
 | `--button-border` | `#0fd375` | `#0fd375` | `#000000` |
 | `--button-text` | `#000000` | `#000000` | `#ffffff` |

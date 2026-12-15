@@ -39,6 +39,12 @@
   --brand-900: #003e1e;
   --brand-950: #00220e;
   --brand-text: var(--black);
+  --green-100: #dcfce4;
+  --green-300: #57e07d;
+  --green-800: #136b2e;
+  --amber-100: #fdf1d8;
+  --amber-300: #e8b04a;
+  --amber-800: #7a4f06;
 
   /* Typography — families */
   --primary-family: var(--font-inter, Arial, sans-serif);
@@ -361,4 +367,11 @@
 
   /* Components — tag */
   --tag-radius: var(--radius-small);
+  --tag-padding-block: 0.25em;
+  --tag-padding-inline: 0.65em;
+
+  /* Components — badge */
+  --badge-radius: var(--radius-xsmall);
+  --badge-padding-block: 0.25em;
+  --badge-padding-inline: 0.5em;
 }

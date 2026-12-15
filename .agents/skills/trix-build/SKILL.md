@@ -38,8 +38,9 @@ component or variant that exists, and write down only the misses as new.
 
 **1. Compose from components; text is a component too.** Three levels per
 section: `Section`; layout (`Grid`, `ContentWrapper` or `Row`/`Col`);
-content: `Heading`, `Eyebrow`, `Paragraph`, `RichText`; `Img`, `Button`,
-`ButtonWrapper`. A plain `<div>` with classes is the exception. `Heading`'s
+content: `Heading`, `Eyebrow`, `Paragraph`, `RichText`, `Badge`, `Tag`;
+`Img`, `Button`, `ButtonWrapper`, `SectionHeader`. A plain `<div>` with
+classes is the exception. `Heading`'s
 `tag` is the outline (`h2`), `variant` is the look (`"h1"`) — never pick a
 level for its size. Data read across rows and down columns (a comparison,
 pricing features, a timetable) is a `<table>`, with `<th scope="col">` and

@@ -117,11 +117,12 @@ recolor a section by hand. Inside a theme, use only the semantic colors —
 ### 8. Use the components
 
 The Figma library mirrors the code library one to one (see
-[the components](../components.md)): Section, Grid, Content wrapper, Button,
-Card, Eyebrow, Accordion, Tabs, Slider, Modal, Marquee, form fields, Nav,
-Footer. Pick a variant instead of detaching. A block the library genuinely
-cannot express becomes a new component, named after its job (`Hero Home`,
-`Pricing Table`, `Testimonial Slider`), and design all its states.
+[the components](../components.md)): Section, Grid, Content wrapper, Section
+header, Button, Card, Eyebrow, Badge, Tag, Accordion, Tabs, Slider, Modal,
+Marquee, form fields, Nav, Footer. Pick a variant instead of detaching. A
+block the library genuinely cannot express becomes a new component, named
+after its job (`Hero Home`, `Pricing Table`, `Testimonial Slider`), and design
+all its states.
 
 ### 9. New tokens are decisions
 

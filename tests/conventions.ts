@@ -15,9 +15,10 @@
  * `role="img"`, is a `{prop}`, a comment or entities, or lives in the demo's
  * components. Rule 10: the same block of three or more declarations in three
  * components, or a class role such as `_badge` in three content components,
- * warns as repeated CSS. Rule 11: a content prop with no doc comment, the
- * picked ones read from the component they come from, fails while `CMS_READY`
- * is on and only warns while it is off. Runs on a copy of src/.
+ * warns as repeated CSS. Rule 11: a content prop or item field with no doc
+ * comment, the picked props read from the component they come from, fails
+ * while `CMS_READY` is on and only warns while it is off. Runs on a copy of
+ * src/.
  *
  * Usage
  *   npm run test:conventions
@@ -466,6 +467,100 @@ assert.doesNotMatch(
 );
 rmSync(srcPath);
 rmSync(pickPath);
+// An item type's fields are checked as fields of that type, not as props.
+const itemPath = join(copyDir, "ItemProbe.astro");
+writeFileSync(
+  itemPath,
+  `---
+export type Card = {
+  /** The card's title. */
+  title: string;
+  link: string;
+};
+interface Props {
+  /** The cards, in order. */
+  cards?: Card[];
+}
+const { cards = [] } = Astro.props;
+---
+<ul>{cards.map((c) => <li>{c.title}</li>)}</ul>
+`,
+);
+({ ok, out } = check());
+assert.match(
+  out,
+  /ItemProbe\.astro {2}field "link" of Card has no doc comment — one line on what it holds; the CMS import guide reads it/,
+  "an item field with no doc comment is named with its type",
+);
+assert.doesNotMatch(
+  out,
+  /ItemProbe\.astro {2}(prop "(title|link)"|field "title")/,
+  "a documented field passes, and no field is read as a prop",
+);
+rmSync(itemPath);
+// An item type the reader can't read, written on one line or imported from a
+// path that leads nowhere, is named rather than passed. A literal alias,
+// local or imported, is no item type.
+const unreadPaths = [
+  join(copyDir, "OneLineProbe.astro"),
+  join(copyDir, "LostProbe.astro"),
+  join(copyDir, "InlineProbe.astro"),
+];
+const listProbe = (imports: string) => `---
+${imports}
+interface Props {
+  /** The cards, in order. */
+  cards?: Card[];
+  /** The sizes. */
+  sizes?: Size[];
+}
+const { cards = [], sizes = [] } = Astro.props;
+---
+<ul>{cards.length}{sizes.length}</ul>
+`;
+writeFileSync(
+  unreadPaths[0],
+  listProbe(
+    'export type Card = { title: string; link: string };\ntype Size = "a" | "b";',
+  ),
+);
+writeFileSync(
+  unreadPaths[1],
+  listProbe(
+    'import type { Card } from "@/types/gone";\nimport type { SpaceStep as Size } from "@/styles/generated/tokens.ts";',
+  ),
+);
+// Typed inline, every line documented, the items still have no type to export.
+writeFileSync(
+  unreadPaths[2],
+  `---
+interface Props {
+  /** The cards, in order. */
+  cards?: {
+    /** The card's title. */
+    title: string;
+  }[];
+}
+const { cards = [] } = Astro.props;
+---
+<ul>{cards.length}</ul>
+`,
+);
+({ ok, out } = check());
+for (const probe of ["OneLineProbe", "LostProbe"])
+  assert.match(
+    out,
+    new RegExp(`${probe}\\.astro {2}item type Card could not be read`),
+    `${probe}: an item type it can't read is named\n${out}`,
+  );
+assert.match(
+  out,
+  /InlineProbe\.astro {2}the item type of "cards" is written inline and could not be read — export it as a named type/,
+  `an inline item type is named\n${out}`,
+);
+assert.doesNotMatch(out, /InlineProbe\.astro {2}prop "title"/);
+assert.doesNotMatch(out, /item type Size/, "a literal alias is no item type");
+for (const path of unreadPaths) rmSync(path);
 
 writeFileSync(
   consts,

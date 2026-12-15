@@ -34,6 +34,10 @@
   --selection-text: var(--background);
   --tag-background: var(--text);
   --tag-text: var(--background);
+  --positive-background: var(--green-100);
+  --positive-text: var(--green-800);
+  --caution-background: var(--amber-100);
+  --caution-text: var(--amber-800);
   --button-background: var(--brand-300);
   --button-border: var(--button-background);
   --button-text: var(--brand-text);
@@ -68,6 +72,10 @@
   --selection-text: var(--background);
   --tag-background: var(--text);
   --tag-text: var(--background);
+  --positive-background: color-mix(in lab, var(--green-300) 15%, transparent);
+  --positive-text: var(--green-300);
+  --caution-background: color-mix(in lab, var(--amber-300) 14%, transparent);
+  --caution-text: var(--amber-300);
   --button-background: var(--brand-300);
   --button-border: var(--button-background);
   --button-text: var(--brand-text);
@@ -101,6 +109,10 @@
   --selection-text: var(--background);
   --tag-background: var(--text);
   --tag-text: var(--background);
+  --positive-background: var(--green-100);
+  --positive-text: var(--green-800);
+  --caution-background: var(--amber-100);
+  --caution-text: var(--amber-800);
   --button-background: var(--brand-text);
   --button-border: var(--button-background);
   --button-text: var(--white);

@@ -104,9 +104,12 @@ variants that match the code's props:
 | **Row / Col**                       | Col: span 1–12 (desktop) · offset 0–11 or center · order first, last · per-breakpoint spans only where they differ from the automatic stacking     |
 | **Spacer**                          | Size: 1–11, xsmall–xlarge (an empty frame of that height between two blocks, in place of the gap there)                                            |
 | **Grid**                            | Columns per breakpoint (xsmall, small, medium, large), or autofit / autofill with a minimum column width                                           |
+| **Section header**                  | Align: split, centered (a title block, then its action)                                                                                            |
 | **Button**                          | Variant: main, link, arrow, play, close · Emphasis: primary, secondary · Direction (arrow): forward, back · State: default, hover, focus, disabled |
 | **Card**                            | Variant: default, cover, stacked · Theme: inherit, light, dark, brand, invert                                                                      |
 | **Eyebrow**                         | Variant: default, tag                                                                                                                              |
+| **Badge**                           | Tone: green, quiet, amber · Size: main, small · Live: false, true                                                                                  |
+| **Tag**                             | Tone: green, neutral                                                                                                                               |
 | **Heading / Paragraph / Rich text** | Variant: any text style                                                                                                                            |
 | **Icon**                            | Size: small (1em), medium (1.5em), large (2em), full-width · Phosphor name and weight                                                              |
 | **Image / Video**                   | Ratio: 1-1, 16-9, 3-2, 2-3, 2-1, 5-4, 4-5                                                                                                          |

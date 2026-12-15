@@ -110,6 +110,47 @@
         "value": 8,
         "unit": "px"
       }
+    },
+    "padding-block": {
+      "$type": "dimension",
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      },
+      "$description": "0.25em — scales with the component's font size"
+    },
+    "padding-inline": {
+      "$type": "dimension",
+      "$value": {
+        "value": 10.4,
+        "unit": "px"
+      },
+      "$description": "0.65em — scales with the component's font size"
+    }
+  },
+  "badge": {
+    "radius": {
+      "$type": "dimension",
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      }
+    },
+    "padding-block": {
+      "$type": "dimension",
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      },
+      "$description": "0.25em — scales with the component's font size"
+    },
+    "padding-inline": {
+      "$type": "dimension",
+      "$value": {
+        "value": 8,
+        "unit": "px"
+      },
+      "$description": "0.5em — scales with the component's font size"
     }
   }
 }

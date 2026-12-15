@@ -229,6 +229,138 @@ import Card from "@/components/item/Card.astro";
     </Card>
   </div>
 </Layout>`,
+  "badge-tag.astro": `---
+import Layout from "@/layouts/BaseLayout.astro";
+import Section from "@/components/wrapper/Section.astro";
+import Badge from "@/components/typography/Badge.astro";
+import Tag from "@/components/typography/Tag.astro";
+const long = Array.from({ length: 40 }, () => "word").join(" ");
+const unbroken = "Supercalifragilistic".repeat(12);
+---
+<Layout title="Badge and Tag">
+  <div>
+    <Badge id="b-green">Live</Badge>
+    <Badge id="b-quiet" tone="quiet">Preview</Badge>
+    <Badge id="b-amber" tone="amber">Draft</Badge>
+    <Badge id="b-small" size="small">Ready</Badge>
+    <Badge id="b-live" live>Live</Badge>
+    <Tag id="t-green">Feature</Tag>
+    <Tag id="t-neutral" tone="neutral">Step one</Tag>
+    <ul><Tag id="t-li" tag="li">Item</Tag></ul>
+  </div>
+  <div class="theme-dark"><Badge id="b-dark">Live</Badge></div>
+  <div class="theme-brand"><Badge id="b-brand">Live</Badge></div>
+  <div id="empty"><Badge>{""}</Badge><Tag>{undefined}</Tag><Badge render={false}>x</Badge></div>
+  <div id="narrow" style="width: 12rem">
+    <Badge>{long}</Badge><Tag>{long}</Tag>
+    <Badge>{unbroken}</Badge><Tag>{unbroken}</Tag>
+  </div>
+  <ul id="in-li">
+    <li><Badge>New</Badge> A feature in a list</li>
+    <li><Tag>Tag</Tag> Another feature</li>
+  </ul>
+  <Section dir="rtl" lang="ar">
+    <div><Badge id="b-rtl" live>مباشر</Badge></div>
+  </Section>
+</Layout>`,
+  "section-header.astro": `---
+import Layout from "@/layouts/BaseLayout.astro";
+import Section from "@/components/wrapper/Section.astro";
+import SectionHeader from "@/components/wrapper/SectionHeader.astro";
+import Eyebrow from "@/components/typography/Eyebrow.astro";
+import Heading from "@/components/typography/Heading.astro";
+import Paragraph from "@/components/typography/Paragraph.astro";
+import ButtonWrapper from "@/components/wrapper/ButtonWrapper.astro";
+import Button from "@/components/Button.astro";
+import Badge from "@/components/typography/Badge.astro";
+---
+<Layout title="SectionHeader">
+  <Section>
+    <SectionHeader id="split">
+      <div>
+        <Eyebrow>Label</Eyebrow>
+        <Heading>A heading that says what the section is for</Heading>
+        <Paragraph>One line of support under it, as a lede.</Paragraph>
+      </div>
+      <Button element="link" href="/">Action</Button>
+    </SectionHeader>
+    <SectionHeader id="split-bare">
+      <div>
+        <Eyebrow>Label</Eyebrow>
+        <Heading>A title with no action</Heading>
+      </div>
+    </SectionHeader>
+    <SectionHeader id="split-two">
+      <div>
+        <Eyebrow>Label</Eyebrow>
+        <Heading>A title with two actions</Heading>
+        <Paragraph>Support.</Paragraph>
+      </div>
+      <ButtonWrapper>
+        <Button element="link" href="/">One</Button>
+        <Button element="link" href="/" emphasis="secondary">Two</Button>
+      </ButtonWrapper>
+    </SectionHeader>
+    <SectionHeader id="centered" align="centered">
+      <Eyebrow>Label</Eyebrow>
+      <Heading>A centred heading</Heading>
+      <Paragraph>One line of support under it, as a lede.</Paragraph>
+      <ButtonWrapper>
+        <Button element="link" href="/">Action</Button>
+      </ButtonWrapper>
+    </SectionHeader>
+    <SectionHeader id="split-heading">
+      <div>
+        <Heading>Heading first</Heading>
+        <Paragraph>Support.</Paragraph>
+      </div>
+      <Button element="link" href="/">Action</Button>
+    </SectionHeader>
+    <SectionHeader id="split-lone">
+      <Heading>Build <em>faster</em> sites</Heading>
+      <Button element="link" href="/">Action</Button>
+    </SectionHeader>
+    <SectionHeader id="centered-heading" align="centered">
+      <Heading>Heading first</Heading>
+      <Paragraph>Support.</Paragraph>
+    </SectionHeader>
+    <SectionHeader id="centered-block" align="centered">
+      <div>
+        <Eyebrow>Label</Eyebrow>
+        <Heading>A centred heading that runs wider than the lede under it</Heading>
+        <Paragraph>One line of support under the heading, long enough to run past sixty characters and wrap.</Paragraph>
+      </div>
+      <Button element="link" href="/">Action</Button>
+    </SectionHeader>
+    <SectionHeader id="centered-label" align="centered">
+      <Badge live>New</Badge>
+      <Heading>A label first</Heading>
+    </SectionHeader>
+    <SectionHeader id="centered-wrapped" align="centered">
+      <div>
+        <Heading>Heading first</Heading>
+        <Paragraph>Support.</Paragraph>
+      </div>
+    </SectionHeader>
+    <SectionHeader id="split-rtl" dir="rtl" lang="ar">
+      <div>
+        <Eyebrow>تسمية</Eyebrow>
+        <Heading>عنوان القسم</Heading>
+        <Paragraph>سطر واحد تحته.</Paragraph>
+      </div>
+      <Button element="link" href="/">إجراء</Button>
+    </SectionHeader>
+    <div id="off"><SectionHeader render={false}><p>Never printed</p></SectionHeader></div>
+    <div id="blank">
+      <SectionHeader align="centered">
+        <Eyebrow>{""}</Eyebrow>
+        <Heading>{""}</Heading>
+        <Paragraph>{""}</Paragraph>
+      </SectionHeader>
+      <SectionHeader>{/* nothing yet */}</SectionHeader>
+    </div>
+  </Section>
+</Layout>`,
   "breadcrumbs-head.astro": `---
 import Layout from "@/layouts/BaseLayout.astro";
 import Breadcrumbs from "@/components/global/Breadcrumbs.astro";
@@ -258,6 +390,17 @@ import Footer from "@/components/global/Footer.astro";
 ---
 <Footer consentLabel="Cookie settings" />
 <Footer consentLabel="Cookie settings" links={[]} />`,
+  "tabs-off.astro": `---
+import Layout from "@/layouts/BaseLayout.astro";
+import Tabs from "@/components/interactive/Tabs.astro";
+import TabLink from "@/components/interactive/TabLink.astro";
+---
+<Layout title="Tabs off">
+  <Tabs render={false}>
+    <Fragment slot="links"><TabLink>One</TabLink></Fragment>
+    <p>One</p>
+  </Tabs>
+</Layout>`,
   "chrome-empty.astro": `---
 import Nav from "@/components/global/Nav.astro";
 ---
@@ -366,6 +509,398 @@ try {
       assert.equal(await page.locator("#e .card_content").count(), 1);
       assert.equal(await text("#e .heading"), "Only slots");
       assert.equal(await page.locator("#e a, #e button").count(), 0);
+    });
+    // Its tag and classes, a text-style class left out.
+    const shape = (selector: string) =>
+      page
+        .locator(selector)
+        .evaluate((el) => [
+          el.tagName.toLowerCase(),
+          ...[...el.classList].filter((c) => !c.startsWith("text-style-")),
+        ]);
+    await it("Badge: a tone, a size and a live dot are classes beside the root", async () => {
+      await page.goto(`${origin}/test/badge-tag`);
+      assert.deepEqual(await shape("#b-green"), ["span", "badge_wrap"]);
+      assert.deepEqual(await shape("#b-amber"), [
+        "span",
+        "badge_wrap",
+        "amber",
+      ]);
+      assert.deepEqual(await shape("#b-quiet"), [
+        "span",
+        "badge_wrap",
+        "quiet",
+      ]);
+      assert.deepEqual(await shape("#b-small"), [
+        "span",
+        "badge_wrap",
+        "small",
+      ]);
+      assert.deepEqual(await shape("#b-live"), ["span", "badge_wrap", "live"]);
+      const before = (selector: string) =>
+        page
+          .locator(selector)
+          .evaluate((el) => getComputedStyle(el, "::before").content);
+      assert.notEqual(await before("#b-live"), "none", "a dot when live");
+      assert.equal(await before("#b-green"), "none", "no dot otherwise");
+      // The text style's trim margins would pull the dot below the middle.
+      assert.deepEqual(
+        await page.locator("#b-live").evaluate((el) => {
+          const dot = getComputedStyle(el, "::before");
+          return [dot.marginTop, dot.marginBottom];
+        }),
+        ["0px", "0px"],
+        "the dot is centred",
+      );
+      const grounds = await Promise.all(
+        ["#b-green", "#b-quiet", "#b-amber"].map((selector) =>
+          page
+            .locator(selector)
+            .evaluate((el) => getComputedStyle(el).backgroundColor),
+        ),
+      );
+      assert.equal(new Set(grounds).size, 3, grounds.join(" · "));
+    });
+    await it("Tag: green or neutral, as a span or a list item", async () => {
+      assert.deepEqual(await shape("#t-green"), ["span", "tag_wrap"]);
+      assert.deepEqual(await shape("#t-neutral"), [
+        "span",
+        "tag_wrap",
+        "neutral",
+      ]);
+      assert.deepEqual(await shape("#t-li"), ["li", "tag_wrap"]);
+    });
+    await it("Badge and Tag take the roles of the theme around them", async () => {
+      // The badge's colour, and --positive-text as its parent's theme sets it.
+      const colors = (selector: string) =>
+        page.locator(selector).evaluate((el) => {
+          const parent = el.parentElement!;
+          const role = getComputedStyle(parent)
+            .getPropertyValue("--positive-text")
+            .trim();
+          const probe = parent.appendChild(document.createElement("span"));
+          probe.style.color = role;
+          const expected = getComputedStyle(probe).color;
+          probe.remove();
+          return { role, color: getComputedStyle(el).color, expected };
+        });
+      const light = await colors("#b-green");
+      const dark = await colors("#b-dark");
+      const brand = await colors("#b-brand");
+      for (const theme of [light, dark, brand]) {
+        assert.ok(theme.role, "the theme sets --positive-text");
+        assert.equal(theme.color, theme.expected);
+      }
+      assert.notEqual(dark.color, light.color, "dark differs from light");
+      // Brand sets the same green as light, so only the role is compared.
+    });
+    await it("an empty Badge or Tag prints nothing", async () => {
+      assert.equal(
+        await page.locator("#empty").evaluate((el) => el.children.length),
+        0,
+      );
+    });
+    await it("a long Badge or Tag wraps inside a narrow column", async () => {
+      const { column, children } = await page
+        .locator("#narrow")
+        .evaluate((narrow) => ({
+          column: narrow.getBoundingClientRect().right,
+          children: [...narrow.children].map((child) => ({
+            right: child.getBoundingClientRect().right,
+            overflow: child.scrollWidth - child.clientWidth,
+          })),
+        }));
+      assert.equal(
+        children.length,
+        4,
+        "a badge and a tag, worded and unbroken",
+      );
+      for (const { right, overflow } of children) {
+        assert.ok(right <= column, `${right} > ${column}`);
+        // max-width clamps the box; text that never wraps spills out of it.
+        assert.ok(overflow <= 0, `the text runs ${overflow}px past its box`);
+      }
+    });
+    await it("a Badge or Tag opening a list item keeps its place", async () => {
+      // Base pulls a list item's opening text style up to its marker's line.
+      assert.deepEqual(
+        await page
+          .locator("#in-li li > :first-child")
+          .evaluateAll((all) =>
+            all.map((el) => getComputedStyle(el).marginTop),
+          ),
+        ["0px", "0px"],
+      );
+    });
+    await it("right to left: a live Badge's dot comes before its text", async () => {
+      const { box, text, padding, dot } = await page
+        .locator("#b-rtl")
+        .evaluate((badge) => {
+          const words = [...badge.childNodes].find(
+            (node) =>
+              node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+          )!;
+          const range = document.createRange();
+          range.selectNodeContents(words);
+          return {
+            box: badge.getBoundingClientRect().toJSON(),
+            text: range.getBoundingClientRect().toJSON(),
+            padding: parseFloat(getComputedStyle(badge).paddingRight),
+            dot: parseFloat(getComputedStyle(badge, "::before").width),
+          };
+        });
+      // Between the badge's right edge and its text: the padding, then the dot.
+      assert.ok(dot > 0, "a dot");
+      assert.ok(
+        box.right - text.right >= padding + dot,
+        `${box.right - text.right} < ${padding} + ${dot}`,
+      );
+    });
+    // Boxes in the page's coordinates, read in one go: a resize the page is
+    // still answering, such as Nav's menu after its media query, moves them
+    // all alike. `:has(> #id)` is the box a header sits in.
+    const boxes = (...selectors: string[]) =>
+      page.evaluate(
+        (list) =>
+          list.map((selector) =>
+            document.querySelector(selector)!.getBoundingClientRect().toJSON(),
+          ),
+        selectors,
+      );
+    // A space token in px, as the page resolves it at its current width.
+    const space = (token: string) =>
+      page.evaluate((name) => {
+        const probe = document.body.appendChild(document.createElement("div"));
+        probe.style.cssText = `position: absolute; height: var(${name})`;
+        const height = probe.getBoundingClientRect().height;
+        probe.remove();
+        return height;
+      }, token);
+    const near = (a: number, b: number, what: string) =>
+      assert.ok(Math.abs(a - b) <= 1, `${what}: ${a} vs ${b}`);
+    const middle = (box: { left: number; right: number }) =>
+      (box.left + box.right) / 2;
+    await it("SectionHeader split: across its section, the action at the end beside the title, bottoms aligned; stacked on a phone", async () => {
+      try {
+        await page.goto(`${origin}/test/section-header`);
+        assert.equal(
+          await page.locator("header.section-header_wrap#split").count(),
+          1,
+        );
+        // The section's container is a flex column that shrinks what it
+        // holds to its content.
+        const [box, title, action] = await boxes(
+          ":has(> #split)",
+          "#split > div",
+          "#split .button_wrap",
+        );
+        near(action.right, box.right, "the action ends where the section does");
+        assert.ok(
+          action.left > title.right,
+          `${action.left} <= ${title.right}`,
+        );
+        near(action.bottom, title.bottom, "bottoms");
+        await page.setViewportSize({ width: 390, height: 844 });
+        const [phoneTitle, phoneAction] = await boxes(
+          "#split > div",
+          "#split .button_wrap",
+        );
+        assert.ok(
+          phoneAction.top >= phoneTitle.bottom,
+          `${phoneAction.top} < ${phoneTitle.bottom}`,
+        );
+        assert.equal(phoneAction.left, phoneTitle.left);
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
+    });
+    await it("SectionHeader split with no action or two buttons", async () => {
+      try {
+        const [box, bare] = await boxes(
+          ":has(> #split-bare)",
+          "#split-bare > div",
+        );
+        near(bare.width, box.width, "a title with no action fills the section");
+        const two = [
+          "#split-two > :first-child",
+          "#split-two .button_wrap:nth-child(1)",
+          "#split-two .button_wrap:nth-child(2)",
+        ];
+        const [title, one, other] = await boxes(...two);
+        assert.equal(one.top, other.top);
+        assert.ok(one.left > title.right && other.left > title.right);
+        // Stacked, the header's gap is the only space above the buttons: the
+        // ButtonWrapper's own margin is not added to it.
+        await page.setViewportSize({ width: 390, height: 844 });
+        const [phoneTitle, phoneOne] = await boxes(...two);
+        near(phoneOne.top - phoneTitle.bottom, await space("--space-6"), "gap");
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
+    });
+    await it("SectionHeader centered: centred in its section from 48rem, left on a phone", async () => {
+      try {
+        assert.equal(
+          await page
+            .locator("#centered")
+            .evaluate((el) => el.classList.contains("centered")),
+          true,
+        );
+        assert.equal(
+          await page
+            .locator("#split")
+            .evaluate((el) => el.classList.contains("centered")),
+          false,
+        );
+        assert.equal(
+          await page
+            .locator("#centered .heading")
+            .evaluate((el) => getComputedStyle(el).textAlign),
+          "center",
+        );
+        const parts = [
+          ":has(> #centered)",
+          "#centered .eyebrow_wrap",
+          "#centered .button_wrap",
+        ];
+        const [box, eyebrow, button] = await boxes(...parts);
+        near(middle(eyebrow), middle(box), "the eyebrow's centre");
+        near(middle(button), middle(box), "the button's centre");
+        await page.setViewportSize({ width: 390, height: 844 });
+        const [small, smallEyebrow, smallButton] = await boxes(...parts);
+        near(smallEyebrow.left, small.left, "the eyebrow's left");
+        near(smallButton.left, small.left, "the button's left");
+        assert.notEqual(
+          await page
+            .locator("#centered .heading")
+            .evaluate((el) => getComputedStyle(el).textAlign),
+          "center",
+        );
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
+    });
+    await it("SectionHeader trims the margin above a first heading", async () => {
+      // A heading keeps a margin above it by default; at the top of a header it
+      // is dropped, in a title block under either align, a lone title and a
+      // centred header.
+      for (const id of [
+        "split-heading",
+        "centered-wrapped",
+        "split-lone",
+        "centered-heading",
+      ]) {
+        const [header, heading] = await boxes(`#${id}`, `#${id} .heading`);
+        near(heading.top, header.top, id);
+      }
+    });
+    // Split's children, a title block then an action, under either align: an
+    // editor switches align in place. #split and #centered-block hold the
+    // same parts.
+    const parts = (id: string) =>
+      boxes(
+        `#${id}`,
+        `#${id} > div`,
+        `#${id} .eyebrow_wrap`,
+        `#${id} .heading`,
+        `#${id} .text`,
+        `#${id} > .button_wrap`,
+        `:has(> #${id})`,
+      );
+    await it("SectionHeader: a centred title block starts at the header's top, as a split's does", async () => {
+      try {
+        for (const width of [1280, 390]) {
+          await page.setViewportSize({ width, height: 844 });
+          for (const id of ["split", "centered-block"]) {
+            const [header, , eyebrow] = await parts(id);
+            near(
+              eyebrow.top,
+              header.top,
+              `${id} at ${width}: the eyebrow's top`,
+            );
+          }
+        }
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
+    });
+    await it("SectionHeader: on a phone a title block and its action look the same under either align", async () => {
+      try {
+        await page.setViewportSize({ width: 390, height: 844 });
+        const gap = await space("--space-6");
+        const rhythm: number[] = [];
+        for (const id of ["split", "centered-block"]) {
+          const [, title, eyebrow, heading, , action] = await parts(id);
+          rhythm.push(heading.top - eyebrow.bottom);
+          near(action.top - title.bottom, gap, `${id}: gap`);
+          near(action.left, title.left, `${id}: the action's left`);
+        }
+        near(rhythm[1], rhythm[0], "eyebrow to heading, centred vs split");
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
+    });
+    await it("SectionHeader: a centred title block centres each part, a lede wider than 60ch under a wider heading too", async () => {
+      const [, title, eyebrow, , lede, action, box] =
+        await parts("centered-block");
+      near(action.top - title.bottom, await space("--space-6"), "gap");
+      for (const [name, part] of Object.entries({
+        title,
+        eyebrow,
+        lede,
+        action,
+      }))
+        near(middle(part), middle(box), `the ${name}'s centre`);
+    });
+    await it("SectionHeader: an eyebrow or badge given first keeps its dot or marker beside its text", async () => {
+      // A title block is laid out as a column; a label is no title block.
+      for (const label of [
+        "#centered .eyebrow_wrap",
+        "#centered-label .badge_wrap",
+      ])
+        assert.equal(
+          await page
+            .locator(label)
+            .evaluate((el) => getComputedStyle(el).flexDirection),
+          "row",
+          label,
+        );
+    });
+    await it("SectionHeader: a lone heading as a split's title keeps its inline text on one line", async () => {
+      const { word, rest } = await page
+        .locator("#split-lone .heading")
+        .evaluate((heading) => {
+          const text = heading.firstChild!;
+          const range = document.createRange();
+          range.selectNodeContents(text);
+          const before = range.getBoundingClientRect();
+          const em = heading.querySelector("em")!.getBoundingClientRect();
+          return {
+            word: em.top + em.height / 2,
+            rest: before.top + before.height / 2,
+          };
+        });
+      assert.ok(Math.abs(word - rest) <= 2, `${word} vs ${rest}`);
+    });
+    await it("right to left: a split header's action is on the left", async () => {
+      const [title, action] = await boxes(
+        "#split-rtl > div",
+        "#split-rtl .button_wrap",
+      );
+      assert.ok(action.right < title.left, `${action.right} >= ${title.left}`);
+    });
+    await it("SectionHeader with render false prints nothing, its slot included", async () => {
+      assert.equal(
+        await page.locator("#off").evaluate((el) => el.children.length),
+        0,
+      );
+    });
+    await it("SectionHeader with nothing in it prints nothing", async () => {
+      // Empty CMS copy leaves its parts out, and then the header itself.
+      assert.equal(
+        await page.locator("#blank").evaluate((el) => el.children.length),
+        0,
+      );
     });
     await it("Breadcrumbs prints no JSON-LD; the page's head carries the trail", async () => {
       await page.goto(`${origin}/test/breadcrumbs-head`);
@@ -550,6 +1085,47 @@ try {
       await page.reload();
       assert.deepEqual([await selected(0), await selected(1)], [1, 2]);
     });
+    await it("Tabs: its noscript is inside its root, and render false prints none", async () => {
+      for (const path of ["tabs-scripts", "tabs-two"]) {
+        await page.goto(`${origin}/test/${path}`);
+        const outside = await page.evaluate(
+          () =>
+            document.querySelectorAll("noscript").length -
+            document.querySelectorAll(".tabs_wrap noscript").length,
+        );
+        assert.equal(outside, 0, `${path}: a noscript sits outside .tabs_wrap`);
+      }
+      await page.goto(`${origin}/test/tabs-off`);
+      assert.equal(await page.locator("noscript").count(), 0);
+    });
+    await it("Tabs without scripting: every panel shows and the root ends with the last one", async () => {
+      const bare = await browser.newContext({
+        javaScriptEnabled: false,
+        viewport: { width: 1280, height: 800 },
+      });
+      try {
+        const plain = await bare.newPage();
+        await plain.goto(`${origin}/test/tabs-scripts`);
+        const [bar, panels, gap] = await plain.evaluate(() => {
+          const root = document.querySelector(".tabs_wrap")!;
+          const shown = [...root.querySelectorAll(".tabs_panel")];
+          return [
+            getComputedStyle(root.querySelector(".tabs_bar")!).display,
+            shown.map((panel) => getComputedStyle(panel).display),
+            root.getBoundingClientRect().bottom -
+              shown.at(-1)!.getBoundingClientRect().bottom,
+          ];
+        });
+        assert.equal(bar, "none");
+        assert.ok(panels.length > 1 && panels.every((d) => d === "block"));
+        assert.ok(
+          Math.abs(gap as number) <= 1,
+          `${gap}px below the last panel`,
+        );
+      } finally {
+        await bare.close();
+      }
+    });
     await it("a component inside a Marquee binds once: its Video's button pauses it", async () => {
       await page.goto(`${origin}/test/marquee-video`);
       await page.waitForFunction(
@@ -646,8 +1222,6 @@ try {
 
     // A right-to-left page: each part starts at the right edge, not the left.
     const rtl = page.locator("[dir='rtl']");
-    const middle = (box: { left: number; right: number }) =>
-      (box.left + box.right) / 2;
     await it("right to left: a checked Choice toggle's knob is at the left of its track", async () => {
       await page.goto(`${origin}/test/rtl`);
       const { track, knob } = await rtl

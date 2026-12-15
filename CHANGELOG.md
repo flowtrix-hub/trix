@@ -77,6 +77,40 @@ Every Trix site is ready for a CMS from its first section.
 - **A site's `test:props` no longer checks the template's home hero.** It
   checked `HeroHome`'s exact props in every site, so a site that changed or
   removed it failed CI; that check now runs only in the Trix repository.
+- **`Badge`** labels a state: `tone` green (live, ready), amber (draft,
+  pending) or quiet, `size="small"`, and a `live` dot before the text. Its
+  text is the slot, so a section passes its own copy prop into it. Every
+  theme gains the `--positive-*` and `--caution-*` roles it fills with, and
+  `tokens.css` a `Components — badge` group and six colour swatches the roles
+  point at: `--green-100`, `--green-300`, `--green-800`, `--amber-100`,
+  `--amber-300` and `--amber-800`. `/trix-upgrade` merges them into a site's
+  `tokens.css` one token at a time.
+- **`Tag`** labels a feature or a step in uppercase, green or neutral, as a
+  `span` or, with `tag="li"`, a list item. Its padding is in
+  `Components — tag`. `Eyebrow`'s `tag` variant stays as it is.
+- **`SectionHeader`** is the header at the top of a section, with layout and
+  no copy: `align="split"` puts the action beside the title block from 48rem,
+  bottoms aligned, and `align="centered"` centres one column from 48rem. On a
+  phone both stack and align left. Both take the same children, a title block
+  then an action, so `align` switches in place. The text keeps its own
+  margins, trimmed at the header's top and bottom, and a header whose parts
+  are all empty prints nothing.
+- **The library was checked against rules 3 and 4**: every `set:html` takes
+  slot content, a constant or JSON, and every component that can sit in a
+  section renders one root.
+  `Tabs`' `<noscript>` now prints inside its root, and only with it: nothing
+  prints when `render` is `false`.
+- **The prop reader keeps an item type's fields apart from the props.** The
+  CMS import guide gives each item type its own Item fields table, headed
+  with the type's name, an imported one such as `NavItem` included, and a
+  field named like a prop no longer takes over that prop's doc. The prop-docs
+  check reads item fields too, naming the type of a field with no doc
+  comment, and names an item type it can't read: one written on one line,
+  one written inline on the prop line (`items?: { … }[]`), or one imported by
+  a path it can't follow. `StyleGuideIndex` and `Breadcrumbs` now export
+  their item types, `Chapter` and `Crumb`. An inline `import { type X }` no
+  longer reads as a declaration, so `trix-audit-props` now compares `Nav`,
+  `Footer` and `FilterItem`.
 
 ## 1.2.4 — 2026-12-14
 

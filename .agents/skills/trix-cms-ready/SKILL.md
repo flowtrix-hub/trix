@@ -207,10 +207,12 @@ it and prove it.
 
 Repeated-CSS lines may stay, since they have no bearing on an import. Compare
 the rules of each, as `/trix-build` says, and never rename a class to silence
-one. A look-alike stays as it is. True copies go under `PROJECT.md` → Still
-open, for a fold of their own: a fold changes the CSS, which the snapshot
-can't prove, so it is checked by `npm run build` and a screenshot comparison
-before and after (`.agents/skills/trix-upgrade/visual-check.mjs`).
+one. A look-alike stays as it is. A true copy of a badge, tag or section header
+belongs in `Badge`, `Tag` or `SectionHeader`. True copies, those included, go
+under `PROJECT.md` → Still open, for a fold of their own: a fold changes the
+CSS, which the snapshot can't prove, so it is checked by `npm run build` and a
+screenshot comparison before and after
+(`.agents/skills/trix-upgrade/visual-check.mjs`).
 
 Where passing would change what visitors meet, such as two h1s, an empty `alt`
 on content or a mock-up to mark (step 4), ask the owner: what Trix

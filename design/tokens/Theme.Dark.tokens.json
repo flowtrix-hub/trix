@@ -77,6 +77,42 @@
     "$type": "color",
     "$value": "{background}"
   },
+  "positive-background": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0.3408,
+        0.8784,
+        0.4902
+      ],
+      "alpha": 0.15,
+      "hex": "#57e07d"
+    },
+    "$description": "color-mix(in lab, var(--green-300) 15%, transparent)"
+  },
+  "positive-text": {
+    "$type": "color",
+    "$value": "{color.green.300}"
+  },
+  "caution-background": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0.9097,
+        0.6902,
+        0.2902
+      ],
+      "alpha": 0.14,
+      "hex": "#e8b04a"
+    },
+    "$description": "color-mix(in lab, var(--amber-300) 14%, transparent)"
+  },
+  "caution-text": {
+    "$type": "color",
+    "$value": "{color.amber.300}"
+  },
   "button-background": {
     "$type": "color",
     "$value": "{color.brand.300}"

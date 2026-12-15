@@ -24,7 +24,7 @@ import {
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { format, resolveConfig } from "prettier";
 import { args } from "../measure/browser.ts";
-import { pickedNames, readComponent, type Prop } from "../props.ts";
+import { readComponent, type Prop } from "../props.ts";
 
 const opts = args();
 const root = resolve(String(opts.root ?? "."));
@@ -212,37 +212,23 @@ const table = (head: string[], rows: string[][]) =>
     .map((r) => `| ${r.map(cell).join(" | ")} |`)
     .join("\n");
 
-// A component's own props: what it unpacks from `Astro.props`, plus what it
-// picks from another component (those pass through `...rest`). A type's
-// fields, such as an item's, are unpacked inside a map, so they get a table of
-// their own. With no unpacking to go by, every prop is its own. `render` and
-// `class` are not content.
+// A component's props, less `render` and `class`, which are not content, then
+// a table for each item type's fields, or a line saying they weren't read.
 const propsTable = (file: string) => {
-  const { props, destructured } = readComponent(file);
-  const unpacked = new Set([
-    ...destructured,
-    ...pickedNames(readFileSync(file, "utf8")),
-  ]);
-  const isOwn = (p: Prop) => !destructured.length || unpacked.has(p.name);
-  const content = props.filter(
-    (p) => p.name !== "render" && p.name !== "class",
-  );
-  const own = content.filter(isOwn);
-  // ponytail: one Item fields table, however many item types the fields come
-  // from; split it by type if a section with two item types needs it.
-  const fields = content.filter((p) => !isOwn(p));
+  const { props, items } = readComponent(file);
+  const own = props.filter((p) => p.name !== "render" && p.name !== "class");
   const rows = (list: Prop[]) =>
     list.map((p) => [`\`${p.name}\``, `\`${p.type}\``, p.doc ?? "—"]);
   return [
     own.length
       ? table(["Prop", "Type", "Description"], rows(own))
       : "No props.",
-    ...(fields.length
-      ? [
-          "#### Item fields",
-          table(["Field", "Type", "Description"], rows(fields)),
-        ]
-      : []),
+    ...items.flatMap(({ name, fields }) => [
+      `#### Item fields: \`${name}\``,
+      fields.length
+        ? table(["Field", "Type", "Description"], rows(fields))
+        : "Its fields could not be read; `npm run check` says why.",
+    ]),
   ].join("\n\n");
 };
 

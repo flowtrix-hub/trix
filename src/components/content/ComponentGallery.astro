@@ -10,6 +10,7 @@ import Eyebrow from "@/components/typography/Eyebrow.astro";
 import Heading from "@/components/typography/Heading.astro";
 import Paragraph from "@/components/typography/Paragraph.astro";
 import ButtonWrapper from "@/components/wrapper/ButtonWrapper.astro";
+import SectionHeader from "@/components/wrapper/SectionHeader.astro";
 import Button from "@/components/Button.astro";
 import Img from "@/components/media/Img.astro";
 import bg from "@/assets/shared/graphics/background.svg";
@@ -376,6 +377,36 @@ const questions = [
           <Card {...card} variant="cover" image={bg} />
           <Card {...card} variant="stacked" image={bg} />
         </Grid>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <SectionHeader>
+          <div>
+            <Eyebrow>section header · split</Eyebrow>
+            <Heading tag="h2" variant="h3" maxWidth={22}>
+              {headline}
+            </Heading>
+            <Paragraph maxWidth={36}>{sentence}</Paragraph>
+          </div>
+          <Button element="link" href="/style-guide">
+            {linkLabel}
+          </Button>
+        </SectionHeader>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <SectionHeader align="centered">
+          <Eyebrow>section header · centered</Eyebrow>
+          <Heading tag="h2" variant="h3" maxWidth={22}>
+            {headline}
+          </Heading>
+          <Paragraph maxWidth={36}>{sentence}</Paragraph>
+          <ButtonWrapper>
+            <Button element="link" href="/style-guide">
+              {linkLabel}
+            </Button>
+          </ButtonWrapper>
+        </SectionHeader>
       </Section>
 
       <Section paddingTop="small" paddingBottom="small">

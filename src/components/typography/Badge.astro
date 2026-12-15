@@ -1,0 +1,84 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { slotContent } from "@/utils/slots.ts";
+
+type Props = HTMLAttributes<"span"> & {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** Which kind of state the badge reports. */
+  tone?: "green" | "quiet" | "amber";
+  /** How big the badge is. */
+  size?: "main" | "small";
+  /** Puts a dot before the text, for a state that is live now. */
+  live?: boolean;
+};
+
+const {
+  render = true,
+  tone = "green",
+  size = "main",
+  live = false,
+  class: extra,
+  ...passed
+} = Astro.props;
+
+const html = render ? await slotContent(Astro.slots) : "";
+const classes = ["badge_wrap", "text-style-xsmall"];
+if (tone !== "green") classes.push(tone);
+if (size !== "main") classes.push(size);
+if (live) classes.push("live");
+if (extra) classes.push(extra);
+---
+
+{html && <span class={classes.join(" ")} {...passed} set:html={html} />}
+
+<style is:global>
+  @layer components {
+    .badge_wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5em;
+      max-width: 100%;
+      margin-top: 0;
+      overflow-wrap: anywhere;
+      padding: var(--badge-padding-block) var(--badge-padding-inline);
+      border-radius: var(--badge-radius);
+      background-color: var(--positive-background);
+      color: var(--positive-text);
+      font-weight: var(--primary-semibold);
+
+      &::before,
+      &::after {
+        content: none;
+      }
+
+      &.quiet {
+        background-color: color-mix(in lab, currentcolor 8%, transparent);
+        color: var(--text-2);
+      }
+
+      &.amber {
+        background-color: var(--caution-background);
+        color: var(--caution-text);
+      }
+
+      &.small {
+        padding: calc(var(--badge-padding-block) * 0.75)
+          calc(var(--badge-padding-inline) * 0.875);
+      }
+
+      &.live::before {
+        content: "";
+        display: block;
+        flex: none;
+        margin: 0;
+        width: 0.5em;
+        height: 0.5em;
+        border-radius: var(--radius-round);
+        background-color: var(--positive-text);
+        box-shadow: 0 0 0 0.25em
+          color-mix(in lab, var(--positive-text) 18%, transparent);
+      }
+    }
+  }
+</style>

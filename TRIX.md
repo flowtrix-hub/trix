@@ -124,13 +124,16 @@ from `currentcolor`.
 `color-mix(in lab, currentcolor 60%, transparent)`. The palette itself is only
 raw material for `themes.css`: components never name a palette colour, only the
 roles a theme assigns (`--background`, `--text`, `--button-*`), which is why
-they follow a theme change without edits.
+they follow a theme change without edits. Beside `--button-*`, every theme
+sets `--positive-*` and `--caution-*`, a background and a text each, for a
+state that is going well or needs attention; `Badge` and `Tag` fill with them.
 
-The end of `tokens.css` has four groups for the controls themselves:
+The end of `tokens.css` has five groups for the controls themselves:
 `Components — button` (padding, radius and label settings),
-`Components — field` (padding and radius), `Components — card` and
-`Components — tag` (radius). Change `--button-radius`, `--field-padding-block`
-or `--card-radius` there and every button, field or card on the site follows.
+`Components — field` (padding and radius), `Components — card` (radius),
+`Components — tag` and `Components — badge` (padding and radius). Change
+`--button-radius`, `--field-padding-block` or `--card-radius` there and every
+button, field or card on the site follows.
 
 ## Breakpoints
 
@@ -687,7 +690,9 @@ site, a migration included.
 variant of one component; different content is a component of its own. A part
 used in three or more places becomes shared. A variant changes only the look,
 never the content's shape, and bespoke CSS is only for what is truly unique to
-one section.
+one section. The library already holds the parts sites copy most: `Badge` and
+`Tag` for a small label and a keyword, `SectionHeader` for a section's title
+block with its action. Use them rather than writing the look again.
 
 **Take inventory before building a page.** Before writing a section, map each
 element of the design or source to a component in `src/components/` or one of

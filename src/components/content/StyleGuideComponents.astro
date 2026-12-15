@@ -1,6 +1,8 @@
 ---
 import Button from "@/components/Button.astro";
 import Eyebrow from "@/components/typography/Eyebrow.astro";
+import Badge from "@/components/typography/Badge.astro";
+import Tag from "@/components/typography/Tag.astro";
 import Paragraph from "@/components/typography/Paragraph.astro";
 import Choice from "@/components/form/Choice.astro";
 import Input from "@/components/form/Input.astro";
@@ -84,8 +86,8 @@ const capital = (word: string) => word[0].toUpperCase() + word.slice(1);
       </StyleGuideGroup>
 
       <StyleGuideGroup
-        title="Eyebrow"
-        caption="The short label over a heading, as text or as a tag."
+        title="Labels"
+        caption="The short label over a heading, as text or as a tag, then a badge for a state and a tag for a feature."
         variant="cards"
       >
         <StyleGuideItem label="<Eyebrow>" variant="card">
@@ -93,6 +95,20 @@ const capital = (word: string) => word[0].toUpperCase() + word.slice(1);
         </StyleGuideItem>
         <StyleGuideItem label='<Eyebrow variant="tag">' variant="card">
           <Eyebrow variant="tag">Featured</Eyebrow>
+        </StyleGuideItem>
+        <StyleGuideItem label="<Badge>" variant="card">
+          <div class="style-guide-components_row">
+            <Badge>Ready</Badge>
+            <Badge tone="quiet">Preview</Badge>
+            <Badge tone="amber">Draft</Badge>
+            <Badge live>Live</Badge>
+          </div>
+        </StyleGuideItem>
+        <StyleGuideItem label="<Tag>" variant="card">
+          <div class="style-guide-components_row">
+            <Tag>Feature</Tag>
+            <Tag tone="neutral">Step one</Tag>
+          </div>
         </StyleGuideItem>
       </StyleGuideGroup>
 

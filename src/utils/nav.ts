@@ -4,7 +4,12 @@
  */
 import { DEMO_PAGES } from "@/consts.ts";
 
-export type NavItem = { label: string; href: string };
+export type NavItem = {
+  /** The link's text. */
+  label: string;
+  /** Where it goes: a path such as `/about`, or a full URL. */
+  href: string;
+};
 
 export function defaultLinks(): NavItem[] {
   return [
