@@ -1248,6 +1248,43 @@ try {
       await page.waitForTimeout(300);
       assert.notEqual(await offset(), before);
     });
+
+    await it("Modal inside a Marquee: a plain # link opens no dialog", async () => {
+      await page.goto(`${origin}/test/modal-marquee`);
+      // ClientRouter takes the # link as a navigation and swaps the page, which
+      // drops a dialog that opened, so the opening itself is what is counted.
+      await page.evaluate(() => {
+        (window as any).opened = 0;
+        document.addEventListener("modal-open", () => (window as any).opened++);
+      });
+      await page.locator("#hash").click();
+      await page.waitForTimeout(300);
+      assert.equal(await page.evaluate(() => (window as any).opened), 0);
+      assert.equal(
+        await page.evaluate(
+          () => document.querySelectorAll("dialog[open]").length,
+        ),
+        0,
+      );
+    });
+
+    await it("Modal: closeLabel names the close button", async () => {
+      await page.goto(`${origin}/test/modal-marquee`);
+      assert.equal(
+        await page
+          .locator("#worded")
+          .getByRole("button", { name: "Schließen", includeHidden: true })
+          .count(),
+        1,
+      );
+      assert.equal(
+        await page
+          .locator("#in-strip")
+          .getByRole("button", { name: "Close", includeHidden: true })
+          .count(),
+        1,
+      );
+    });
     await it("Marquee: every logo, linked or not, takes the strip's height", async () => {
       await page.goto(`${origin}/test/marquee-logos`);
       const logos = await page

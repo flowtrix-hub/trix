@@ -36,6 +36,9 @@ Screen readers need a name for every modal. Set `label`, or point
 `aria-labelledby` at the id of the modal's own heading. While you develop, the
 dev server warns about a modal that has neither.
 
+`closeLabel` words the close button for screen readers, `Close` unless set; set
+it when the site isn't in English or the words come from a CMS.
+
 Give it an `id`, without which it renders nothing. Then any of these opens it:
 
 - on a button, the attribute `data-modal-open="<id>"`;

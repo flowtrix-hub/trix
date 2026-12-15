@@ -20,6 +20,8 @@ type Props = HTMLAttributes<"dialog"> & {
   cooldownDays?: number;
   /** Design mode: the modal stays open. */
   preview?: boolean;
+  /** Label the close button announces. Defaults to `Close`. */
+  closeLabel?: string;
 };
 
 const {
@@ -30,6 +32,7 @@ const {
   openOnLoad = false,
   cooldownDays,
   preview = false,
+  closeLabel,
   class: className,
   ...rest
 } = Astro.props;
@@ -71,6 +74,7 @@ if (
           class="modal_close"
           emphasis="secondary"
           variant="close"
+          label={closeLabel}
         />
         <div class="modal_scroll" data-modal-scroll>
           <div class="modal_body margin-trim">
@@ -104,6 +108,9 @@ if (
   };
 
   mount(".modal_wrap", (dialog: HTMLDialogElement, signal) => {
+    // Marquee's inert copy of a Modal keeps no id. Without one its openers
+    // include every `a[href="#"]`, and it would open on any of them.
+    if (!dialog.id) return;
     const name = dialog.id;
     const scroller = dialog.querySelector("[data-modal-scroll]");
     const days = Number(dialog.dataset.modalOnLoad);

@@ -1,0 +1,20 @@
+---
+import Layout from "@/layouts/BaseLayout.astro";
+import Section from "@/components/wrapper/Section.astro";
+import Marquee from "@/components/interactive/Marquee.astro";
+import Modal from "@/components/interactive/Modal.astro";
+import Paragraph from "@/components/typography/Paragraph.astro";
+---
+
+<Layout title="Modal inside a Marquee">
+  <Section>
+    <a id="hash" href="#">Back to top</a>
+    <Marquee label="Logos">
+      <Paragraph>Strip</Paragraph>
+      <Modal id="in-strip" label="Details"><Paragraph>Inside</Paragraph></Modal>
+    </Marquee>
+    <Modal id="worded" label="Settings" closeLabel="Schließen"
+      ><Paragraph>Inside</Paragraph></Modal
+    >
+  </Section>
+</Layout>
