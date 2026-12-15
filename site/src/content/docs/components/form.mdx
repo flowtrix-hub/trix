@@ -33,6 +33,18 @@ shows up inside the form, without leaving the page. Either note lands in a
 single status region, which screen readers announce when it changes.
 Without scripts, it is an ordinary HTML form submitted to `action`.
 
+Some endpoints want JSON instead. `send="json"` posts the same fields as a JSON
+object with a `Content-Type: application/json` header. Values stay strings, as
+`FormData` holds them, and a group of checkboxes or a `select multiple` is
+always an array, `[]` when nothing is chosen. A field that `FormData` leaves
+out, such as one in a disabled fieldset, is left out of the object too. JSON
+can't carry a file, so the build stops on a file input in such a form. Without
+scripts, the form still posts urlencoded. A cross-origin endpoint gets a CORS
+preflight first, so point `send="json"` at one you control, a Worker for
+instance. A `method="get"` form, described below, has no body to encode, so
+the build stops on that pairing too; a `demo` form sends nothing, so it is
+exempt.
+
 A field turns invalid on screen at the browser's `:user-invalid` moment: once
 the visitor has moved out of it with an answer that fails, or has tried to
 send. Its `aria-invalid` flips at that same instant, so assistive technology

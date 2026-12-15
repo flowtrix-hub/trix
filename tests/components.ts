@@ -18,7 +18,7 @@
  */
 
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -39,7 +39,9 @@ import {
   parseFragment,
   serialize,
 } from "parse5";
+import { sendProblem, toJson } from "../src/utils/form.ts";
 import {
+  hasFileInput,
   slotContent,
   topElements,
   withoutComments,
@@ -1446,6 +1448,80 @@ try {
       assert.equal(await returned.getAttribute("aria-invalid"), "false");
     });
 
+    await it("Form send=json posts JSON whose groups are arrays", async () => {
+      await page.route("**/api/json", (route) =>
+        route.fulfill({ status: 200 }),
+      );
+      await page.goto(`${origin}/test/form-json`);
+      const request = page.waitForRequest("**/api/json");
+      await page.locator("form").first().getByRole("button").click();
+      const sent = await request;
+      assert.match(sent.headers()["content-type"], /^application\/json/);
+      // The `off` group is absent: its controls are disabled, so FormData
+      // leaves them out, and an empty array would claim the group was sent.
+      assert.deepEqual(JSON.parse(sent.postData()!), {
+        name: "Ada",
+        topic: ["a"],
+        news: "on",
+        pick: "b",
+        tags: ["x"],
+        none: [],
+        hidden: "1",
+        count: "42",
+      });
+      await page.unroute("**/api/json");
+    });
+    await it("Form default still posts multipart", async () => {
+      await page.route("**/api/form", (route) =>
+        route.fulfill({ status: 200 }),
+      );
+      await page.goto(`${origin}/test/form-json`);
+      const request = page.waitForRequest("**/api/form");
+      await page.locator("#plain").getByRole("button").click();
+      assert.match(
+        (await request).headers()["content-type"],
+        /^multipart\/form-data/,
+      );
+      await page.unroute("**/api/form");
+    });
+    await it("Form send=json shows its error note on a 500", async () => {
+      await page.route("**/api/json", (route) =>
+        route.fulfill({ status: 500 }),
+      );
+      await page.goto(`${origin}/test/form-json`);
+      const wrap = page.locator(".form_wrap").first();
+      await wrap.getByRole("button").click();
+      await page.waitForFunction(
+        () =>
+          document.querySelector<HTMLElement>(".form_wrap")?.dataset.state ===
+          "failed",
+      );
+      assert.equal(
+        await wrap.locator(".form_note").textContent(),
+        "That did not send. Please try again.",
+      );
+      assert.ok(await wrap.getByRole("button").isEnabled());
+      await page.unroute("**/api/json");
+    });
+    await it("Form send=json without scripts posts urlencoded", async () => {
+      const bare = await browser.newContext({ javaScriptEnabled: false });
+      try {
+        const plain = await bare.newPage();
+        await plain.route("**/api/json", (route) =>
+          route.fulfill({ status: 200, body: "ok" }),
+        );
+        await plain.goto(`${origin}/test/form-json`);
+        const request = plain.waitForRequest("**/api/json");
+        await plain.locator("form").first().getByRole("button").click();
+        assert.match(
+          (await request).headers()["content-type"],
+          /^application\/x-www-form-urlencoded/,
+        );
+      } finally {
+        await bare.close();
+      }
+    });
+
     await it("Fields: boxed by default, underlined at --field-underline: 1, boxed again without the token", async () => {
       await page.goto(`${origin}/test/fields`);
       const controls = page.locator(".field-control");
@@ -1745,6 +1821,50 @@ try {
       assert.deepEqual(pageRange(1, 4), [1, 2, 3, 4]);
       assert.deepEqual(pageRange(6, 12), [1, "…", 5, 6, 7, "…", 12]);
       assert.deepEqual(pageRange(1, 12, 0, 2), [1, 2, "…", 11, 12]);
+    });
+
+    await it("Form's JSON body: groups become arrays, values stay strings, a file is refused", async () => {
+      assert.deepEqual(
+        toJson([
+          ["a", "1"],
+          ["t", "x"],
+          ["t", "y"],
+        ]),
+        { a: "1", t: ["x", "y"] },
+      );
+      assert.deepEqual(toJson([["t", "x"]], ["t", "none"]), {
+        t: ["x"],
+        none: [],
+      });
+      const proto = toJson([["__proto__", "x"]]);
+      assert.ok(Object.hasOwn(proto, "__proto__"));
+      assert.equal(Object.getPrototypeOf(proto), Object.prototype);
+      assert.deepEqual(toJson([["f", new File([], "")]]), {});
+      assert.throws(
+        () => toJson([["cv", new File(["x"], "a.txt")]]),
+        (error: Error) =>
+          error instanceof TypeError && /cv/.test(error.message),
+      );
+      const form = { tag: "<Form>", send: "json", method: "post", demo: false };
+      assert.equal(
+        sendProblem({ ...form, send: "formdata", hasFile: true }),
+        undefined,
+      );
+      assert.equal(
+        sendProblem({ ...form, demo: true, hasFile: true }),
+        undefined,
+      );
+      assert.equal(sendProblem({ ...form, hasFile: false }), undefined);
+      const file = sendProblem({ ...form, hasFile: true });
+      assert.ok(file?.includes('send="json"') && file.includes("file input"));
+      assert.ok(
+        sendProblem({ ...form, method: "get", hasFile: false })?.includes(
+          'method="get"',
+        ),
+      );
+      assert.ok(hasFileInput('<input type="FILE" name="cv">'));
+      assert.ok(!hasFileInput('<input type="text">'));
+      assert.ok(!hasFileInput("<p>an input of type=file</p>"));
     });
 
     await it("Marquee's copy: an id inside another attribute's value stays text", async () => {
@@ -2672,6 +2792,34 @@ try {
       );
     });
 
+    // A file input in a send="json" form stops the build. It goes before the
+    // CSP rebuild, which replaces dist, and the page is deleted in a finally so
+    // a failed assertion can't leave it to break that rebuild.
+    await it("Form send=json with a file input stops the build", async () => {
+      const bad = join(site, "src/pages/test/form-json-file.astro");
+      writeFileSync(
+        bad,
+        `---
+import Form from "@/components/form/Form.astro";
+---
+<Form action="/api/json" send="json"><input type="file" name="cv" /></Form>
+`,
+      );
+      try {
+        const built = spawnSync("npm", ["run", "build"], {
+          cwd: site,
+          encoding: "utf8",
+        });
+        assert.notEqual(built.status, 0, "the build should stop");
+        assert.ok(
+          (built.stdout + built.stderr).includes('send="json"'),
+          built.stdout + built.stderr,
+        );
+      } finally {
+        rmSync(bad, { force: true });
+      }
+    });
+
     // The same site with the CSP on, and without ClientRouter, which Astro's
     // CSP doesn't support. Anything the policy blocks fails the check.
     edit(
@@ -2711,6 +2859,7 @@ try {
         "/components",
         "/test/tabs-scripts",
         "/test/form-scripts",
+        "/test/form-json",
         "/test/marquee-video",
         "/test/code",
       ]) {

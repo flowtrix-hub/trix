@@ -1,0 +1,43 @@
+---
+import Layout from "@/layouts/BaseLayout.astro";
+import Section from "@/components/wrapper/Section.astro";
+import Form from "@/components/form/Form.astro";
+import Input from "@/components/form/Input.astro";
+import Choice from "@/components/form/Choice.astro";
+import Button from "@/components/Button.astro";
+
+// send="json": groups become arrays, lone boxes stay strings, and a disabled
+// fieldset leaves out what FormData leaves out. The second form is the default.
+---
+
+<Layout title="Form send json">
+  <Section>
+    <Form action="/api/json" send="json">
+      <Input label="Name" name="name" value="Ada" />
+      <Choice label="A" name="topic" value="a" checked />
+      <Choice label="B" name="topic" value="b" />
+      <Choice label="Quiet" name="quiet" />
+      <Choice label="News" name="news" checked />
+      <Choice label="A" type="radio" name="pick" value="a" />
+      <Choice label="B" type="radio" name="pick" value="b" checked />
+      <select multiple name="tags" aria-label="Tags">
+        <option value="x" selected>x</option>
+        <option value="y">y</option>
+      </select>
+      <select multiple name="none" aria-label="None">
+        <option value="x">x</option>
+      </select>
+      <input type="hidden" name="hidden" value="1" />
+      <Input variant="number" name="count" value="42" />
+      <fieldset disabled>
+        <input type="checkbox" name="off" value="1" checked />
+        <input type="checkbox" name="off" value="2" checked />
+      </fieldset>
+      <Button type="submit">Send</Button>
+    </Form>
+    <Form action="/api/form" id="plain">
+      <Input label="Email" name="email" value="a@b.co" />
+      <Button type="submit">Send</Button>
+    </Form>
+  </Section>
+</Layout>

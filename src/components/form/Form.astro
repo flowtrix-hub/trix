@@ -1,6 +1,7 @@
 ---
 import type { HTMLAttributes } from "astro/types";
-import { slotContent } from "@/utils/slots.ts";
+import { hasFileInput, slotContent } from "@/utils/slots.ts";
+import { sendProblem } from "@/utils/form.ts";
 
 interface Props extends HTMLAttributes<"form"> {
   /** Set `false` to output nothing. */
@@ -9,6 +10,8 @@ interface Props extends HTMLAttributes<"form"> {
   name?: string;
   /** URL each submission is posted to. Without it, nothing leaves the page. */
   action?: string;
+  /** How each submission's body is encoded. Defaults to `formdata`. */
+  send?: "formdata" | "json";
   /** Shows the sent note without sending anything, for a form that is only on show. Without `action` or `demo`, the build stops. */
   demo?: boolean;
   /** Text of the confirmation note. */
@@ -21,6 +24,7 @@ const {
   render = true,
   name,
   action,
+  send = "formdata",
   demo = false,
   successMessage = "Thanks — we will be in touch.",
   errorMessage = "That did not send. Please try again.",
@@ -31,11 +35,12 @@ const {
 
 const fields = render ? await slotContent(Astro.slots) : "";
 
+const tag = name ? `<Form name="${name}">` : "<Form>";
+
 // A form that says "sent" while nothing leaves the page loses every message
 // without anyone noticing, so a build stops on one. A GET form with no action
 // loads the current page with its fields in the address, which is its job.
 if (fields && !action && !demo && String(method).toLowerCase() !== "get") {
-  const tag = name ? `<Form name="${name}">` : "<Form>";
   const missing = `[trix] ${tag} has no action, so nothing it sends would arrive.`;
   if (import.meta.env.PROD)
     throw new Error(
@@ -45,6 +50,22 @@ if (fields && !action && !demo && String(method).toLowerCase() !== "get") {
     `${missing} It shows its sent note while you build; the build stops until \`action\` (or \`demo\`) is set.`,
   );
 }
+
+// JSON can't carry a file, and a GET form has no body: the build stops rather
+// than send something other than what `send` says.
+const problem = fields
+  ? sendProblem({
+      tag,
+      send,
+      method: String(method).toLowerCase(),
+      demo,
+      hasFile: hasFileInput(fields),
+    })
+  : undefined;
+if (problem) {
+  if (import.meta.env.PROD) throw new Error(problem);
+  console.warn(`${problem} The build stops until it is fixed.`);
+}
 ---
 
 {
@@ -52,6 +73,7 @@ if (fields && !action && !demo && String(method).toLowerCase() !== "get") {
     <div
       data-state="idle"
       data-endpoint={action}
+      data-send={send === "json" ? "json" : undefined}
       data-demo={demo ? "" : undefined}
       data-sent-text={successMessage}
       data-failed-text={errorMessage}
@@ -74,6 +96,7 @@ if (fields && !action && !demo && String(method).toLowerCase() !== "get") {
 
 <script>
   import { mount } from "@/utils/mount.ts";
+  import { toJson } from "@/utils/form.ts";
 
   type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
@@ -223,7 +246,42 @@ if (fields && !action && !demo && String(method).toLowerCase() !== "get") {
       if (submitter) submitter.disabled = true;
 
       let ok = true;
-      if (url) {
+      if (url && root.dataset.send === "json") {
+        try {
+          // Only what FormData includes: named, enabled controls, which also
+          // leaves out a disabled fieldset's. A box group or a multiple
+          // select is an array even when it is empty or has one.
+          const named = [...form.elements].filter(
+            (el): el is Field => el.matches(":enabled") && !!(el as Field).name,
+          );
+          const boxes = named
+            .filter(
+              (el) => el instanceof HTMLInputElement && el.type === "checkbox",
+            )
+            .map((el) => el.name);
+          const arrays = [
+            ...named
+              .filter((el) => el.matches("select[multiple]"))
+              .map((el) => el.name),
+            ...boxes.filter((n, i) => boxes.indexOf(n) !== i),
+          ];
+          const body = JSON.stringify(toJson(new FormData(form), arrays));
+          ok = await fetch(url, {
+            headers: {
+              Accept: "application/json",
+              "Content-Type": "application/json",
+            },
+            body,
+            method: "POST",
+          }).then(
+            (response) => response.ok,
+            () => false,
+          );
+        } catch (error) {
+          ok = false;
+          reportError(error);
+        }
+      } else if (url) {
         ok = await fetch(url, {
           headers: { Accept: "application/json" },
           body: new FormData(form),

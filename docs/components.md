@@ -84,7 +84,7 @@ anywhere with `gridOverlay`.
 
 | Component                     | Use it for                                       | Variants and key props                                            |
 | ----------------------------- | ------------------------------------------------ | ----------------------------------------------------------------- |
-| `Form/Form`                   | a form with its status messages                  | provider-agnostic `action`                                        |
+| `Form/Form`                   | a form with its status messages                  | provider-agnostic `action` · `send`: formdata, json               |
 | `Form/Fieldset`               | grouped fields                                   | `variant`: stack, columns, thirds, inline                         |
 | `Form/Input`                  | text inputs with the right type and autocomplete | `variant`: text, first-name, last-name, email, phone, … · `error` |
 | `Form/Textarea`, `Form/Range` | long text, sliders                               |                                                                   |
