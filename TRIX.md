@@ -728,6 +728,12 @@ export type Link = {
 };
 ```
 
+**Prop docs** also fails a prop whose type the reader can't see into: one a
+schema gives (`z.infer<…>`, `CollectionEntry<…>`), or one inside a wrapper it
+can't follow (`Pick<Card, "title">[]`). Write the type out field by field as a
+named type, as above; where the data is a collection entry, the page maps the
+entry's fields to the props, as the pages the CMS scaffold writes do.
+
 **Hardcoded copy** fails a text node, or a string the markup prints, of three or
 more words (a number counts as a word; a number alone is never copy) in a
 content, section or chrome component, outside `aria-hidden` and `role="img"`,
@@ -750,11 +756,12 @@ repeated CSS also leaves out `@property` bodies and `@keyframes` steps.
 `npm run snapshot:diff` builds again and names every file that differs. Moving
 copy into props should change nothing but the escaping, since Astro escapes a
 prop's text; `/trix-cms-ready` → Prove names what may differ. `snapshot:diff`
-lists a page that differs only in escaping (`'` against `&#39;`) under "Same
-page after parsing", apart from `changed:`; it still exits 1, so read that list
-and accept it by hand. Script and JSON-LD text, a tag against the same text
-printed as `&lt;b&gt;`, a different doctype and a no-break space against a space
-stay under `changed:`.
+lists a page whose parsed document is the same (it differs only in how the HTML
+is written: escaping such as `'` against `&#39;`, attribute quoting, optional
+tags) under "Same page after parsing", apart from `changed:`; it still exits 1,
+so read that list and accept it by hand. Script and JSON-LD text, a tag against
+the same text printed as `&lt;b&gt;`, a different doctype and a no-break space
+against a space stay under `changed:`.
 
 A site built before 1.3.0 is made CMS-ready by `/trix-cms-ready`: it moves each
 section's copy into props, proves the build unchanged, and switches `CMS_READY`

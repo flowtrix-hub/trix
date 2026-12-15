@@ -84,6 +84,11 @@ something a check rejects, such as two h1s from a migrated source.
   };
   ```
 
+  A prop typed from a schema (`z.infer<…>`, `CollectionEntry<…>`) or inside a
+  wrapper the reader can't follow (`Pick<Card, "title">[]`) fails too: write its
+  type out field by field, and let the page map a collection entry's fields to
+  the props, as the CMS scaffold's pages do.
+
 - **Hardcoded copy** fails on a text node, or a string the markup prints, of
   three or more words (a number counts as a word; a number alone is never
   copy) in a content, section or chrome component, outside `aria-hidden` and
@@ -115,11 +120,12 @@ npm run snapshot:diff
 ```
 
 `snapshot:diff` builds again and names every file that differs. It lists a page
-that differs only in escaping (`'` against `&#39;`) under "Same page after
-parsing", apart from `changed:`; it still exits 1, so read that list and accept
-it by hand. Script and JSON-LD text, a tag against the same text printed as
-`&lt;b&gt;`, a different doctype and a no-break space against a space stay under
-`changed:`.
+whose parsed document is the same (it differs only in how the HTML is written:
+escaping such as `'` against `&#39;`, attribute quoting, optional tags) under
+"Same page after parsing", apart from `changed:`; it still exits 1, so read that
+list and accept it by hand. Script and JSON-LD text, a tag against the same text
+printed as `&lt;b&gt;`, a different doctype and a no-break space against a space
+stay under `changed:`.
 
 ## A site built before 1.3.0
 

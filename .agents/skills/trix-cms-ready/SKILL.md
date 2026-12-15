@@ -172,9 +172,10 @@ Every file must be identical but for three kinds of difference, which stay:
   owner (step 6).
 - **A change the owner chose** in step 6, such as an added `aria-hidden`.
 
-A file under "Same page after parsing" differs only in escaping, such as `'`
-against `&#39;`: check it by eye and note it; every file under `changed:` is a
-real difference and must be explained or fixed.
+A file under "Same page after parsing" parses to the same document: it differs
+only in how the HTML is written, such as escaping (`'` against `&#39;`),
+attribute quoting or optional tags. Check it by eye and note it; every file
+under `changed:` is a real difference and must be explained or fixed.
 
 For every file the diff names, on the list below or not, print the words that
 changed. The built HTML is one long line, so a plain word diff prints the

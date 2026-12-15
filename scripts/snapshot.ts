@@ -9,9 +9,10 @@
  *   options: --dist dist  --to .trix/snapshot
  *
  * diff exits 0 when every file is identical, 1 on any difference (one line
- * per file), 2 when there is no snapshot. An .html file that differs only in
- * escaping (`'` against `&#39;`) is listed on its own under "Same page after
- * parsing", for a person to read; it still exits 1.
+ * per file), 2 when there is no snapshot. An .html file whose parsed document
+ * is the same (it differs only in how the HTML is written: escaping such as
+ * `'` against `&#39;`, attribute quoting, optional tags) is listed on its own
+ * under "Same page after parsing", for a person to read; it still exits 1.
  */
 
 import { cpSync, existsSync, readFileSync, readdirSync, rmSync } from "node:fs";

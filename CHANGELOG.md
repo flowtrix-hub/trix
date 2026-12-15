@@ -20,9 +20,9 @@ The CMS-ready checks, tools, components and docs now do what they say.
   compared with `===`, `!==`, `==` or `!=`. Any other string of three or more
   words in an expression's code is named too: keep a string that is code, such
   as a class list or a lookup key, in the frontmatter.
-- **The no-HTML-props check follows every parameter.** A `set:html` that takes
-  a value from a destructured or typed callback parameter, from the item a
-  `reduce` callback takes as its second parameter, or from a `const` inside the
+- **The no-HTML-props check follows each callback's item.** A `set:html` that
+  takes a value from a callback's first parameter, destructured or typed, from
+  the item a `reduce` callback takes as its second, or from a `const` inside the
   callback is named.
 - **A self-closing `<style />` or `<script />` no longer hides what follows
   it** from the px and copy checks, and a modifier such as `badge--on` counts
@@ -33,13 +33,17 @@ The CMS-ready checks, tools, components and docs now do what they say.
   schema (`z.infer`) or `CollectionEntry` is named as one the reader can't
   read: write its fields out as a named type, one field to a line, here or in a
   file imported by its path. A scalar `CollectionEntry` or `z.infer` prop now
-  shows as an item with no fields. A type inside a wrapper the reader can't
-  follow is named as one it can't read too: write it as `Name[]` over a named
-  type.
-- **`npm run snapshot:diff` lists escaping-only files on their own.** A page
-  that differs only in how it escapes text (`'` against `&#39;`) is listed
-  under `Same page after parsing`, apart from `changed:`. The exit code is 1
-  for any byte difference, so the proof still fails on every change.
+  shows as an item with no fields. A generic object type (`Responsive<Cols>`) is
+  read as an item, and `NonNullable` around an object type as that type. A type
+  inside a wrapper the reader can't follow (`Pick<Card, "title">[]`) is named as
+  one it can't read too: write it as a named type, or as `Name[]` over one for a
+  list.
+- **`npm run snapshot:diff` lists pages that parse the same on their own.** A
+  page whose parsed document is the same, so that it differs only in how the
+  HTML is written (escaping such as `'` against `&#39;`, attribute quoting,
+  optional tags), is listed under `Same page after parsing`, apart from
+  `changed:`. The exit code is 1 for any byte difference, so the proof still
+  fails on every change.
 - **`npm run cms:guide` formats its first run** with the site's own Prettier
   settings and `.editorconfig`, and keeps the line endings of the file it
   writes.
