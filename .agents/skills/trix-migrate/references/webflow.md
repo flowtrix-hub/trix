@@ -764,6 +764,8 @@ attribute in `src/`.
 ### Embeds and scripts
 
 - Move each embed into the component it acts on; a page never gets one.
+- A YouTube iframe stays an iframe, as the source has it. `<Video youtube>`
+  replaces it only on the owner's yes.
 - For `u-embed-css` and `u-embed-js`, delete the wrapper div and put the code in
   the target component.
 - The site's own scripts are relocated with their logic unchanged. An embed
@@ -1063,12 +1065,13 @@ node .agents/skills/trix-migrate/scripts/webflow-scan-export.mjs <export-dir> [-
 | `w-nav`                    | `global/Nav.astro`                                                |
 | `w-form`                   | `form/Form.astro`                                                 |
 | `w-richtext`               | `typography/RichText.astro`                                       |
-| `w-lightbox`               | `— no Trix equivalent: rebuild it on Modal, as it behaves`        |
+| `w-lightbox`               | `media/Img.astro lightbox; a set that steps: rebuild it on Modal` |
 | `w-commerce`, `w-checkout` | `— ecommerce, with no Trix equivalent: scope it before migrating` |
 
-A `w-lightbox` stays: rebuild it as a component of our own on
-`interactive/Modal`, opening the same images the same way. Dropping it, as the
-scanner's line offers, takes the owner's yes.
+A single-picture `w-lightbox` becomes `<Img lightbox>`, with `caption` where
+the source shows one. A grouped one, stepping through a set, stays: rebuild it
+on `interactive/Modal` with a `Slider` inside, opening the same images the same
+way. Dropping either takes the owner's yes.
 
 ### `split-css.mjs`
 

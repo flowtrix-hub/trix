@@ -46,6 +46,18 @@ type Props = SeoProps & {
    */
   overlap?: boolean;
   /**
+   * How the nav's background shows: clear at the top of the page and filled
+   * in as it scrolls, for a page with `overlap`, or always. Passed to `Nav`
+   * as `fill`.
+   */
+  navFill?: "solid" | "scroll";
+  /**
+   * Holds the nav in one theme, as `Section`'s `theme` holds a block. With
+   * `navFill="scroll"`, set it to the first section's theme so the links read
+   * over it. Passed to `Nav` as `theme`.
+   */
+  navTheme?: "inherit" | Theme;
+  /**
    * Adds the layout-grid overlay, shown and hidden with Shift+G. On while
    * developing, left out of production builds unless a page asks for it.
    */
@@ -56,6 +68,8 @@ type Props = SeoProps & {
 // color scheme from it.
 const {
   overlap = false,
+  navFill = "solid",
+  navTheme = "inherit",
   gridOverlay = import.meta.env.DEV,
   ...seo
 } = Astro.props;
@@ -83,7 +97,7 @@ const fixedMode = COLOR_MODE === "auto" ? undefined : COLOR_MODE;
   <body>
     {/* First in the body, so the first Tab press lands on it. */}
     {SKIP_LINK && <SkipLink />}
-    <Nav overlap={overlap} />
+    <Nav overlap={overlap} fill={navFill} theme={navTheme} />
     {/* The skip link's target. The link makes it focusable when used. */}
     <main id="main">
       <slot />

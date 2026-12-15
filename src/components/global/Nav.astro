@@ -6,12 +6,17 @@ import Button from "@/components/Button.astro";
 import logo from "@/assets/logo/logo.svg";
 import { SITE_NAME, STICKY_NAV, THEME_TOGGLE } from "@/consts.ts";
 import { type NavItem, defaultLinks } from "@/utils/nav.ts";
+import type { Theme } from "@/styles/generated/tokens.ts";
 
 interface Props {
   /** Set `false` to output nothing. */
   render?: boolean;
   /** Turn on when the first section runs behind the bar, as a full-bleed hero does; that section then needs `paddingTop="navoverlap"`. */
   overlap?: boolean;
+  /** How the bar's background shows: always, or clear at the top of the page and filled in as it scrolls, for a bar with `overlap`. Defaults to `solid`. */
+  fill?: "solid" | "scroll";
+  /** Colour theme of this block; nested content follows it. */
+  theme?: "inherit" | Theme;
   /** The menu's links, in order. Defaults to the home page, and the demo pages while `DEMO_PAGES` is on. */
   links?: NavItem[];
   /** A button after the links, such as "Book a call". */
@@ -27,6 +32,8 @@ interface Props {
 const {
   render = true,
   overlap = false,
+  fill = "solid",
+  theme = "inherit",
   links = defaultLinks(),
   cta,
   menuLabel = "Menu",
@@ -41,7 +48,13 @@ const Main = hasMenu ? "nav" : "div";
 {
   render && (
     <header
-      class:list={["nav_wrap", STICKY_NAV && "sticky", overlap && "overlap"]}
+      class:list={[
+        "nav_wrap",
+        STICKY_NAV && "sticky",
+        overlap && "overlap",
+        fill === "scroll" && "fill-scroll",
+        theme !== "inherit" && `theme-${theme}`,
+      ]}
     >
       <div class="nav_inner">
         <a class="nav_logo" href="/" aria-label={SITE_NAME}>
@@ -111,11 +124,13 @@ const Main = hasMenu ? "nav" : "div";
     fit();
     wide.addEventListener("change", fit, { signal });
 
-    // Following a link shuts the menu; the navigation itself goes ahead.
+    // Following a link shuts the menu; the navigation itself goes ahead. A
+    // link that opens a Modal is left to the browser, which shuts the menu
+    // for a dialog elsewhere and keeps it open behind one inside it.
     menu.addEventListener("click", ({ target }) => {
       if (
         target instanceof Element &&
-        target.closest("a") &&
+        target.closest("a:not([data-modal-open])") &&
         menu.matches(":popover-open")
       )
         menu.hidePopover();
@@ -151,6 +166,45 @@ const Main = hasMenu ? "nav" : "div";
 
       &.overlap.sticky {
         position: fixed;
+      }
+    }
+
+    /* Fill on scroll: clear at the top, filled over the bar's own height */
+
+    .nav_wrap.fill-scroll {
+      background-color: transparent;
+      border-bottom-color: transparent;
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset: 0 0 calc(var(--border-width) * -1);
+        z-index: -1;
+        background-color: var(--background);
+        border-bottom: var(--border-width) solid var(--border);
+        pointer-events: none;
+      }
+
+      /* An open menu or panel in the bar always has the filled bar behind it. */
+      &:has(:popover-open)::before {
+        animation-name: none;
+      }
+    }
+
+    @supports (animation-timeline: scroll()) {
+      .nav_wrap.fill-scroll::before {
+        animation-name: nav-fill;
+        animation-duration: auto;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: scroll(root block);
+        animation-range: 0 var(--nav-height);
+      }
+    }
+
+    @keyframes nav-fill {
+      from {
+        opacity: 0;
       }
     }
 

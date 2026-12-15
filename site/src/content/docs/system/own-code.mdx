@@ -76,7 +76,10 @@ recommends:
 embed and a form backend are services the owner chose. They load through
 [cookie consent](/docs/guides/cookie-consent) and the
 [Content Security Policy](/docs/guides/deploying#a-content-security-policy), never as a
-`<script>` in a component.
+`<script>` in a component. `Video youtube` is the one embed Trix builds in.
+Nothing loads from YouTube until the visitor presses play; the press loads the
+player from youtube-nocookie.com. With consent installed it is listed as
+loading on click (`/trix-consent`).
 
 **An exception is the owner's decision.** Something that can't reasonably be
 built — a WebGL scene, a Lottie animation the design ships — is allowed by

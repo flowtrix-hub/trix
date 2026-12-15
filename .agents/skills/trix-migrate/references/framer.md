@@ -72,7 +72,8 @@ at a breakpoint token. Fluid values between the breakpoints (what Trix's
 - **Rich text** from the CMS becomes Markdown or sanitized HTML inside
   `typography/RichText`.
 - **Embeds and code components** — read each one; most are an iframe or a
-  small script that becomes a component's own `<script>`.
+  small script that becomes a component's own `<script>`. A YouTube iframe
+  stays as it is; `<Video youtube>` only on the owner's yes.
 
 ## Motion
 

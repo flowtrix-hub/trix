@@ -59,6 +59,8 @@ interface Props {
 const { render = true } = Astro.props;
 
 const headline = "Every component in its common variants";
+// A placeholder until the owner names the demo video.
+const PLACEHOLDER_YOUTUBE_ID = "M7lc1UVf-VE";
 const sentence =
   "Change a token or a component default and this page shows the result straight away.";
 // Long on purpose: the column has to outlast the image beside it.
@@ -856,6 +858,16 @@ const questions = [
       </Section>
 
       <Section paddingTop="small" paddingBottom="small">
+        <Eyebrow>video · youtube</Eyebrow>
+        <Video
+          youtube={PLACEHOLDER_YOUTUBE_ID}
+          poster={bg}
+          title={headline}
+          variant="16-9"
+        />
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
         <ContentWrapper>
           <Eyebrow>rich text</Eyebrow>
           <RichText maxWidth={60}>
@@ -971,6 +983,18 @@ const questions = [
           </ButtonWrapper>
         </ContentWrapper>
       </Modal>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <Eyebrow>img · lightbox</Eyebrow>
+        <Img
+          src={bg}
+          alt=""
+          lightbox
+          caption={sentence}
+          variant="constrained"
+          width={480}
+        />
+      </Section>
     </>
   )
 }

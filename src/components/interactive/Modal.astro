@@ -11,7 +11,7 @@ type Props = HTMLAttributes<"dialog"> & {
   /** Accessible name. */
   label?: string;
   /** How the modal sits on the screen. */
-  variant?: "small" | "side-panel" | "full-screen";
+  variant?: "small" | "side-panel" | "full-screen" | "lightbox";
   /** Opens as the page loads, for a newsletter sign-up or an announcement. */
   openOnLoad?: boolean;
   /** Days an `openOnLoad` modal stays shut once closed. Without it, it opens on every visit.
@@ -63,7 +63,13 @@ if (
   render && id && inner && (
     <dialog
       id={id}
-      class:list={["modal_wrap", look, { preview }, className]}
+      class:list={[
+        "modal_wrap",
+        look,
+        variant === "lightbox" && "theme-dark",
+        { preview },
+        className,
+      ]}
       aria-label={label}
       data-modal-on-load={onLoad}
       {...rest}
@@ -118,6 +124,12 @@ if (
     const openers = `[data-modal-open="${name}"], a[href="#${name}"]`;
     let returnTo: HTMLElement | null = null;
     let downOnSelf = false;
+    // A lightbox's body fills the screen around its picture, so it is that
+    // space too. Not its scroller: the body fills that, and a press on the
+    // scroller itself is on its scrollbar.
+    const around: (EventTarget | null)[] = [dialog];
+    const body = dialog.querySelector(".modal_body");
+    if (dialog.classList.contains("lightbox") && body) around.push(body);
 
     const announce = (type: string) =>
       dialog.dispatchEvent(new CustomEvent(type, { bubbles: true }));
@@ -142,18 +154,23 @@ if (
       announce("modal-close");
     });
 
-    // The dialog fills the screen, so the dialog itself is the space around
-    // the content. Pressing and releasing there closes it; a drag that only
-    // starts or ends there does not.
+    // The dialog fills the screen, so the dialog itself, with a lightbox's
+    // body, is the space around the content. Pressing and releasing there
+    // closes it; a drag that only starts or ends there does not.
     dialog.addEventListener("pointerdown", ({ target }) => {
-      downOnSelf = target === dialog;
+      downOnSelf = around.includes(target);
     });
     dialog.addEventListener("pointerup", ({ target }) => {
-      if (downOnSelf && target === dialog) dialog.close();
+      if (downOnSelf && around.includes(target)) dialog.close();
       downOnSelf = false;
     });
+    // Only its own close controls: a dialog inside it, such as a lightbox's,
+    // has its own.
     dialog.addEventListener("click", ({ target }) => {
-      if (target instanceof Element && target.closest("[data-modal-close]"))
+      if (
+        target instanceof Element &&
+        target.closest("[data-modal-close]")?.closest("dialog") === dialog
+      )
         dialog.close();
     });
 
@@ -161,6 +178,14 @@ if (
       const { target } = event;
       const via = target instanceof Element ? target.closest(openers) : null;
       if (!via) return;
+      // A modified press on a link to a file opens that file, as a link does.
+      if (
+        via instanceof HTMLAnchorElement &&
+        via.hasAttribute("href") &&
+        !via.getAttribute("href")!.startsWith("#") &&
+        (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      )
+        return;
       show(via);
       event.preventDefault();
     };
@@ -267,12 +292,31 @@ if (
       justify-content: end;
     }
 
-    .modal_wrap.full-screen {
+    .modal_wrap:is(.full-screen, .lightbox) {
       --_from: 0 0;
       --_body: 0 2rem;
       --_room: 100dvh;
       padding: 0;
       align-items: stretch;
+    }
+
+    /* Lightbox: a picture on a dark scrim, with no panel */
+
+    .modal_wrap.lightbox {
+      --_backdrop: color-mix(in lab, black 85%, transparent);
+    }
+
+    /* No panel: the body around the picture is the dark space, where a
+       press closes the dialog and a wheel or swipe scrolls a long caption. */
+    .modal_wrap.lightbox .modal_content {
+      background: none;
+    }
+
+    /* Not a YouTube Video's poster, which covers its frame. */
+    .modal_wrap.lightbox .modal_body :is(img, video):not(.video_poster) {
+      width: auto;
+      height: auto;
+      margin-inline: auto;
     }
 
     /* Content */
@@ -297,7 +341,7 @@ if (
       border-radius: 0;
     }
 
-    .modal_wrap.full-screen .modal_content {
+    .modal_wrap:is(.full-screen, .lightbox) .modal_content {
       max-width: none;
       max-height: none;
       border-radius: 0;
@@ -329,7 +373,7 @@ if (
       overscroll-behavior: contain;
     }
 
-    .modal_wrap.full-screen .modal_scroll {
+    .modal_wrap:is(.full-screen, .lightbox) .modal_scroll {
       height: 100%;
     }
 
@@ -346,7 +390,7 @@ if (
       object-fit: contain;
     }
 
-    .modal_wrap.full-screen .modal_body {
+    .modal_wrap:is(.full-screen, .lightbox) .modal_body {
       min-height: 100%;
       display: grid;
       align-content: center;

@@ -403,7 +403,10 @@ Chrome, Firefox, WebKit and Safari.
 Services the owner picks, such as analytics, a tag manager, a chat widget, a
 video or map embed or a form backend, are outside this rule. They come in
 through consent (`/trix-consent`) and the Content Security Policy, never as a
-`<script>` inside a component.
+`<script>` inside a component. `Video youtube` is the one embed Trix builds in.
+Nothing loads from YouTube until the visitor presses play; the press loads the
+player from youtube-nocookie.com. With consent installed it is listed as
+loading on click (`/trix-consent`).
 
 An exception is a decision, made only when something can't be built in-house: a
 WebGL scene, a Lottie animation the design supplies, a consent product the
@@ -442,7 +445,8 @@ Its messages quote this section's heading, so the heading must not change.
 carries a policy that limits scripts and stylesheets to the site's own origin,
 and each third-party script's origin has to be added to `astro.config.mjs` →
 `security.csp.scriptDirective.resources`. `<ClientRouter />` stops working with
-CSP on.
+CSP on. A site that adds `frame-src` or `default-src` lists
+`https://www.youtube-nocookie.com` there for `Video youtube`.
 
 ## Checks
 

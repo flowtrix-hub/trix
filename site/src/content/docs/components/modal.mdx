@@ -29,8 +29,9 @@ Underneath is a native `<dialog>`. Once it is open, focus stays inside it,
 nothing else on the page can be reached, and the page behind holds still
 instead of scrolling along. The Escape key, the close control or a click
 anywhere outside the panel dismisses it, and focus goes back to the element
-that opened it. `variant` picks its size: `small`, the default, `side-panel` or
-`full-screen`.
+that opened it. `variant` picks its size: `small`, the default, `side-panel`,
+`full-screen`, or `lightbox`, a picture on a dark scrim with no panel, the look
+`Img lightbox` uses.
 
 Screen readers need a name for every modal. Set `label`, or point
 `aria-labelledby` at the id of the modal's own heading. While you develop, the
@@ -44,6 +45,12 @@ Give it an `id`, without which it renders nothing. Then any of these opens it:
 - on a button, the attribute `data-modal-open="<id>"`;
 - on a link, an `href` of `#<id>`;
 - in the page's address, `?modal=<id>`, which suits a link sent by email.
+
+A link with an address of its own that also opens a modal, such as
+`<Button element="link" href="/signup" data-modal-open="signup">`, follows that
+address when Cmd, Ctrl, Shift or Alt is held, as any link does, so it can open
+in a new tab. Without an `href`, or with a `#` one, every press opens the
+dialog.
 
 ## Pictures and video
 

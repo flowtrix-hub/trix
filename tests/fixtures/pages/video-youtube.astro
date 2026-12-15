@@ -1,0 +1,93 @@
+---
+import Layout from "@/layouts/BaseLayout.astro";
+import Section from "@/components/wrapper/Section.astro";
+import Video from "@/components/media/Video.astro";
+import Modal from "@/components/interactive/Modal.astro";
+import Button from "@/components/Button.astro";
+import bg from "@/assets/shared/graphics/background.svg";
+import tall from "./_tall.jpg";
+
+// Every common shape of the same video's address.
+const ids = [
+  "M7lc1UVf-VE",
+  " M7lc1UVf-VE ",
+  "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+  "https://www.youtube.com/watch?v=M7lc1UVf-VE&t=42s",
+  "https://www.youtube.com/watch?list=PL1&v=M7lc1UVf-VE",
+  "https://m.youtube.com/watch?v=M7lc1UVf-VE",
+  "youtube.com/watch?v=M7lc1UVf-VE",
+  "https://youtu.be/M7lc1UVf-VE?si=abc",
+  "https://www.youtube.com/embed/M7lc1UVf-VE",
+  "https://www.youtube-nocookie.com/embed/M7lc1UVf-VE?rel=0",
+  "https://www.youtube.com/shorts/M7lc1UVf-VE",
+  "https://www.youtube.com/live/M7lc1UVf-VE",
+];
+// None of these is a video: each outputs nothing.
+const junk = [
+  "",
+  "not a video",
+  "M7lc1UVf-VE1",
+  "https://vimeo.com/76979871",
+  "https://www.youtube.com/watch?v=<script>",
+  "https://evil.example/watch?v=M7lc1UVf-VE",
+  "javascript:alert(1)",
+  "https://www.youtube.com/embed/videoseries?list=PL1",
+  "https://www.youtube.com/embed/live_stream?channel=UC1",
+  "videoseries",
+  "live_stream",
+];
+// Optional fields, as a CMS gives them: one filled in, one left empty.
+const cms: { video?: string }[] = [{ video: "M7lc1UVf-VE" }, {}];
+---
+
+<Layout title="Video youtube">
+  {
+    /* Straight in a container, as on most pages; narrow enough that the whole
+       4:5 frame fits a 900px-tall screen, and first, so nothing above it
+       moves it while a test measures it. */
+  }
+  <Section id="posted" containerAttrs={{ style: "max-width: 24rem" }}>
+    <Video
+      youtube="https://www.youtube.com/watch?v=M7lc1UVf-VE&t=42s"
+      poster={bg}
+      title="Trix tour"
+      variant="4-5"
+    />
+  </Section>
+  <Section>
+    <div id="bare" class="width-full">
+      <Video youtube="M7lc1UVf-VE" title="Trix tour" />
+    </div>
+    <div id="custom" class="width-full">
+      <Video
+        youtube="M7lc1UVf-VE"
+        variant="custom"
+        ratio="7 / 3"
+        playLabel="Abspielen"
+      />
+    </div>
+    <div id="untitled" class="width-full">
+      <Video youtube="M7lc1UVf-VE" title="" />
+    </div>
+    <div id="ids" class="width-full">
+      {ids.map((a) => <Video title="x" youtube={a} />)}
+    </div>
+    <div id="junk">{junk.map((a) => <Video youtube={a} />)}</div>
+    <div id="file">
+      <Video src="/video/demo.webm" title="Demo clip" autoplay={false} />
+    </div>
+    <div id="cms" class="width-full">
+      {cms.map((entry) => <Video youtube={entry.video} title="From a CMS" />)}
+    </div>
+  </Section>
+  <Section id="modals">
+    <Button id="open-film" data-modal-open="film">Film</Button>
+    <Modal id="film" label="Film">
+      <Video youtube="M7lc1UVf-VE" poster={tall} title="In a Modal" />
+    </Modal>
+    <Button id="open-film-large" data-modal-open="film-large">Large</Button>
+    <Modal id="film-large" label="Large film" variant="lightbox">
+      <Video youtube="M7lc1UVf-VE" poster={tall} title="In a lightbox" />
+    </Modal>
+  </Section>
+</Layout>

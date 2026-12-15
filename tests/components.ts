@@ -1118,6 +1118,190 @@ try {
       await page.goto(`${origin}/test/img-alt`);
       assert.equal(await page.locator('nav[aria-label="Main"]').count(), 1);
     });
+    // Nav fill. `navBefore` reads the bar's ::before after two frames, which
+    // a scroll-driven animation needs to settle.
+    const navBefore = (...props: string[]) =>
+      page.evaluate(async (names) => {
+        await new Promise(requestAnimationFrame);
+        await new Promise(requestAnimationFrame);
+        const style = getComputedStyle(
+          document.querySelector(".nav_wrap")!,
+          "::before",
+        );
+        return names.map((name) => style.getPropertyValue(name));
+      }, props);
+    const navHeader = (prop: string) =>
+      page.evaluate((name) => {
+        const bar = document.querySelector(".nav_wrap")!;
+        return getComputedStyle(bar).getPropertyValue(name);
+      }, prop);
+    await it("Nav fill: by default the bar is as before", async () => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      const classes = () =>
+        page.locator(".nav_wrap").evaluate((bar) => [...bar.classList]);
+      await page.goto(`${origin}/`);
+      assert.deepEqual(await classes(), ["nav_wrap", "sticky"]);
+      await page.goto(`${origin}/404`);
+      assert.deepEqual(await classes(), ["nav_wrap", "sticky", "overlap"]);
+      assert.deepEqual(await navBefore("content"), ["none"]);
+      assert.notEqual(await navHeader("background-color"), "rgba(0, 0, 0, 0)");
+    });
+    await it("Nav fill: a scroll-filled bar is clear at the top and filled once the page scrolls", async () => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(`${origin}/test/nav-fill`);
+      const classes = await page
+        .locator(".nav_wrap")
+        .evaluate((bar) => [...bar.classList]);
+      assert.ok(classes.includes("fill-scroll"), "fill-scroll");
+      assert.ok(classes.includes("theme-dark"), "theme-dark");
+      const [top, name, duration] = await navBefore(
+        "opacity",
+        "animation-name",
+        "animation-duration",
+      );
+      assert.equal(await navHeader("background-color"), "rgba(0, 0, 0, 0)");
+      assert.equal(top, "0");
+      assert.equal(name, "nav-fill");
+      assert.notEqual(duration, "0s", "longhands keep the auto duration");
+      // The fill is a ramp over the bar's height (80px), not a switch.
+      await page.evaluate(() => scrollTo(0, 40));
+      const [half] = await navBefore("opacity");
+      assert.ok(+half > 0 && +half < 1, `mid-scroll opacity ${half}`);
+      await page.evaluate(() => scrollTo(0, 400));
+      assert.deepEqual(await navBefore("opacity"), ["1"]);
+      assert.equal(await navHeader("background-color"), "rgba(0, 0, 0, 0)");
+      assert.equal(
+        await navHeader("color"),
+        await page
+          .locator("#hero")
+          .evaluate((hero) => getComputedStyle(hero).color),
+      );
+    });
+    // Each visit to the fixture has its own query: revisiting an address can
+    // restore its scroll.
+    await it("Nav fill: the open phone menu keeps the bar filled at the top", async () => {
+      await page.setViewportSize({ width: 375, height: 800 });
+      await page.goto(`${origin}/test/nav-fill?menu`);
+      assert.equal(await page.evaluate(() => scrollY), 0);
+      assert.deepEqual(await navBefore("opacity"), ["0"], "closed");
+      await page.click(".nav_toggle");
+      await page.waitForSelector('.nav_toggle[aria-expanded="true"]');
+      assert.deepEqual(await navBefore("opacity"), ["1"], "open");
+      await page.keyboard.press("Escape");
+      await page.waitForSelector('.nav_toggle[aria-expanded="false"]');
+      assert.equal(
+        await page
+          .locator(".nav_menu")
+          .evaluate((menu) => menu.matches(":popover-open")),
+        false,
+      );
+      assert.deepEqual(await navBefore("opacity"), ["0"], "closed again");
+    });
+    await it("Nav fill: a panel open in the bar on a wide screen keeps it filled", async () => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(`${origin}/test/nav-fill?panel`);
+      assert.equal(await page.evaluate(() => scrollY), 0);
+      await page.evaluate(() => {
+        const panel = document.createElement("div");
+        panel.popover = "manual";
+        panel.textContent = "Panel";
+        document.querySelector(".nav_inner")!.append(panel);
+        panel.showPopover();
+      });
+      assert.deepEqual(await navBefore("opacity"), ["1"], "open");
+      await page.evaluate(() =>
+        document
+          .querySelector<HTMLElement>(".nav_inner > [popover]")!
+          .hidePopover(),
+      );
+      assert.deepEqual(await navBefore("opacity"), ["0"], "closed");
+      await page.evaluate(() =>
+        document.querySelector(".nav_inner > [popover]")!.remove(),
+      );
+      await page.setViewportSize({ width: 1280, height: 800 });
+    });
+    // A site puts these in its Nav by hand; here the fixture's are moved in.
+    const navMoveIn = (selector: string) =>
+      page.evaluate((selector) => {
+        const item = document.createElement("li");
+        item.append(document.querySelector(selector)!);
+        document.querySelector(".nav_links")!.append(item);
+      }, selector);
+    const navOpen = async () => {
+      await page.click(".nav_toggle");
+      await page.waitForSelector('.nav_toggle[aria-expanded="true"]');
+    };
+    await it("Nav: a lightbox in the phone menu opens in view and closes as usual, the menu open behind it", async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      try {
+        for (const [where, selector] of [
+          ["in the menu", "#public .image_lightbox"],
+          ["in a menu Dropdown", "#group .dropdown_wrap"],
+        ] as const) {
+          await page.goto(
+            `${origin}/test/lightbox?${where.replaceAll(" ", "-")}`,
+          );
+          await navMoveIn(selector);
+          await navOpen();
+          if (selector.includes("dropdown"))
+            await page.click(".nav_links .dropdown_toggle");
+          const link = page.locator(".nav_links .image_open");
+          const id = (await link.getAttribute("data-modal-open"))!;
+          await link.click();
+          await page.waitForFunction(
+            (id) => (document.getElementById(id) as HTMLDialogElement).open,
+            id,
+            { timeout: 5000 },
+          );
+          // Past the menu's own closing fade, had it begun one.
+          await page.waitForTimeout(400);
+          const seen = await page.evaluate((id) => {
+            const { width, height } = document
+              .getElementById(id)!
+              .getBoundingClientRect();
+            const menu = document.querySelector(".nav_menu")!;
+            return { width, height, menu: menu.matches(":popover-open") };
+          }, id);
+          assert.ok(
+            seen.width > 0 && seen.height > 0,
+            `${where}: the dialog is ${seen.width}×${seen.height}`,
+          );
+          assert.ok(seen.menu, `${where}: the menu stays open`);
+          await page.locator(`#${id} .modal_close`).click();
+          await page.waitForFunction(
+            (id) =>
+              !(document.getElementById(id) as HTMLDialogElement).open &&
+              document.activeElement ===
+                document.querySelector(".nav_links .image_open"),
+            id,
+            { timeout: 5000 },
+          );
+        }
+        // (guard) A link in the menu to a Modal elsewhere on the page: the
+        // browser closes the menu as the dialog opens, as Nav used to.
+        await page.goto(`${origin}/test/lightbox?nav-page`);
+        await navMoveIn("#hrefless");
+        await navOpen();
+        await page.click("#hrefless");
+        await page.waitForFunction(
+          () =>
+            (document.getElementById("hrefless-modal") as HTMLDialogElement)
+              .open,
+          null,
+          { timeout: 5000 },
+        );
+        assert.equal(
+          await page
+            .locator(".nav_menu")
+            .evaluate((menu) => menu.matches(":popover-open")),
+          false,
+          "a Modal outside the menu closes it",
+        );
+        await page.keyboard.press("Escape");
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
+    });
     await it("tab labels in any script: the page opens at the top", async () => {
       await page.goto(`${origin}/test/tabs-scripts`);
       await page.waitForTimeout(300);
@@ -1236,6 +1420,401 @@ try {
           .evaluate((video: HTMLVideoElement) => video.paused),
         true,
       );
+    });
+    await it("a YouTube Video in a Marquee takes the strip's height, as a file Video does", async () => {
+      await page.goto(`${origin}/test/marquee-video`);
+      const [file, youtube] = await page.evaluate(() =>
+        ["video", ".video.youtube"].map((selector) => {
+          const { width, height } = document
+            .querySelector(`.marquee_panel:first-child > ${selector}`)!
+            .getBoundingClientRect();
+          return { width, height };
+        }),
+      );
+      for (const key of ["width", "height"] as const)
+        assert.ok(
+          Math.abs(file[key] - youtube[key]) <= 0.5,
+          `${key}: ${youtube[key]} against ${file[key]}`,
+        );
+    });
+
+    // No test reaches the network: youtube-nocookie.com gets a stub, and every
+    // other request off the test server is aborted. `page.unroute` matches by
+    // reference, so route and unroute pass these same two functions.
+    const ytbExternal = (url: URL) => url.origin !== origin;
+    const ytbAnswer = (
+      route: Parameters<Parameters<typeof page.route>[1]>[0],
+    ) =>
+      route.request().url().startsWith("https://www.youtube-nocookie.com/")
+        ? route.fulfill({
+            contentType: "text/html",
+            body: "<!doctype html><title>stub</title>",
+          })
+        : route.abort();
+    await it("Video youtube: every common address gives the same id; anything else outputs nothing", async () => {
+      await page.route(ytbExternal, ytbAnswer);
+      try {
+        await page.goto(`${origin}/test/video-youtube`);
+        const ids = await page
+          .locator("#ids [data-video-youtube]")
+          .evaluateAll((all) =>
+            all.map((frame) => frame.getAttribute("data-video-youtube")),
+          );
+        assert.deepEqual(ids, Array(12).fill("M7lc1UVf-VE"));
+        assert.equal(await page.locator("#junk *:not(script)").count(), 0);
+      } finally {
+        await page.unroute(ytbExternal, ytbAnswer);
+      }
+    });
+    await it("Video youtube: nothing loads from YouTube until play is pressed; then the player loads, focused, in the same frame", async () => {
+      const urls: string[] = [];
+      const record = (request: { url(): string }) => urls.push(request.url());
+      await page.route(ytbExternal, ytbAnswer);
+      page.on("request", record);
+      try {
+        await page.goto(`${origin}/test/video-youtube`);
+        const google = () =>
+          urls.filter((u) => {
+            const url = new URL(u);
+            return (
+              url.origin !== origin &&
+              /youtube|ytimg|google|doubleclick/i.test(url.hostname)
+            );
+          });
+        assert.deepEqual(google(), [], "requested on load");
+        assert.equal(await page.locator("iframe").count(), 0);
+        const frame = page.locator("#posted .video");
+        const play = page.locator("#posted .video_play");
+        await frame.scrollIntoViewIfNeeded();
+        await play.hover();
+        await page.waitForTimeout(500);
+        assert.deepEqual(google(), [], "requested on scroll or hover");
+        const before = (await frame.boundingBox())!;
+        const nocookie = page.waitForRequest(
+          (request) =>
+            request
+              .url()
+              .startsWith(
+                "https://www.youtube-nocookie.com/embed/M7lc1UVf-VE?",
+              ),
+          { timeout: 5000 },
+        );
+        await play.click();
+        await nocookie;
+        const player = await frame.evaluate((el) => {
+          const iframe = el.firstElementChild!;
+          return {
+            children: el.children.length,
+            tag: iframe.tagName,
+            attributes: Object.fromEntries(
+              [...iframe.attributes].map((a) => [a.name, a.value]),
+            ),
+            focused: document.activeElement === iframe,
+          };
+        });
+        assert.deepEqual(player, {
+          children: 1,
+          tag: "IFRAME",
+          attributes: {
+            src: "https://www.youtube-nocookie.com/embed/M7lc1UVf-VE?autoplay=1&rel=0&playsinline=1",
+            title: "Trix tour",
+            allow: "autoplay; encrypted-media; picture-in-picture; fullscreen",
+            allowfullscreen: "",
+            referrerpolicy: "strict-origin-when-cross-origin",
+          },
+          focused: true,
+        });
+        const after = (await frame.boundingBox())!;
+        for (const key of ["x", "y", "width", "height"] as const)
+          assert.ok(
+            Math.abs(after[key] - before[key]) <= 1,
+            `${key}: ${before[key]} → ${after[key]}`,
+          );
+        assert.ok(
+          Math.abs(after.width / after.height - 0.8) <= 0.01,
+          `ratio ${after.width / after.height}`,
+        );
+      } finally {
+        page.off("request", record);
+        await page.unroute(ytbExternal, ytbAnswer);
+      }
+    });
+    await it("Video youtube: an empty title still names the player", async () => {
+      await page.route(ytbExternal, ytbAnswer);
+      try {
+        await page.goto(`${origin}/test/video-youtube`);
+        const play = page.locator("#untitled .video_play");
+        assert.equal(await play.getAttribute("aria-label"), "Play video");
+        await play.click();
+        assert.equal(
+          await page.locator("#untitled iframe").getAttribute("title"),
+          "YouTube",
+        );
+      } finally {
+        await page.unroute(ytbExternal, ytbAnswer);
+      }
+    });
+    await it("Video youtube: a poster YouTube serves is caught, for the dev notice", async () => {
+      const { youtubeHost } = await import("../src/utils/youtube.ts");
+      for (const url of [
+        "https://i.ytimg.com/vi/M7lc1UVf-VE/hqdefault.jpg",
+        "//i.ytimg.com/vi/M7lc1UVf-VE/maxresdefault.jpg",
+        "https://img.youtube.com/vi/M7lc1UVf-VE/0.jpg",
+        "https://youtube.com/favicon.ico",
+        "https://youtu.be/still.jpg",
+        "https://rr1---sn-a.googlevideo.com/still",
+        "https://I.YTIMG.COM./vi/M7lc1UVf-VE/0.jpg",
+        "https://www.youtube-nocookie.com/still.jpg",
+      ])
+        assert.ok(youtubeHost(url), url);
+      for (const url of [
+        "",
+        "/poster.jpg",
+        "https://cdn.example/poster.jpg",
+        "https://notytimg.com/still.jpg",
+        "https://i.ytimg.com.evil.example/still.jpg",
+        "https://cdn.example/i.ytimg.com/still.jpg",
+      ])
+        assert.equal(youtubeHost(url), undefined, url);
+    });
+    await it("Video youtube: youtubeId reads the id from every common address, and from nothing else", async () => {
+      const { youtubeId } = await import("../src/utils/youtube.ts");
+      for (const value of [
+        "M7lc1UVf-VE",
+        " M7lc1UVf-VE ",
+        "https://www.youtube.com/watch?v=M7lc1UVf-VE&t=42s",
+        "https://www.youtube.com/watch?list=PL1&v=M7lc1UVf-VE",
+        "https://m.youtube.com/watch?v=M7lc1UVf-VE",
+        "youtube.com/watch?v=M7lc1UVf-VE",
+        "https://youtu.be/M7lc1UVf-VE?si=abc",
+        "https://www.youtube.com/embed/M7lc1UVf-VE",
+        "https://www.youtube-nocookie.com/embed/M7lc1UVf-VE?rel=0",
+        "https://www.youtube.com/shorts/M7lc1UVf-VE",
+        "https://www.youtube.com/live/M7lc1UVf-VE",
+      ])
+        assert.equal(youtubeId(value), "M7lc1UVf-VE", value);
+      for (const value of [
+        "",
+        "not a video",
+        "M7lc1UVf-VE1",
+        "https://vimeo.com/76979871",
+        "https://www.youtube.com/watch?v=<script>",
+        "https://evil.example/watch?v=M7lc1UVf-VE",
+        "https://music.youtube.com/watch?v=M7lc1UVf-VE",
+        "https://www.youtube.com.evil.example/watch?v=M7lc1UVf-VE",
+        "https://i.ytimg.com/vi/M7lc1UVf-VE/0.jpg",
+        "javascript:alert(1)",
+        "https://www.youtube.com/embed/videoseries?list=PL1",
+        "https://www.youtube.com/embed/live_stream?channel=UC1",
+        "videoseries",
+        "live_stream",
+      ])
+        assert.equal(youtubeId(value), undefined, value);
+    });
+    await it("Video youtube: Enter on the play control loads the player", async () => {
+      await page.route(ytbExternal, ytbAnswer);
+      try {
+        await page.goto(`${origin}/test/video-youtube`);
+        await page.locator("#bare .video_play").focus();
+        await page.keyboard.press("Enter");
+        assert.equal(
+          await page.locator("#bare iframe").getAttribute("title"),
+          "Trix tour",
+        );
+      } finally {
+        await page.unroute(ytbExternal, ytbAnswer);
+      }
+    });
+    await it("Video youtube: without scripts the control is a link to the video, named for it", async () => {
+      const bare = await browser.newContext({
+        javaScriptEnabled: false,
+        viewport: { width: 1280, height: 800 },
+      });
+      try {
+        await bare.route(ytbExternal, ytbAnswer);
+        const plain = await bare.newPage();
+        await plain.goto(`${origin}/test/video-youtube`);
+        const play = plain.locator("#posted .video_play");
+        assert.equal(
+          await play.getAttribute("href"),
+          "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        );
+        assert.equal(
+          await play.getAttribute("aria-label"),
+          "Play video: Trix tour",
+        );
+        assert.equal(
+          await plain.locator("#custom .video_play").getAttribute("aria-label"),
+          "Abspielen",
+        );
+        assert.equal(
+          await plain
+            .locator("#custom .video")
+            .evaluate((frame) => getComputedStyle(frame).aspectRatio),
+          "7 / 3",
+        );
+        const poster = plain.locator("#posted img.video_poster");
+        assert.equal(await poster.getAttribute("alt"), "");
+        assert.equal(await poster.getAttribute("aria-hidden"), "true");
+        assert.equal(await plain.locator("#bare .video img").count(), 0);
+        assert.notEqual(
+          await plain
+            .locator("#bare .video")
+            .evaluate((frame) => getComputedStyle(frame).backgroundColor),
+          "rgba(0, 0, 0, 0)",
+        );
+        assert.equal(await plain.locator("iframe").count(), 0);
+      } finally {
+        await bare.close();
+      }
+    });
+    await it("Video youtube: a file Video keeps its markup and its title", async () => {
+      await page.route(ytbExternal, ytbAnswer);
+      try {
+        await page.goto(`${origin}/test/video-youtube`);
+        assert.equal(
+          await page.locator('#file > video[title="Demo clip"]').count(),
+          1,
+        );
+        assert.equal(await page.locator("#file .youtube").count(), 0);
+      } finally {
+        await page.unroute(ytbExternal, ytbAnswer);
+      }
+    });
+    await it("Video youtube: with the hover lift on, a press anywhere on the frame reaches the play control, which stays put", async () => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.route(ytbExternal, ytbAnswer);
+      try {
+        await page.goto(`${origin}/test/video-youtube`);
+        await page.evaluate(() =>
+          document.documentElement.style.setProperty(
+            "--button-hover-lift",
+            "0 -0.25em",
+          ),
+        );
+        const frame = page.locator("#posted .video");
+        await frame.scrollIntoViewIfNeeded();
+        const box = (await frame.boundingBox())!;
+        // On the control a lift is steady; at the edge a lifted control's
+        // target shrinks away and back, so the centre is what pins it.
+        for (const point of [
+          [box.x + box.width / 2, box.y + box.height / 2],
+          [box.x + 4, box.y + box.height / 2],
+        ] as const) {
+          await page.mouse.move(...point);
+          await page.waitForTimeout(250);
+          const [reached, translate] = await page.evaluate(([x, y]) => {
+            const play = document.querySelector("#posted .video_play")!;
+            return [
+              document.elementFromPoint(x, y)?.closest(".video_play") === play,
+              getComputedStyle(play).translate,
+            ] as const;
+          }, point);
+          assert.ok(reached, `(${point}) lands on the play control`);
+          assert.equal(translate, "none", `at (${point})`);
+        }
+      } finally {
+        await page.evaluate(() =>
+          document.documentElement.style.removeProperty("--button-hover-lift"),
+        );
+        await page.unroute(ytbExternal, ytbAnswer);
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
+    });
+    // (guard) Runs as it did; `npm run check` is what an optional field broke.
+    await it("Video youtube: an optional CMS field left empty outputs nothing, a filled one the player", async () => {
+      await page.route(ytbExternal, ytbAnswer);
+      try {
+        await page.goto(`${origin}/test/video-youtube`);
+        assert.equal(await page.locator("#cms > :not(script)").count(), 1);
+        assert.equal(
+          await page.locator("#cms > [data-video-youtube]").count(),
+          1,
+        );
+      } finally {
+        await page.unroute(ytbExternal, ytbAnswer);
+      }
+    });
+    const ytbOpen = async (id: string) => {
+      await page.locator(`#open-${id}`).click();
+      await page.waitForFunction(
+        (id) => (document.getElementById(id) as HTMLDialogElement).open,
+        id,
+        { timeout: 5000 },
+      );
+    };
+    await it("Video youtube: in a Modal, closing it stops the player, and the poster and play control come back", async () => {
+      await page.route(ytbExternal, ytbAnswer);
+      try {
+        await page.goto(`${origin}/test/video-youtube`);
+        for (const round of [1, 2]) {
+          await ytbOpen("film");
+          await page.locator("#film .video_play").click();
+          await page.locator("#film iframe").waitFor({ timeout: 5000 });
+          await page.locator("#film .modal_close").click();
+          // The dialog's close event comes a task after it shuts.
+          await page.waitForFunction(
+            () =>
+              !(document.getElementById("film") as HTMLDialogElement).open &&
+              !document.querySelector("#film iframe"),
+            null,
+            { timeout: 5000 },
+          );
+          assert.deepEqual(
+            await page
+              .locator("#film .video")
+              .evaluate((frame) => [...frame.children].map((el) => el.tagName)),
+            ["IMG", "A"],
+            `round ${round}`,
+          );
+        }
+      } finally {
+        await page.unroute(ytbExternal, ytbAnswer);
+      }
+    });
+    await it("Video youtube: in a Modal, the lightbox variant's included, its poster covers the frame", async () => {
+      await page.route(ytbExternal, ytbAnswer);
+      try {
+        for (const [width, height] of [
+          [1440, 900],
+          [390, 844],
+        ]) {
+          await page.setViewportSize({ width, height });
+          for (const id of ["film-large", "film"]) {
+            await page.goto(`${origin}/test/video-youtube?${id}-${width}`);
+            await ytbOpen(id);
+            // Layout boxes: the hover scale and the opening slide move both.
+            const seen = await page.evaluate((id) => {
+              const frame = document.querySelector<HTMLElement>(
+                `#${id} .video`,
+              )!;
+              const poster = frame.querySelector<HTMLElement>(".video_poster")!;
+              return {
+                frame: [0, 0, frame.clientWidth, frame.clientHeight],
+                poster: [
+                  poster.offsetLeft,
+                  poster.offsetTop,
+                  poster.offsetWidth,
+                  poster.offsetHeight,
+                ],
+                fit: getComputedStyle(poster).objectFit,
+              };
+            }, id);
+            const at = `${id} at ${width}`;
+            assert.ok(seen.frame[2] > 0, `${at}: the frame has width`);
+            assert.deepEqual(
+              seen.poster,
+              seen.frame,
+              `${at}: the poster's box`,
+            );
+            assert.equal(seen.fit, "cover", `${at}: object-fit`);
+            await page.keyboard.press("Escape");
+          }
+        }
+      } finally {
+        await page.unroute(ytbExternal, ytbAnswer);
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
     });
 
     await it("a Marquee of text alone moves", async () => {
@@ -2729,6 +3308,593 @@ try {
         await page.setViewportSize({ width: 1280, height: 800 });
       }
     });
+    // Img lightbox. Opening one: press its link, wait until the dialog is
+    // open and still (the page's Marquee never is, so only the dialog is
+    // asked), decode the large picture, and check ClientRouter left the page.
+    const lbxOpen = async (on: Page, root: string, byScript = false) => {
+      const link = on.locator(`${root} .image_open`).first();
+      const id = (await link.getAttribute("data-modal-open", {
+        timeout: 5000,
+      }))!;
+      if (byScript) await link.evaluate((a: HTMLElement) => a.click());
+      else await link.click();
+      await on.waitForFunction(
+        (id) => (document.getElementById(id) as HTMLDialogElement).open,
+        id,
+        { timeout: 5000 },
+      );
+      await on.waitForFunction(
+        (id) =>
+          document
+            .getElementById(id)!
+            .getAnimations({ subtree: true })
+            .every((animation) => animation.playState !== "running"),
+        id,
+        { timeout: 5000 },
+      );
+      await on.evaluate(
+        (id) =>
+          document
+            .getElementById(id)!
+            .querySelector<HTMLImageElement>(".image_figure img")!
+            .decode(),
+        id,
+      );
+      assert.equal(
+        await on.evaluate(() => location.pathname),
+        "/test/lightbox",
+        "ClientRouter took the press",
+      );
+      return id;
+    };
+    // Shut, and focus back on the link that opened it.
+    const lbxShut = (on: Page, root: string, id: string) =>
+      on.waitForFunction(
+        ([root, id]) =>
+          !(document.getElementById(id) as HTMLDialogElement).open &&
+          document.activeElement ===
+            document.querySelector(`${root} .image_open`),
+        [root, id],
+        { timeout: 5000 },
+      );
+    await it("Img lightbox: a plain Img stays one element, with no link or dialog", async () => {
+      await page.goto(`${origin}/test/lightbox`);
+      assert.deepEqual(
+        await page.locator("#plain").evaluate((box) => ({
+          children: [...box.children].map((child) => child.tagName),
+          links: box.querySelectorAll("a").length,
+          dialogs: box.querySelectorAll("dialog").length,
+        })),
+        { children: ["IMG"], links: 0, dialogs: 0 },
+      );
+    });
+    await it("Img lightbox: with neither alt nor caption the picture stays plain, since nothing would name it", async () => {
+      await page.goto(`${origin}/test/lightbox`);
+      assert.deepEqual(
+        await page.locator("#unnamed").evaluate((box) => ({
+          children: [...box.children].map((child) => child.tagName),
+          links: box.querySelectorAll(".image_open").length,
+          dialogs: box.querySelectorAll("dialog").length,
+        })),
+        { children: ["IMG"], links: 0, dialogs: 0 },
+      );
+    });
+    await it("Img lightbox: without scripts, the link opens the large file", async () => {
+      const bare = await browser.newContext({
+        javaScriptEnabled: false,
+        viewport: { width: 1280, height: 800 },
+      });
+      try {
+        const plain = await bare.newPage();
+        await plain.goto(`${origin}/test/lightbox`);
+        const seen = await plain.evaluate(() => {
+          const one = (selector: string) => document.querySelector(selector)!;
+          const links = [...document.querySelectorAll(".image_open")];
+          return {
+            hrefs: ["#raster", "#svg", "#public"].map((root) =>
+              one(`${root} .image_open`).getAttribute("href")!,
+            ),
+            links: links.length,
+            marked: links.filter(
+              (link) =>
+                link.getAttribute("aria-haspopup") === "dialog" &&
+                link.getAttribute("data-astro-prefetch") === "false" &&
+                link.hasAttribute("data-astro-reload"),
+            ).length,
+            names: ["#public", "#raster", "#empty"].map((root) =>
+              one(`${root} .image_open`).getAttribute("aria-label"),
+            ),
+            emptyDialog: one("#empty dialog").getAttribute("aria-label"),
+            open: document.querySelectorAll("dialog[open]").length,
+            large: [...document.querySelectorAll(".image_figure img")].map(
+              (img) =>
+                img.getAttribute("loading") === "lazy" &&
+                img.hasAttribute("width") &&
+                img.hasAttribute("height"),
+            ),
+            emptyCaption: document.querySelectorAll("#empty figcaption").length,
+          };
+        });
+        assert.ok(seen.links > 0, "the page has lightbox links");
+        assert.equal(seen.marked, seen.links, "every link is marked");
+        assert.match(seen.hrefs[0], /^\/_astro\/.+\.webp$/);
+        assert.deepEqual(seen.names, ["A dome", null, null]);
+        assert.equal(seen.emptyDialog, "Named by alt");
+        assert.equal(seen.open, 0, "every dialog is shut");
+        assert.ok(
+          seen.large.length > 0 && seen.large.every(Boolean),
+          `large pictures: ${seen.large}`,
+        );
+        assert.equal(seen.emptyCaption, 0, "an empty caption prints nothing");
+        for (const href of seen.hrefs) {
+          const answer = await plain.goto(`${origin}${href}`);
+          assert.equal(answer?.status(), 200, href);
+          assert.match(answer!.headers()["content-type"], /^image\//, href);
+        }
+      } finally {
+        await bare.close();
+      }
+    });
+    await it("Img lightbox: nothing large loads until the picture is opened, and hovering it prefetches nothing", async () => {
+      const fresh = await browser.newPage({
+        viewport: { width: 1440, height: 900 },
+      });
+      fresh.on("pageerror", (error) => errors.push(error.message));
+      const asked: string[] = [];
+      fresh.on("request", (request) =>
+        asked.push(new URL(request.url()).pathname),
+      );
+      try {
+        await fresh.goto(`${origin}/test/lightbox`);
+        const link = fresh.locator("#raster .image_open");
+        const href = (await link.getAttribute("href", { timeout: 5000 }))!;
+        await link.hover();
+        await fresh.waitForTimeout(300);
+        assert.ok(!asked.includes(href), `${href} was requested`);
+        assert.equal(
+          await fresh.evaluate(
+            (href) =>
+              [...document.querySelectorAll('link[rel="prefetch"]')].some(
+                (hint) => hint.getAttribute("href")!.endsWith(href),
+              ) ||
+              [
+                ...document.querySelectorAll('script[type="speculationrules"]'),
+              ].some((rules) => rules.textContent!.includes(href)),
+            href,
+          ),
+          false,
+          "a prefetch names the large file",
+        );
+        const large = fresh.locator("#raster .image_figure img");
+        assert.equal(
+          await large.evaluate((img: HTMLImageElement) => img.naturalWidth),
+          0,
+        );
+        await lbxOpen(fresh, "#raster");
+        assert.ok(
+          (await large.evaluate((img: HTMLImageElement) => img.naturalWidth)) >
+            0,
+        );
+      } finally {
+        await fresh.close();
+      }
+    });
+    await it("Img lightbox: the link takes focus by Tab and by script, and every way of closing returns focus to it", async () => {
+      try {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.goto(`${origin}/test/lightbox`);
+        const link = page.locator("#raster .image_open");
+        const id = (await link.getAttribute("data-modal-open", {
+          timeout: 5000,
+        }))!;
+        const isOpen = () =>
+          page.waitForFunction(
+            (id) => (document.getElementById(id) as HTMLDialogElement).open,
+            id,
+            { timeout: 5000 },
+          );
+        const focused = () =>
+          link.evaluate((link) => document.activeElement === link);
+        await page.locator("#before").focus();
+        await page.keyboard.press("Tab");
+        assert.ok(await focused(), "Tab reaches the link");
+        await page.keyboard.press("Enter");
+        await isOpen();
+        await page.keyboard.press("Escape");
+        await lbxShut(page, "#raster", id);
+        await page.locator("#before").focus();
+        await link.evaluate((link: HTMLElement) => link.focus());
+        assert.ok(await focused(), "a script focuses the link");
+        await lbxOpen(page, "#raster");
+        await page.locator("#raster .modal_close").click();
+        await lbxShut(page, "#raster", id);
+        await lbxOpen(page, "#raster");
+        await page.mouse.click(8, 450);
+        await lbxShut(page, "#raster", id);
+        await lbxOpen(page, "#raster");
+        const box = (await page
+          .locator("#raster .image_figure img")
+          .boundingBox())!;
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        await page.waitForTimeout(300);
+        assert.equal(
+          await page
+            .locator("#raster dialog")
+            .evaluate((dialog: HTMLDialogElement) => dialog.open),
+          true,
+          "a press on the picture leaves it open",
+        );
+        const words = (await page
+          .locator("#raster .image_caption")
+          .boundingBox())!;
+        await page.mouse.click(
+          words.x + words.width / 2,
+          words.y + words.height / 2,
+        );
+        await page.waitForTimeout(300);
+        assert.equal(
+          await page
+            .locator("#raster dialog")
+            .evaluate((dialog: HTMLDialogElement) => dialog.open),
+          true,
+          "a press on the caption leaves it open",
+        );
+        await page.keyboard.press("Escape");
+        await lbxShut(page, "#raster", id);
+        assert.deepEqual(
+          await page.evaluate(() =>
+            [
+              "#raster dialog",
+              "#svg dialog",
+              "#public dialog",
+              "#long .modal_close",
+              "#raster .modal_close",
+            ].map((selector) =>
+              document.querySelector(selector)!.getAttribute("aria-label"),
+            ),
+          ),
+          // Named by alt; by the caption only when there is no alt.
+          ["A tall test picture", "Background", "A dome", "Schließen", "Close"],
+        );
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
+    });
+    await it("Img lightbox: the opened picture is whole, picture-shaped and clear of the close button, on a dark scrim", async () => {
+      try {
+        for (const [width, height] of [
+          [1440, 900],
+          [1440, 700],
+          [390, 844],
+        ]) {
+          await page.setViewportSize({ width, height });
+          await page.goto(`${origin}/test/lightbox?${width}x${height}`);
+          const id = await lbxOpen(page, "#raster");
+          const seen = await page.evaluate((id) => {
+            const dialog = document.getElementById(id)!;
+            const one = (selector: string) => dialog.querySelector(selector)!;
+            const canvas = document.createElement("canvas");
+            canvas.width = canvas.height = 1;
+            const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+            const alpha = (color: string) => {
+              ctx.clearRect(0, 0, 1, 1);
+              ctx.fillStyle = color;
+              ctx.fillRect(0, 0, 1, 1);
+              return ctx.getImageData(0, 0, 1, 1).data[3];
+            };
+            const picture = one(".image_figure img").getBoundingClientRect();
+            const close = one(".modal_close").getBoundingClientRect();
+            return {
+              inside:
+                picture.left >= 0 &&
+                picture.top >= 0 &&
+                picture.right <= innerWidth &&
+                picture.bottom <= innerHeight,
+              ratio: picture.width / picture.height,
+              overlaps:
+                picture.left < close.right &&
+                close.left < picture.right &&
+                picture.top < close.bottom &&
+                close.top < picture.bottom,
+              dark: dialog.classList.contains("theme-dark"),
+              scrim: alpha(
+                getComputedStyle(dialog, "::backdrop").backgroundColor,
+              ),
+              panel: getComputedStyle(one(".modal_content")).backgroundColor,
+              caption: getComputedStyle(one(".image_caption")).color,
+              text: getComputedStyle(dialog).color,
+            };
+          }, id);
+          const at = `${width}×${height}`;
+          assert.ok(seen.inside, `${at}: the picture is whole`);
+          assert.ok(
+            Math.abs(seen.ratio - 0.5) <= 0.01,
+            `${at}: ratio ${seen.ratio}`,
+          );
+          assert.ok(!seen.overlaps, `${at}: the close button covers it`);
+          assert.ok(seen.dark, `${at}: theme-dark`);
+          assert.ok(seen.scrim >= 204, `${at}: scrim alpha ${seen.scrim}`);
+          assert.equal(seen.panel, "rgba(0, 0, 0, 0)", `${at}: panel`);
+          assert.equal(seen.caption, seen.text, `${at}: caption colour`);
+        }
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
+    });
+    await it("Img lightbox: under reduced motion nothing slides", async () => {
+      const calm = await browser.newPage({
+        viewport: { width: 1440, height: 900 },
+        reducedMotion: "reduce",
+      });
+      calm.on("pageerror", (error) => errors.push(error.message));
+      try {
+        await calm.goto(`${origin}/test/lightbox`);
+        const id = await lbxOpen(calm, "#raster");
+        assert.deepEqual(
+          await calm.evaluate(
+            (id) =>
+              [".modal_content", ".modal_body"].map(
+                (part) =>
+                  getComputedStyle(
+                    document.getElementById(id)!.querySelector(part)!,
+                  ).translate,
+              ),
+            id,
+          ),
+          ["none", "none"],
+        );
+      } finally {
+        await calm.close();
+      }
+    });
+    await it("Img lightbox: a modified click follows the link, not the dialog", async () => {
+      await page.goto(`${origin}/test/lightbox`);
+      const before = page.url();
+      const link = page.locator("#raster .image_open");
+      const href = (await link.getAttribute("href", { timeout: 5000 }))!;
+      const [other] = await Promise.all([
+        page.context().waitForEvent("page", { timeout: 5000 }),
+        link.click({ modifiers: ["ControlOrMeta"] }),
+      ]);
+      try {
+        await other.waitForURL(`**${href}`, { timeout: 5000 });
+        assert.equal(
+          await page
+            .locator("#raster dialog")
+            .evaluate((dialog: HTMLDialogElement) => dialog.open),
+          false,
+          "the dialog stays shut",
+        );
+        assert.equal(page.url(), before);
+      } finally {
+        await other.close();
+      }
+    });
+    await it("Modal: a modified press on an opener with no href still opens it", async () => {
+      await page.goto(`${origin}/test/lightbox`);
+      await page.locator("#hrefless").click({ modifiers: ["ControlOrMeta"] });
+      await page.waitForFunction(
+        () =>
+          (document.getElementById("hrefless-modal") as HTMLDialogElement).open,
+        null,
+        { timeout: 5000 },
+      );
+      await page.keyboard.press("Escape");
+    });
+    await it("Img lightbox: a lightboxed Img is the size of its plain twin in a Section, a Grid, a Slider and a Marquee", async () => {
+      try {
+        for (const [width, height] of [
+          [1440, 900],
+          [390, 844],
+        ]) {
+          await page.setViewportSize({ width, height });
+          await page.goto(`${origin}/test/lightbox?twins-${width}`);
+          await page.locator(".image_open").first().waitFor({ timeout: 5000 });
+          const seen = await page.evaluate(() => {
+            const box = (selector: string) => {
+              const { left, top, width, height } = document
+                .querySelector(selector)!
+                .getBoundingClientRect();
+              return { left, top, width, height };
+            };
+            const plain = (alt: string, within = "") =>
+              box(`${within} img[alt="${alt}"]`);
+            const boxed = (alt: string, within = "") =>
+              box(`${within} .image_open:has(> img[alt="${alt}"]) > img`);
+            const link = (alt: string) =>
+              box(`.image_open:has(> img[alt="${alt}"])`);
+            const strip = "#strip .marquee_panel:first-child";
+            return {
+              twins: [plain("Plain twin"), boxed("Boxed twin")],
+              dense: [plain("Plain narrow"), boxed("Boxed narrow")],
+              small: [plain("Plain small"), boxed("Boxed small")],
+              grid: [plain("Plain cell"), boxed("Boxed cell")],
+              slides: [
+                box("#slides .slider_slide:nth-child(1) img"),
+                box("#slides .slider_slide:nth-child(2) .image_open > img"),
+              ],
+              strip: [
+                plain("Plain in the strip", strip),
+                boxed("Boxed in the strip", strip),
+              ],
+              links: [
+                "Boxed twin",
+                "Boxed narrow",
+                "Boxed cell",
+                "Beside tall",
+                "Dense beside tall",
+                // The first panel's, which comes first: Marquee sizes its link.
+                "Boxed in the strip",
+              ].map((alt) => [alt, link(alt), boxed(alt)] as const),
+            };
+          });
+          type Box = (typeof seen.twins)[number];
+          const same = (
+            what: string,
+            [a, b]: readonly [Box, Box] | Box[],
+            keys: (keyof Box)[],
+          ) => {
+            for (const key of keys)
+              assert.ok(
+                Math.abs(a[key] - b[key]) <= 0.5,
+                `${width}: ${what} ${key} ${a[key]} against ${b[key]}`,
+              );
+          };
+          same("twins", seen.twins, ["width", "height"]);
+          same("densities", seen.dense, ["left", "width", "height"]);
+          same("max-width-small", seen.small, ["left", "width", "height"]);
+          if (width === 1440)
+            for (const { left } of seen.small)
+              assert.ok(Math.abs(left - 160) <= 0.5, `small left ${left}`);
+          for (const what of ["grid", "slides", "strip"] as const)
+            same(what, seen[what], ["width", "height", "top"]);
+          for (const [alt, link, picture] of seen.links)
+            same(
+              `${alt} link`,
+              [link, picture],
+              ["left", "top", "width", "height"],
+            );
+        }
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
+    });
+    await it("Img lightbox: in a Marquee, the picture opens its own dialog and the copy's never opens", async () => {
+      await page.goto(`${origin}/test/lightbox`);
+      await lbxOpen(page, "#strip .marquee_panel:first-child", true);
+      const seen = await page.evaluate(() => {
+        const open = [...document.querySelectorAll("dialog[open]")];
+        const copy = document.querySelector<HTMLDialogElement>(
+          "#strip .marquee_panel[inert] dialog",
+        )!;
+        return {
+          open: open.length,
+          named: open.every((dialog) => dialog.id !== ""),
+          copyId: copy.id,
+          copyOpen: copy.open,
+          style: document.getElementById("strip")!.getAttribute("style"),
+        };
+      });
+      await page.keyboard.press("Escape");
+      assert.equal(seen.open, 1, "one dialog open");
+      assert.ok(seen.named, "the open dialog has an id");
+      assert.equal(seen.copyId, "", "the copy's dialog has no id");
+      assert.equal(seen.copyOpen, false, "the copy's dialog is shut");
+      assert.match(seen.style ?? "", /--_count: 2\b/);
+    });
+    await it("Img lightbox: a long caption on a phone reads to its end, the close button in view", async () => {
+      try {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto(`${origin}/test/lightbox`);
+        const id = await lbxOpen(page, "#long");
+        const box = (await page
+          .locator("#long .image_figure img")
+          .boundingBox())!;
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await page.mouse.wheel(0, 3000);
+        await page.waitForTimeout(300);
+        const seen = await page.evaluate((id) => {
+          const dialog = document.getElementById(id)!;
+          const caption = dialog.querySelector(".image_caption")!;
+          const close = dialog.querySelector(".modal_close")!;
+          const { top, left, right, bottom } = close.getBoundingClientRect();
+          return {
+            caption: caption.getBoundingClientRect().bottom,
+            height: innerHeight,
+            close:
+              top >= 0 &&
+              left >= 0 &&
+              right <= innerWidth &&
+              bottom <= innerHeight,
+          };
+        }, id);
+        await page.keyboard.press("Escape");
+        assert.ok(
+          seen.caption <= seen.height,
+          `the caption ends at ${seen.caption} in ${seen.height}`,
+        );
+        assert.ok(seen.close, "the close button is in view");
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
+    });
+    await it("Img lightbox: beside the picture, a wheel scrolls a long caption and a press closes it", async () => {
+      try {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto(`${origin}/test/lightbox?beside`);
+        const id = await lbxOpen(page, "#long");
+        const picture = (await page
+          .locator("#long .image_figure img")
+          .boundingBox())!;
+        assert.ok(picture.x > 8, `the picture starts at ${picture.x}`);
+        await page.mouse.move(8, 422);
+        await page.mouse.wheel(0, 3000);
+        await page.waitForTimeout(300);
+        const scrolled = await page.evaluate(
+          (id) =>
+            document.getElementById(id)!.querySelector(".modal_scroll")!
+              .scrollTop,
+          id,
+        );
+        assert.ok(scrolled > 0, `the caption scrolled ${scrolled}px`);
+        await page.mouse.click(8, 422);
+        await lbxShut(page, "#long", id);
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
+    });
+    await it("Img lightbox: in a Slider, a drag across a picture opens nothing and a press opens it", async () => {
+      try {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.goto(`${origin}/test/lightbox`);
+        assert.equal(await page.locator("#slides .slider_slide").count(), 4);
+        const second = "#slides .slider_slide:nth-child(2)";
+        const link = page.locator(`${second} .image_open`);
+        await link.scrollIntoViewIfNeeded({ timeout: 5000 });
+        const box = (await link.boundingBox())!;
+        const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+        const row = page.locator("#slides .slider_list");
+        const from = await row.evaluate((list) => list.scrollLeft);
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x - 200, y, { steps: 10 });
+        // Read while held: let go short of half a slide, the row snaps back.
+        const to = await row.evaluate((list) => list.scrollLeft);
+        await page.mouse.up();
+        await page.waitForTimeout(300);
+        assert.ok(to > from, `the drag scrolls the row: ${from} → ${to}`);
+        assert.equal(
+          await page.evaluate(
+            () => document.querySelectorAll("dialog[open]").length,
+          ),
+          0,
+          "a drag opens nothing",
+        );
+        await lbxOpen(page, second);
+        await page.keyboard.press("Escape");
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
+    });
+    await it("Img lightbox: inside a Modal, its close button shuts only the lightbox, and focus goes back to its link", async () => {
+      await page.goto(`${origin}/test/lightbox`);
+      const outer = () =>
+        page.evaluate(
+          () => (document.getElementById("outer") as HTMLDialogElement).open,
+        );
+      await page.locator("#open-outer").click();
+      await page.waitForFunction(
+        () => (document.getElementById("outer") as HTMLDialogElement).open,
+        null,
+        { timeout: 5000 },
+      );
+      const id = await lbxOpen(page, "#inner");
+      await page.locator(`#${id} .modal_close`).click();
+      await page.waitForTimeout(300);
+      assert.equal(await outer(), true, "the outer Modal stays open");
+      await lbxShut(page, "#inner", id);
+      await page.keyboard.press("Escape");
+    });
     await it("text laid out as a row or a grid by Trix's classes has no gap from its trim; block text keeps the trim", async () => {
       await page.goto(`${origin}/test/text-rows`);
       const seen = await page.evaluate(() => {
@@ -3267,6 +4433,26 @@ try {
         { timeout: 2000 },
       );
     });
+    await it("ClientRouter: a YouTube Video loads after a swap", async () => {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.route(ytbExternal, ytbAnswer);
+      try {
+        await page.goto(`${origin}/test/video-youtube`);
+        await page.evaluate(() => Reflect.set(window, "unswapped", true));
+        await page.locator('.footer_link[href="/style-guide"]').click();
+        await page.waitForURL("**/style-guide");
+        await page.goBack();
+        await page.waitForURL("**/test/video-youtube");
+        assert.equal(
+          await page.evaluate(() => Reflect.get(window, "unswapped")),
+          true,
+        );
+        await page.locator("#bare .video_play").click();
+        await page.locator("#bare iframe").waitFor({ timeout: 5000 });
+      } finally {
+        await page.unroute(ytbExternal, ytbAnswer);
+      }
+    });
 
     // A file input in a send="json" form stops the build. It goes before the
     // CSP rebuild, which replaces dist, and the page is deleted in a finally so
@@ -3341,6 +4527,9 @@ import Form from "@/components/form/Form.astro";
         "/test/marquee-video",
         "/test/counter",
         "/test/code",
+        "/test/lightbox",
+        "/test/video-youtube",
+        "/test/nav-fill",
       ]) {
         await csp.goto(`${origin}${path}`);
         assert.ok(

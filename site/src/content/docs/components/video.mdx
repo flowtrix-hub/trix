@@ -89,6 +89,61 @@ captions for anything spoken go in as a `<track>`:
 </Video>
 ```
 
+## YouTube
+
+`youtube` takes a YouTube video's id, or its address: a watch, share, embed,
+Shorts or live link, from youtube.com, m.youtube.com, youtu.be or
+youtube-nocookie.com, extra parameters and all. A playlist is not a video, and
+outputs nothing, as does anything else that isn't a video's address, so no
+player is ever built from loose text; the dev server says so.
+
+```astro
+<Video
+  youtube="https://www.youtube.com/watch?v=…"
+  poster={still}
+  title="A tour of the studio"
+/>
+```
+
+Until it is pressed, the frame shows `poster` and a play control, and nothing
+loads from YouTube. The press puts the player in the frame and starts it.
+Without JavaScript the control is a link to the video on YouTube. In a
+[`Modal`](/docs/components/modal), closing it stops the player and shows the
+poster again; in a `Slider`, moving to another slide doesn't stop it.
+
+`youtube` takes `undefined` as well, so an optional field from a CMS goes
+straight in, as `youtube={entry.data.video}`. With no value, and no `src`,
+nothing is output, and the dev server says so.
+
+Give `poster` a still from the video, imported from `src/assets`, so it is
+optimised and sized. A `public/` path is served as it is, with no width or
+height, and `npm run test:browsers` fails it for that. Without a poster the
+frame shows a tint. Trix never fetches YouTube's own thumbnail: that is a
+request to Google before anyone pressed play. For the same reason the dev
+server names a poster on one of YouTube's hosts (youtube.com,
+youtube-nocookie.com, youtu.be, ytimg.com, googlevideo.com); use a local image
+instead.
+
+`title`, the video's name, names the player and the play control,
+`Play video: <title>`. Without it, or when it is empty, the control is
+`Play video` and the player `YouTube`. `playLabel` words the control, for a
+site that isn't in English or words that come from a CMS.
+
+`variant` sets the frame's ratio as it does for a file, or `custom` with
+`ratio`. `auto`, `autoplay`, `loop`, `muted`, `desktopOnly` and the pause
+button don't apply. The frame takes the full width of its place, as a
+`<video>` does; inside a wrapper that shrinks to fit what it holds, such as an
+inline-block, a float or a shrink-wrapped flex item, give the wrapper a width.
+
+The press loads the player from youtube-nocookie.com, which from then on stores
+what YouTube stores, so never describe it as cookie-free. With
+[cookie consent](/docs/guides/cookie-consent) installed, `/trix-consent` lists
+it as loading on click: nothing loads before the press, and the press is the
+visitor's own choice. Trix's
+[Content Security Policy](/docs/guides/deploying#a-content-security-policy)
+sets no `frame-src`, so the player works under it as shipped; a site that adds
+`frame-src` or `default-src` lists `https://www.youtube-nocookie.com` there.
+
 ## Props
 
 <Props of="media/Video" />

@@ -1,7 +1,10 @@
 ---
+import type { ImageMetadata } from "astro";
 import type { HTMLAttributes } from "astro/types";
 import Button from "@/components/Button.astro";
+import Img from "@/components/media/Img.astro";
 import { uid } from "@/utils/unique-id.ts";
+import { youtubeHost, youtubeId } from "@/utils/youtube.ts";
 import { PAUSE_BUTTONS } from "@/consts.ts";
 
 type VideoRatio = "2-1" | "16-9" | "3-2" | "5-4" | "1-1" | "4-5" | "2-3";
@@ -14,8 +17,6 @@ interface VideoFields extends Omit<
   render?: boolean;
   /** The video file's URL. Without it nothing is output. */
   src?: string;
-  /** The URL of the image shown before the video plays. */
-  poster?: string;
   /** Starts the video again each time it ends. */
   loop?: boolean;
   /** Plays the video while it is on screen, and only works with `muted`. Nothing downloads until it scrolls into view, and it pauses when it scrolls out. A looping one keeps its pause button. */
@@ -63,16 +64,45 @@ type Frame =
       height: number;
     };
 
-type Props = VideoFields & Frame;
+type Source =
+  | {
+      /** The image shown before the video plays: a URL, or with `youtube` also a picture imported from `src/assets`. */
+      poster?: string;
+      youtube?: never;
+      playLabel?: never;
+    }
+  | {
+      poster?: ImageMetadata | string;
+      /** A YouTube video's id or address. Nothing loads from YouTube until the play control is pressed. */
+      youtube: string | undefined;
+      /** The video's name: it names the play control and the player. */
+      title?: string;
+      /** What screen readers call the play control. Defaults to `Play video`; with `title`, `Play video: <title>`. */
+      playLabel?: string;
+      variant?: VideoRatio | "custom";
+      src?: never;
+      loop?: never;
+      autoplay?: never;
+      muted?: never;
+      desktopOnly?: never;
+      pauseButton?: never;
+      pausePosition?: never;
+    };
+
+type Props = VideoFields & Frame & Source;
 
 type AllProps = VideoFields & {
   variant?: VideoRatio | "custom" | "auto";
   ratio?: string;
+  poster?: ImageMetadata | string;
+  youtube?: string;
+  playLabel?: string;
 };
 
 const {
   render = true,
   src,
+  youtube,
   poster,
   variant = "16-9",
   ratio,
@@ -84,13 +114,30 @@ const {
   loading = "lazy",
   pauseButton = autoplay && PAUSE_BUTTONS,
   pausePosition = "bottom-right",
+  playLabel = "Play video",
   class: utilities,
   ...passed
 } = Astro.props as AllProps;
 
+const id = youtube ? youtubeId(youtube) : undefined;
+const { title, ...rest } = passed;
+const posterHost =
+  id && typeof poster === "string" ? youtubeHost(poster) : undefined;
+
 if (render && import.meta.env.DEV)
   for (const notice of [
-    !src && "<Video>: no `src`, so nothing is output.",
+    !src && !youtube && "<Video>: no `src` or `youtube`, so nothing is output.",
+    youtube &&
+      !id &&
+      `<Video youtube>: "${youtube}" is not a YouTube video's id or address, so nothing is output.`,
+    id &&
+      !poster &&
+      "<Video youtube>: no `poster`, so the frame shows a tint and the play control. Give it a still from the video, imported from `src/assets`.",
+    posterHost &&
+      `<Video youtube>: the poster loads from ${posterHost}, so the page reaches YouTube before play is pressed. Use a local image instead: a still from the video, imported from \`src/assets\`.`,
+    id &&
+      !title &&
+      "<Video youtube>: give `title`, the video's name: the play control and the player are named by it.",
     autoplay &&
       !muted &&
       "<Video autoplay>: playback won't begin by itself, because a browser starts video unprompted only when it is silent. The fix is `muted`; failing that, set `autoplay={false}` and the visitor presses play.",
@@ -126,7 +173,8 @@ const frameClass = variant === "custom" ? "" : ` ratio-${variant}`;
 const tint = transparent ? " transparent" : "";
 // The pause button hangs from its own video by this name, not from whichever
 // ancestor happens to be positioned.
-const anchor = autoplay && pauseButton ? `--${uid("video")}` : undefined;
+const anchor =
+  !youtube && autoplay && pauseButton ? `--${uid("video")}` : undefined;
 const videoStyle =
   [
     customRatio && `aspect-ratio: ${customRatio}`,
@@ -141,7 +189,7 @@ const toggleStyle =
     .join("; ") || undefined;
 const videoAttributes = {
   src,
-  poster,
+  poster: typeof poster === "string" ? poster : undefined,
   class: `video${frameClass}${tint}${utilities ? ` ${utilities}` : ""}`,
   loop,
   // Nothing at all for a video phones never show.
@@ -160,7 +208,31 @@ const videoAttributes = {
 ---
 
 {
-  render && src && (
+  render && id && (
+    <div
+      class={`video youtube${frameClass}${tint}${utilities ? ` ${utilities}` : ""}`}
+      data-video-youtube={id}
+      data-video-title={title || "YouTube"}
+      {...rest}
+      style={videoAttributes.style}
+    >
+      {poster && (
+        <Img src={poster} alt="" loading={loading} class="video_poster" />
+      )}
+      <Button
+        variant="play"
+        element="link"
+        size="large"
+        href={`https://www.youtube.com/watch?v=${id}`}
+        label={title ? `${playLabel}: ${title}` : playLabel}
+        class="video_play"
+      />
+    </div>
+  )
+}
+
+{
+  render && src && !youtube && (
     <>
       <video {...videoAttributes}>
         <slot />
@@ -227,6 +299,44 @@ const videoAttributes = {
       }
     });
   });
+
+  // Until it is pressed the play control is a link to the video, and nothing
+  // loads from YouTube. Pressing it is the visitor's consent: the player takes
+  // the frame's place.
+  mount<HTMLElement>("[data-video-youtube]", (frame, signal) => {
+    // In a dialog, closing it stops the player and brings the poster and the
+    // control back. Its own `close`: a Modal's `modal-close` also bubbles up
+    // from a dialog inside it.
+    const before = [...frame.childNodes];
+    frame
+      .closest("dialog")
+      ?.addEventListener("close", () => frame.replaceChildren(...before), {
+        signal,
+      });
+    frame.querySelector<HTMLElement>(".video_play")?.addEventListener(
+      "click",
+      (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+          return;
+        // Any markup carrying the attribute is mounted, so check the id here too.
+        const id = frame.dataset.videoYoutube ?? "";
+        if (!/^[\w-]{11}$/.test(id)) return;
+        event.preventDefault();
+        const iframe = document.createElement("iframe");
+        for (const [name, value] of Object.entries({
+          src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1`,
+          title: frame.dataset.videoTitle || "YouTube",
+          allow: "autoplay; encrypted-media; picture-in-picture; fullscreen",
+          allowfullscreen: "",
+          referrerpolicy: "strict-origin-when-cross-origin",
+        }))
+          iframe.setAttribute(name, value);
+        frame.replaceChildren(iframe);
+        iframe.focus();
+      },
+      { signal },
+    );
+  });
 </script>
 
 <style is:global>
@@ -256,6 +366,50 @@ const videoAttributes = {
     [data-video-desktop-only] + .video_toggle {
       @media (width < 62rem) {
         display: none;
+      }
+    }
+
+    /* As wide as its place, as a <video> is: a container lines its children
+       up at the start, and the frame would shrink to the play control. With
+       no weight, so a Marquee's strip sizes it as it does a <video>. */
+    :where(.video.youtube) {
+      width: 100%;
+    }
+
+    .video.youtube {
+      --button-hover-lift: none; /* as Card: a lifted button would shrink its stretched target */
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    /* Covering the frame, in a Modal's body too. */
+    .video.youtube > :is(.video_poster, iframe) {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      width: 100%;
+      height: 100%;
+      max-height: none;
+      border: 0;
+      object-fit: cover;
+    }
+
+    .video_play::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .video_poster {
+        transition: scale calc(var(--hover-duration) * 2) var(--hover-ease);
+      }
+
+      .video.youtube:hover .video_poster {
+        scale: 1.04;
       }
     }
   }
