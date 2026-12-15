@@ -280,7 +280,7 @@ for (const type of [
     type,
   );
 }
-for (const type of ['Pick<Tip, "text">[]', "Promise<Tip>", 'Tip["text"][]']) {
+for (const type of ['Pick<Tip, "text">[]', "Promise<Tip>", "Promise<Tip[]>"]) {
   const read = parseProps(
     `---\n${tip}interface Props {\n  tips?: ${type};\n}\n---\n`,
   );
@@ -302,6 +302,131 @@ assert.deepEqual(
   [],
   "a function type or a map of strings names no item",
 );
+
+// A type the props are built from stays among them, whatever a prop's wrapper
+// names: `Pick<Props, "a">` and `Omit<Base, "a">` are no items.
+const own = (src: string) =>
+  parseProps(`---\n${src}\n---\n`).props.map((p) => p.name);
+for (const wrapper of [
+  "Pick<Props, 'a'>",
+  "Partial<Props>",
+  'Omit<Props, "b">',
+])
+  assert.deepEqual(
+    own(`interface Props {\n  a?: string;\n  b?: ${wrapper};\n}`),
+    ["a", "b"],
+    `${wrapper} leaves Props' own props alone`,
+  );
+assert.deepEqual(
+  own(
+    'interface Base {\n  a?: string;\n}\ninterface Props extends Base {\n  c?: Omit<Base, "a">;\n}',
+  ),
+  ["a", "c"],
+  "an extended type's props stay when a prop names it in a wrapper",
+);
+assert.deepEqual(
+  parseProps(
+    `---\ninterface Base {\n  a?: string;\n}\ntype Props = Base & {\n  c?: Partial<Base>;\n};\n---\n`,
+  ).items,
+  [],
+  "a composed type named in a wrapper is no unreadable item",
+);
+
+// An indexed access, `keyof`, `typeof` and a conditional type are a field's
+// type, not a list or map of Tip: a plain prop, no item.
+for (const type of [
+  "keyof Tip",
+  "Tip['text']",
+  'Tip["text"][]',
+  "typeof Tip",
+  "Tip extends string ? 1 : 2",
+  "Readonly<Tip['text']>",
+]) {
+  const read = parseProps(
+    `---\n${tip}interface Props {\n  items?: Tip[];\n  op?: ${type};\n}\n---\n`,
+  );
+  assert.deepEqual(
+    read.props.map((p) => p.name),
+    ["items", "op"],
+    `${type}: a plain prop`,
+  );
+  assert.deepEqual(read.items.map(shape), [{ name: "Tip", fields: ["text"] }]);
+}
+
+assert.deepEqual(
+  parseProps(
+    '---\nexport type Card = {\n  /** The picture. */\n  src: ComponentProps<typeof Img>["src"];\n};\ninterface Props {\n  cards?: Card[];\n}\n---\n',
+  ).items.map((i) => [i.name, i.fields.map((f) => f.name), i.unreadable]),
+  [["Card", ["src"], undefined]],
+  "an indexed access on a component's props is a plain field",
+);
+// A tuple's rest element is the element type; a map's key is no item, but it
+// names a type the reader can't see into, and an object written inline is
+// read as inline wherever it sits, its names kept out of the props.
+const rest = parseProps(
+  `---\n${tip}interface Props {\n  tips?: [Tip, ...Tip[]];\n}\n---\n`,
+);
+assert.deepEqual(
+  rest.items.map((i) => [i.name, i.fields.length, i.unreadable]),
+  [["Tip", 1, undefined]],
+  "a tuple's rest element is Tip, not an unreadable wrapper",
+);
+for (const type of ["Map<Tip, string>", "Record<Tip, string>"]) {
+  const read = parseProps(
+    `---\n${tip}interface Props {\n  tips?: ${type};\n}\n---\n`,
+  );
+  assert.deepEqual(
+    read.props.map((p) => p.name),
+    ["tips"],
+    `${type}: no leak`,
+  );
+  assert.deepEqual(
+    read.items.map((i) => [i.name, i.fields.length, i.unreadable]),
+    [["tips: { … }", 0, "form"]],
+    `${type}: the key is no item; the prop is one it could not read`,
+  );
+}
+for (const [type, body] of [
+  ["{ a: Tip }", ""],
+  ["{ a: Tip }[]", ""],
+  ["Array<{ a: string }>", ""],
+  ["Readonly<{\n    /** A. */\n    a: string;\n  }>[]", ""],
+  ["({ a: string } | string)[]", ""],
+]) {
+  const read = parseProps(
+    `---\n${tip}interface Props {\n  other?: Tip[];\n  tips?: ${type};\n}\n---\n`,
+  );
+  assert.deepEqual(
+    read.props.map((p) => p.name),
+    ["other", "tips"],
+    `${type}: no inline field among the props`,
+  );
+  assert.deepEqual(
+    read.items.map((i) => [i.name, i.fields.length, i.unreadable]),
+    [
+      ["Tip", 1, undefined],
+      ["tips: { … }", 0, undefined],
+    ],
+    `${type}: an item written inline`,
+  );
+}
+
+// A type named only inside an inline object is no props' either.
+for (const type of ["{ a: Tip }", "{ a: Tip }[]", "Array<{ a: Tip }>"]) {
+  const read = parseProps(
+    `---\n${tip}interface Props {\n  tips?: ${type};\n}\n---\n`,
+  );
+  assert.deepEqual(
+    read.props.map((p) => p.name),
+    ["tips"],
+    `${type}: no leak`,
+  );
+  assert.deepEqual(
+    read.items.map((i) => [i.name, i.fields.length, i.unreadable]),
+    [["tips: { … }", 0, undefined]],
+    `${type}: an item written inline`,
+  );
+}
 
 // A schema's type is an item it could not read, bare, in a list or in a map;
 // a scalar prop of that type is one too, as any scalar object prop is.

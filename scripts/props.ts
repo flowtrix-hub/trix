@@ -136,7 +136,12 @@ const skipped = (name: string, type: string) =>
 
 // An object type written on the prop line itself, as `{ … }[]` or
 // `Array<{ … }>`, not named.
-const inline = /^(?:Array<\s*)?\{/;
+// A brace anywhere in the type (as in `Readonly<{ … }>[]`) opens one; a brace
+// inside a string or a template literal does not.
+const inline = {
+  test: (type: string) =>
+    type.replace(/`[^`]*`|"[^"]*"|'[^']*'/g, "").includes("{"),
+};
 
 /** Adds a declaration's prop lines to `byName`; true if one was new. */
 function addTo(byName: Map<string, Prop>, text: string) {
@@ -238,7 +243,15 @@ function splitTop(text: string, sep: string): string[] {
  * `Partial` and `Required` to X; `Record`, `Map` and `ReadonlyMap` to their
  * value; a tuple to its members.
  */
-type Shape = { names: string[]; opaque: string[]; schema: boolean };
+type Shape = {
+  names: string[];
+  /** Names inside a wrapper the reader has no rule for, or a map's key. */
+  opaque: string[];
+  /** Names inside an inline object: no item, but not props either. */
+  inside: string[];
+  schema: boolean;
+  inline: boolean;
+};
 const element: Record<string, number> = {
   Array: 0,
   ReadonlyArray: 0,
@@ -253,32 +266,77 @@ const element: Record<string, number> = {
   ReadonlyMap: 1,
 };
 const schemaType = /^(?:z\.(?:infer|input|output)|CollectionEntry)</;
+const words = (text: string) => text.match(/[A-Za-z_]\w*/g) ?? [];
+const nothing = (): Shape => ({
+  names: [],
+  opaque: [],
+  inside: [],
+  schema: false,
+  inline: false,
+});
+const merge = (all: Shape, s: Shape): Shape => ({
+  names: [...all.names, ...s.names],
+  opaque: [...all.opaque, ...s.opaque],
+  inside: [...all.inside, ...s.inside],
+  schema: all.schema || s.schema,
+  inline: all.inline || s.inline,
+});
+
+/** `text` with everything inside brackets taken out. */
+function topLevel(text: string) {
+  let depth = 0;
+  let out = "";
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if ("<([{".includes(c)) depth++;
+    else if (">)]}".includes(c) && text[i - 1] !== "=") depth--;
+    else if (!depth) out += c;
+  }
+  return out;
+}
 
 function shapeOf(type: string): Shape {
-  const out: Shape = { names: [], opaque: [], schema: false };
-  const add = (s: Shape) => {
-    out.names.push(...s.names);
-    out.opaque.push(...s.opaque);
-    out.schema ||= s.schema;
-  };
+  let out = nothing();
+  const add = (s: Shape) => (out = merge(out, s));
+  // A conditional type is a rule, not a list of anything.
+  if (/\sextends\s/.test(type) && splitTop(type, "?").length > 1) return out;
   for (const part of splitTop(type, "|")) {
-    const branch = part.trim().replace(/^readonly\s+/, "");
+    const branch = part
+      .trim()
+      .replace(/^readonly\s+/, "")
+      .replace(/^\.\.\./, "");
     let m: RegExpExecArray | null;
-    // A literal, an inline object, or a function: no item to read.
-    if (!branch || /^["'`\d{-]/.test(branch) || branch.includes("=>")) continue;
-    if (schemaType.test(branch)) out.schema = true;
+    // An object written inline: its fields are its own, never an item's.
+    if (/^\{[^]*\}$/.test(branch))
+      add({ ...nothing(), inline: true, inside: words(branch) });
+    // A literal, a function, or an operator (`keyof X`, `typeof x`): no item.
+    else if (
+      !branch ||
+      /^["'`\d-]/.test(branch) ||
+      topLevel(branch).includes("=>") ||
+      /^(?:keyof|typeof|unique)\s/.test(branch)
+    )
+      continue;
+    else if (schemaType.test(branch)) out.schema = true;
     else if ((m = /^(.*)\[\]$/s.exec(branch))) add(shapeOf(m[1]));
     else if ((m = /^\((.*)\)$/s.exec(branch))) add(shapeOf(m[1]));
     else if ((m = /^\[(.*)\]$/s.exec(branch)))
-      for (const member of splitTop(m[1], ",")) add(shapeOf(member));
+      for (const member of splitTop(m[1], ","))
+        add(shapeOf(member.replace(/^\s*\w+\??:/, "").replace(/\?\s*$/, "")));
+    // An indexed access, `X["a"]`, is a field's type, not a list of X.
+    else if (branch.endsWith("]")) continue;
     else if (/^\w+$/.test(branch)) out.names.push(branch);
     else if (
       (m = /^(\w+)<(.*)>$/s.exec(branch)) &&
       m[1] in element &&
       splitTop(m[2], ",")[element[m[1]]]
-    )
-      add(shapeOf(splitTop(m[2], ",")[element[m[1]]]));
-    else out.opaque.push(...(branch.match(/[A-Za-z_]\w*/g) ?? []));
+    ) {
+      const args = splitTop(m[2], ",");
+      // The element is the item; a map's key is no item, but names a type.
+      for (const key of args.slice(0, element[m[1]]))
+        add({ ...nothing(), opaque: words(key) });
+      add(shapeOf(args[element[m[1]]]));
+    } else out.opaque.push(...words(branch));
   }
   return out;
 }
@@ -317,22 +375,28 @@ export function parseProps(
     if (/[[<]/.test(rhs) && (shape.names.length || shape.schema))
       aliases.set(name, shape);
   }
+  // The types composed into the props (`extends A`, `A & { … }`) merge into
+  // them, whatever else names them: `Pick<Props, "a">` is no item.
+  const composed = new Set(["Props"]);
+  for (const open of fm.matchAll(opener)) {
+    const body = declaration(fm, open.index, open[1] === "interface");
+    const head = body.slice(
+      0,
+      body.indexOf("{") < 0 ? undefined : body.indexOf("{"),
+    );
+    if (open[1] === "interface")
+      words(head.split(/\bextends\b/)[1] ?? "").forEach((n) => composed.add(n));
+    else if (splitTop(head.slice(head.indexOf("=") + 1), "&").length > 1)
+      words(head.slice(head.indexOf("=") + 1)).forEach((n) => composed.add(n));
+  }
   const isObject = (name: string) =>
-    declared.has(name) || outside(name) !== undefined;
+    !composed.has(name) && (declared.has(name) || outside(name) !== undefined);
   // What a prop's type points at: the item types, and a marker, named after
-  // the prop, for a type the reader can't see into: one a schema gives, or an
-  // object inside a wrapper it has no rule for.
+  // the prop, for a type the reader can't see into: one a schema gives, an
+  // object inside a wrapper it has no rule for, or an inline object.
   const unreadable = new Map<string, "schema" | "form">();
   const reach = (p: Prop) => {
-    if (inline.test(p.type)) return { names: [unnamed(p)], pointed: [] };
-    const shape = p.types.map(shapeOf).reduce(
-      (all, s) => ({
-        names: [...all.names, ...s.names],
-        opaque: [...all.opaque, ...s.opaque],
-        schema: all.schema || s.schema,
-      }),
-      { names: [], opaque: [], schema: false } as Shape,
-    );
+    const shape = p.types.map(shapeOf).reduce(merge, nothing());
     const why = shape.schema
       ? "schema"
       : shape.opaque.some(isObject)
@@ -340,8 +404,11 @@ export function parseProps(
         : undefined;
     if (why) unreadable.set(unnamed(p), why);
     return {
-      names: why ? [...shape.names, unnamed(p)] : shape.names,
-      pointed: [...shape.names, ...shape.opaque],
+      names: why || shape.inline ? [...shape.names, unnamed(p)] : shape.names,
+      // A type the props are built from stays among them.
+      pointed: [...shape.names, ...shape.opaque, ...shape.inside].filter(
+        (n) => !composed.has(n),
+      ),
     };
   };
   const named = (p: Prop) => reach(p).names;
