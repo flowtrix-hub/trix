@@ -1238,6 +1238,203 @@ try {
       );
     });
 
+    // No test reaches the network: youtube-nocookie.com gets a stub, and every
+    // other request off the test server is aborted. `page.unroute` matches by
+    // reference, so route and unroute pass these same two functions.
+    const ytbExternal = (url: URL) => url.origin !== origin;
+    const ytbAnswer = (
+      route: Parameters<Parameters<typeof page.route>[1]>[0],
+    ) =>
+      route.request().url().startsWith("https://www.youtube-nocookie.com/")
+        ? route.fulfill({
+            contentType: "text/html",
+            body: "<!doctype html><title>stub</title>",
+          })
+        : route.abort();
+    await it("Video youtube: every common address gives the same id; anything else outputs nothing", async () => {
+      await page.route(ytbExternal, ytbAnswer);
+      try {
+        await page.goto(`${origin}/test/video-youtube`);
+        const ids = await page
+          .locator("#ids [data-video-youtube]")
+          .evaluateAll((all) =>
+            all.map((frame) => frame.getAttribute("data-video-youtube")),
+          );
+        assert.deepEqual(ids, Array(12).fill("M7lc1UVf-VE"));
+        assert.equal(await page.locator("#junk *:not(script)").count(), 0);
+      } finally {
+        await page.unroute(ytbExternal, ytbAnswer);
+      }
+    });
+    await it("Video youtube: nothing loads from YouTube until play is pressed; then the player loads, focused, in the same frame", async () => {
+      const urls: string[] = [];
+      const record = (request: { url(): string }) => urls.push(request.url());
+      await page.route(ytbExternal, ytbAnswer);
+      page.on("request", record);
+      try {
+        await page.goto(`${origin}/test/video-youtube`);
+        const google = urls.filter((u) => {
+          const url = new URL(u);
+          return (
+            url.origin !== origin &&
+            /youtube|ytimg|google|doubleclick/i.test(url.hostname)
+          );
+        });
+        assert.deepEqual(google, [], "requested before the press");
+        assert.equal(await page.locator("iframe").count(), 0);
+        const frame = page.locator("#posted .video");
+        await frame.scrollIntoViewIfNeeded();
+        const before = (await frame.boundingBox())!;
+        await page.locator("#posted .video_play").click();
+        const player = await frame.evaluate((el) => {
+          const iframe = el.firstElementChild!;
+          return {
+            children: el.children.length,
+            tag: iframe.tagName,
+            attributes: Object.fromEntries(
+              [...iframe.attributes].map((a) => [a.name, a.value]),
+            ),
+            focused: document.activeElement === iframe,
+          };
+        });
+        assert.deepEqual(player, {
+          children: 1,
+          tag: "IFRAME",
+          attributes: {
+            src: "https://www.youtube-nocookie.com/embed/M7lc1UVf-VE?autoplay=1&rel=0&playsinline=1",
+            title: "Trix tour",
+            allow: "autoplay; encrypted-media; picture-in-picture; fullscreen",
+            allowfullscreen: "",
+            referrerpolicy: "strict-origin-when-cross-origin",
+          },
+          focused: true,
+        });
+        const after = (await frame.boundingBox())!;
+        for (const key of ["x", "y", "width", "height"] as const)
+          assert.ok(
+            Math.abs(after[key] - before[key]) <= 1,
+            `${key}: ${before[key]} → ${after[key]}`,
+          );
+        assert.ok(
+          Math.abs(after.width / after.height - 0.8) <= 0.01,
+          `ratio ${after.width / after.height}`,
+        );
+      } finally {
+        page.off("request", record);
+        await page.unroute(ytbExternal, ytbAnswer);
+      }
+    });
+    await it("Video youtube: Enter on the play control loads the player", async () => {
+      await page.route(ytbExternal, ytbAnswer);
+      try {
+        await page.goto(`${origin}/test/video-youtube`);
+        await page.locator("#bare .video_play").focus();
+        await page.keyboard.press("Enter");
+        assert.equal(
+          await page.locator("#bare iframe").getAttribute("title"),
+          "Trix tour",
+        );
+      } finally {
+        await page.unroute(ytbExternal, ytbAnswer);
+      }
+    });
+    await it("Video youtube: without scripts the control is a link to the video, named for it", async () => {
+      const bare = await browser.newContext({
+        javaScriptEnabled: false,
+        viewport: { width: 1280, height: 800 },
+      });
+      try {
+        await bare.route(ytbExternal, ytbAnswer);
+        const plain = await bare.newPage();
+        await plain.goto(`${origin}/test/video-youtube`);
+        const play = plain.locator("#posted .video_play");
+        assert.equal(
+          await play.getAttribute("href"),
+          "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        );
+        assert.equal(
+          await play.getAttribute("aria-label"),
+          "Play video: Trix tour",
+        );
+        assert.equal(
+          await plain.locator("#custom .video_play").getAttribute("aria-label"),
+          "Abspielen",
+        );
+        assert.equal(
+          await plain
+            .locator("#custom .video")
+            .evaluate((frame) => getComputedStyle(frame).aspectRatio),
+          "7 / 3",
+        );
+        const poster = plain.locator("#posted img.video_poster");
+        assert.equal(await poster.getAttribute("alt"), "");
+        assert.equal(await poster.getAttribute("aria-hidden"), "true");
+        assert.equal(await plain.locator("#bare .video img").count(), 0);
+        assert.notEqual(
+          await plain
+            .locator("#bare .video")
+            .evaluate((frame) => getComputedStyle(frame).backgroundColor),
+          "rgba(0, 0, 0, 0)",
+        );
+        assert.equal(await plain.locator("iframe").count(), 0);
+      } finally {
+        await bare.close();
+      }
+    });
+    await it("Video youtube: a file Video keeps its markup and its title", async () => {
+      await page.route(ytbExternal, ytbAnswer);
+      try {
+        await page.goto(`${origin}/test/video-youtube`);
+        assert.equal(
+          await page.locator('#file > video[title="Demo clip"]').count(),
+          1,
+        );
+        assert.equal(await page.locator("#file .youtube").count(), 0);
+      } finally {
+        await page.unroute(ytbExternal, ytbAnswer);
+      }
+    });
+    await it("Video youtube: with the hover lift on, a press anywhere on the frame reaches the play control, which stays put", async () => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.route(ytbExternal, ytbAnswer);
+      try {
+        await page.goto(`${origin}/test/video-youtube`);
+        await page.evaluate(() =>
+          document.documentElement.style.setProperty(
+            "--button-hover-lift",
+            "0 -0.25em",
+          ),
+        );
+        const frame = page.locator("#posted .video");
+        await frame.scrollIntoViewIfNeeded();
+        const box = (await frame.boundingBox())!;
+        // On the control a lift is steady; at the edge a lifted control's
+        // target shrinks away and back, so the centre is what pins it.
+        for (const point of [
+          [box.x + box.width / 2, box.y + box.height / 2],
+          [box.x + 4, box.y + box.height / 2],
+        ] as const) {
+          await page.mouse.move(...point);
+          await page.waitForTimeout(250);
+          const [reached, translate] = await page.evaluate(([x, y]) => {
+            const play = document.querySelector("#posted .video_play")!;
+            return [
+              document.elementFromPoint(x, y)?.closest(".video_play") === play,
+              getComputedStyle(play).translate,
+            ] as const;
+          }, point);
+          assert.ok(reached, `(${point}) lands on the play control`);
+          assert.equal(translate, "none", `at (${point})`);
+        }
+      } finally {
+        await page.evaluate(() =>
+          document.documentElement.style.removeProperty("--button-hover-lift"),
+        );
+        await page.unroute(ytbExternal, ytbAnswer);
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
+    });
+
     await it("a Marquee of text alone moves", async () => {
       await page.goto(`${origin}/test/marquee-text`);
       const offset = () =>
@@ -3832,6 +4029,26 @@ try {
         null,
         { timeout: 2000 },
       );
+    });
+    await it("ClientRouter: a YouTube Video loads after a swap", async () => {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.route(ytbExternal, ytbAnswer);
+      try {
+        await page.goto(`${origin}/test/video-youtube`);
+        await page.evaluate(() => Reflect.set(window, "unswapped", true));
+        await page.locator('.footer_link[href="/style-guide"]').click();
+        await page.waitForURL("**/style-guide");
+        await page.goBack();
+        await page.waitForURL("**/test/video-youtube");
+        assert.equal(
+          await page.evaluate(() => Reflect.get(window, "unswapped")),
+          true,
+        );
+        await page.locator("#bare .video_play").click();
+        await page.locator("#bare iframe").waitFor({ timeout: 5000 });
+      } finally {
+        await page.unroute(ytbExternal, ytbAnswer);
+      }
     });
 
     // A file input in a send="json" form stops the build. It goes before the
