@@ -171,6 +171,11 @@ function addTo(byName: Map<string, Prop>, text: string) {
   return added;
 }
 
+// A type some schema or collection gives: `z.infer<typeof schema>`,
+// `CollectionEntry<"blog">["data"]`, bare or as the item of a list.
+const schema =
+  /(?:=|^(?:readonly\s+|(?:Readonly)?Array<\s*|Set<\s*)?)\s*(?:z\.(?:infer|input|output)|CollectionEntry)</;
+
 /**
  * The fields of the declaration `open` starts: none from an object type
  * written on one line, and undefined for a type that is no object, such as an
@@ -180,25 +185,37 @@ function fieldsAt(text: string, open: RegExpExecArray) {
   const body = declaration(text, open.index, open[1] === "interface");
   const fields = new Map<string, Prop>();
   addTo(fields, body);
-  return fields.size || body.includes("{") ? [...fields.values()] : undefined;
+  // A template literal's `${` is no object brace, and a schema's type holds
+  // an object whose fields this reader can't see.
+  return fields.size ||
+    body.replace(/`[^`]*`/g, "").includes("{") ||
+    schema.test(body)
+    ? [...fields.values()]
+    : undefined;
 }
 
 // An inline type has no name of its own, so it goes by its prop's.
 const unnamed = (p: Prop) => `${p.name}: { … }`;
 
+// `X`, `X[]`, `readonly X[]`, `Array<X>`, `ReadonlyArray<X>`, `Set<X>`,
+// `Record<K, X>`.
+const listed =
+  /^(?:readonly\s+)?(?:(?:Readonly)?Array<(\w+)>|Set<(\w+)>|Record<[^,]+,\s*(\w+)>|(\w+)(?:\[\])?)$/;
+const pointsAt = (type: string) =>
+  type.split("|").flatMap((branch) => {
+    const m = listed.exec(branch.trim());
+    return m ? [m[1] ?? m[2] ?? m[3] ?? m[4]] : [];
+  });
+
 /**
- * The type names a prop's type points at: `X`, `X[]`, `Array<X>`, per
- * branch, or the name an inline type goes by.
+ * The type names a prop's type points at: `X`, `X[]`, `Array<X>` and the
+ * other list forms, per branch, or the name an inline type, or one a schema
+ * gives, goes by.
  */
 const named = (p: Prop) =>
-  inline.test(p.type)
+  inline.test(p.type) || p.types.some((t) => schema.test(t.trim()))
     ? [unnamed(p)]
-    : p.types.flatMap((t) =>
-        t.split("|").flatMap((branch) => {
-          const m = /^(?:Array<(\w+)>|(\w+)(?:\[\])?)$/.exec(branch.trim());
-          return m ? [m[1] ?? m[2]] : [];
-        }),
-      );
+    : p.types.flatMap(pointsAt);
 
 /**
  * Reads one source. `outside` gives the fields of a type declared elsewhere,
@@ -224,7 +241,22 @@ export function parseProps(
       return fields ? [[m[2], fields] as const] : [];
     }),
   );
-  const pointedAt = new Set([...declared.values()].flat().flatMap(named));
+  // An alias of a list (`type Tips = readonly Tip[]`) points where its type does.
+  const aliases = new Map(
+    [
+      ...fm.matchAll(
+        /^[ \t]*(?:export[ \t]+)?type[ \t]+(\w+)[ \t]*=\s*([^;{]+?)\s*;/gm,
+      ),
+    ]
+      .filter(([, , rhs]) => /[[<]/.test(rhs) && pointsAt(rhs).length)
+      .map(([, name, rhs]) => [name, pointsAt(rhs)] as const),
+  );
+  const pointedAt = new Set(
+    [...declared.values()]
+      .flat()
+      .flatMap(named)
+      .flatMap((n) => [n, ...(aliases.get(n) ?? [])]),
+  );
   const itemTypes = new Map(
     [...declared].filter(([name]) => pointedAt.has(name)),
   );
@@ -246,6 +278,10 @@ export function parseProps(
   const queue = [...byName.values()].flatMap(named);
   for (const name of queue) {
     if (items.some((i) => i.name === name)) continue;
+    if (aliases.has(name)) {
+      queue.push(...aliases.get(name)!);
+      continue;
+    }
     const fields =
       itemTypes.get(name) ??
       outside(name) ??
@@ -293,9 +329,55 @@ const resolve = (file: string, spec: string) =>
 const typeImport =
   /^import\s+(type\s+)?\{([^}]*)\}\s*from\s*["']((?:@\/|\.)[^"']+)["']/gm;
 
+// `export * from "./x"` or `export type { A, B as C } from "./x"`.
+const reexport =
+  /^export\s+(?:type\s+)?(?:\*|\{([^}]*)\})\s*from\s*["']((?:@\/|\.)[^"']+)["']/gm;
+
+const locate = (base: string) =>
+  [base, `${base}.ts`, join(base, "index.ts")].find(
+    (p) => existsSync(p) && statSync(p).isFile(),
+  );
+
+/**
+ * The fields of the type `name` in `file`, or in a file it re-exports it
+ * from; null if it is nowhere along the way. `seen` stops a cycle.
+ */
+function declaredIn(
+  file: string,
+  name: string,
+  seen = new Set<string>(),
+): Prop[] | undefined | null {
+  if (seen.has(`${file}:${name}`)) return null;
+  seen.add(`${file}:${name}`);
+  const text = readFileSync(file, "utf8");
+  const open = [...text.matchAll(opener)].find((m) => m[2] === name);
+  if (open) return fieldsAt(text, open);
+  for (const [, list, spec] of text.matchAll(reexport)) {
+    let want = name;
+    if (list !== undefined) {
+      const hit = list
+        .split(",")
+        .map((e) =>
+          e
+            .trim()
+            .replace(/^type\s+/, "")
+            .split(/\s+as\s+/),
+        )
+        .find(([source, local = source]) => local === name);
+      if (!hit) continue;
+      want = hit[0];
+    }
+    const path = locate(resolve(file, spec));
+    const found = path ? declaredIn(path, want, seen) : null;
+    if (found !== null) return found;
+  }
+  return null;
+}
+
 /**
  * The fields of a type `file` imports from another file of the site, read
- * from the file, or else `.ts` or `index.ts`: none if it can't be read there.
+ * from the file, or else `.ts` or `index.ts`, or the file that file
+ * re-exports it from: none if it can't be read there.
  */
 const imported = (file: string, src: string) => (name: string) => {
   for (const [, all, list, spec] of src.matchAll(typeImport))
@@ -304,13 +386,9 @@ const imported = (file: string, src: string) => (name: string) => {
         .replace(/^type\s+/, "")
         .split(/\s+as\s+/);
       if (local !== name || !(all || entry.startsWith("type "))) continue;
-      const base = resolve(file, spec);
-      const path = [base, `${base}.ts`, join(base, "index.ts")].find(
-        (p) => existsSync(p) && statSync(p).isFile(),
-      );
-      const text = path ? readFileSync(path, "utf8") : "";
-      const open = [...text.matchAll(opener)].find((m) => m[2] === source);
-      return open ? fieldsAt(text, open) : [];
+      const path = locate(resolve(file, spec));
+      const found = path ? declaredIn(path, source) : null;
+      return found === null ? [] : found;
     }
   return undefined;
 };

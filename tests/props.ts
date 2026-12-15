@@ -176,6 +176,63 @@ assert.deepEqual(inline.items.map(shape), [
   { name: "links: { … }", fields: [] },
 ]);
 
+// An item type reached through `readonly`, `ReadonlyArray`, `Record` or `Set`
+// is still an item: its fields never join the props. A template literal's
+// `${` is no field brace, and a schema's type (`z.infer<…>`, written on the
+// prop line or as an alias) is an item whose fields can't be seen.
+const tip = "export type Tip = {\n  /** Text. */\n  text: string;\n};\n";
+for (const type of [
+  "readonly Tip[]",
+  "ReadonlyArray<Tip>",
+  "Record<string, Tip>",
+  "Set<Tip>",
+]) {
+  const read = parseProps(
+    `---\n${tip}interface Props {\n  tips?: ${type};\n}\n---\n`,
+  );
+  assert.deepEqual(
+    read.props.map((p) => p.name),
+    ["tips"],
+    `${type}: the prop, and no item field among them`,
+  );
+  assert.deepEqual(read.items.map(shape), [{ name: "Tip", fields: ["text"] }]);
+}
+const listAlias = parseProps(
+  `---\n${tip}type Tips = readonly Tip[];\ninterface Props {\n  tips?: Tips;\n}\n---\n`,
+);
+assert.deepEqual(
+  listAlias.props.map((p) => p.name),
+  ["tips"],
+  "an alias of a list points where its type does",
+);
+assert.deepEqual(listAlias.items.map(shape), [
+  { name: "Tip", fields: ["text"] },
+]);
+assert.deepEqual(
+  parseProps(
+    "---\ntype Size = `${number}px`;\ninterface Props {\n  sizes?: Size[];\n}\n---\n",
+  ).items,
+  [],
+  "a template-literal alias is a literal, no item and no unreadable type",
+);
+assert.deepEqual(
+  parseProps(
+    "---\nexport type Item = z.infer<typeof item>;\ninterface Props {\n  items?: Item[];\n}\n---\n",
+  ).items.map(shape),
+  [{ name: "Item", fields: [] }],
+  "a schema alias is an item it could not read",
+);
+assert.deepEqual(
+  parseProps(
+    '---\ninterface Props {\n  items?: z.infer<typeof schema>[];\n  posts?: CollectionEntry<"blog">["data"][];\n}\n---\n',
+  ).items.map(shape),
+  [
+    { name: "items: { … }", fields: [] },
+    { name: "posts: { … }", fields: [] },
+  ],
+  "a schema or collection type on the prop line is an item it could not read",
+);
+
 // Imports, in a site of their own: an import Prettier wrapped over several
 // lines, a folder's `index.ts`, and a path that leads nowhere.
 const site = mkdtempSync(join(tmpdir(), "trix-props-"));
@@ -229,6 +286,42 @@ try {
     ).items.map(shape),
     [{ name: "Card", fields: [] }],
     "an import that leads nowhere is an item with no fields",
+  );
+  put(
+    "src/barrel/index.ts",
+    'export * from "./card.ts";\nexport * from "./tip.ts";\n',
+  );
+  put("src/barrel/card.ts", tip.replace("Tip", "Card"));
+  put("src/barrel/tip.ts", tip);
+  assert.deepEqual(
+    component(
+      "Barrel",
+      'import type { Tip } from "@/barrel";',
+      "  tips?: Tip[];\n",
+    ).items.map(shape),
+    [{ name: "Tip", fields: ["text"] }],
+    "a barrel with several `export *` lines is followed past the first miss",
+  );
+  put("src/named/index.ts", 'export type { Tip as Tip } from "./tip.ts";\n');
+  put("src/named/tip.ts", tip);
+  assert.deepEqual(
+    component(
+      "Named",
+      'import type { Tip } from "@/named";',
+      "  tips?: Tip[];\n",
+    ).items.map(shape),
+    [{ name: "Tip", fields: ["text"] }],
+    "a named re-export is followed to the file it comes from",
+  );
+  put("src/loop/index.ts", 'export * from "./index.ts";\n');
+  assert.deepEqual(
+    component(
+      "Loop",
+      'import type { Tip } from "@/loop";',
+      "  tips?: Tip[];\n",
+    ).items.map(shape),
+    [{ name: "Tip", fields: [] }],
+    "a cyclic `export *` is an item it could not read, and no crash",
   );
 } finally {
   rmSync(site, { recursive: true, force: true });
