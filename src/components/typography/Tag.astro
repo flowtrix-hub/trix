@@ -42,6 +42,7 @@ if (extra) classes.push(extra);
       background-color: var(--positive-background);
       color: var(--positive-text);
 
+      /* No trim boxes: the pill pads its own line box (see the note above). */
       &::before,
       &::after {
         content: none;

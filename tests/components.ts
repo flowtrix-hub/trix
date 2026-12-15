@@ -248,8 +248,8 @@ const unbroken = "Supercalifragilistic".repeat(12);
     <Tag id="t-neutral" tone="neutral">Step one</Tag>
     <ul><Tag id="t-li" tag="li">Item</Tag></ul>
   </div>
-  <div class="theme-dark"><Badge id="b-dark">Live</Badge><Tag id="t-dark">Feature</Tag></div>
-  <div class="theme-brand"><Badge id="b-brand">Live</Badge><Tag id="t-brand">Feature</Tag></div>
+  <div class="theme-dark"><Badge id="b-dark">Live</Badge><Tag id="t-dark">Feature</Tag><Tag id="t-dark-neutral" tone="neutral">Step</Tag></div>
+  <div class="theme-brand"><Badge id="b-brand">Live</Badge><Tag id="t-brand">Feature</Tag><Tag id="t-brand-neutral" tone="neutral">Step</Tag></div>
   <div id="empty"><Badge>{""}</Badge><Tag>{undefined}</Tag><Badge render={false}>x</Badge></div>
   <div id="narrow" style="width: 12rem">
     <Badge>{long}</Badge><Tag>{long}</Tag>
@@ -588,19 +588,17 @@ try {
       assert.deepEqual(await shape("#t-li"), ["li", "tag_wrap"]);
     });
     await it("Badge and Tag take the roles of the theme around them", async () => {
-      // The badge's colour, and --positive-text as its parent's theme sets it.
-      const colors = (selector: string) =>
-        page.locator(selector).evaluate((el) => {
+      // The pill's colour, and the role as its parent's theme sets it.
+      const colors = (selector: string, name = "--positive-text") =>
+        page.locator(selector).evaluate((el, name) => {
           const parent = el.parentElement!;
-          const role = getComputedStyle(parent)
-            .getPropertyValue("--positive-text")
-            .trim();
+          const role = getComputedStyle(parent).getPropertyValue(name).trim();
           const probe = parent.appendChild(document.createElement("span"));
           probe.style.color = role;
           const expected = getComputedStyle(probe).color;
           probe.remove();
           return { role, color: getComputedStyle(el).color, expected };
-        });
+        }, name);
       for (const part of ["b", "t"]) {
         const light = await colors(`#${part}-green`);
         const dark = await colors(`#${part}-dark`);
@@ -611,6 +609,21 @@ try {
         }
         assert.notEqual(dark.color, light.color, `${part}: dark differs`);
       }
+      // A neutral Tag takes --text-2, which differs between light and dark.
+      const neutral = [
+        await colors("#t-neutral", "--text-2"),
+        await colors("#t-dark-neutral", "--text-2"),
+        await colors("#t-brand-neutral", "--text-2"),
+      ];
+      for (const theme of neutral) {
+        assert.ok(theme.role, "the theme sets --text-2");
+        assert.equal(theme.color, theme.expected, "neutral Tag: theme colour");
+      }
+      assert.notEqual(
+        neutral[1].color,
+        neutral[0].color,
+        "neutral: dark differs",
+      );
       // Brand sets the same green as light, so only the role is compared.
     });
     await it("an empty Badge or Tag prints nothing", async () => {

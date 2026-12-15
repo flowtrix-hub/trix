@@ -49,6 +49,7 @@ if (extra) classes.push(extra);
       color: var(--positive-text);
       font-weight: var(--primary-semibold);
 
+      /* No trim boxes: the badge pads its own line box (see the note above). */
       &::before,
       &::after {
         content: none;
