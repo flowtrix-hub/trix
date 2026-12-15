@@ -34,6 +34,8 @@ const {
   themeLightLabel,
 } = Astro.props;
 const hasMenu = links.length > 0 || cta;
+// With no menu there is no navigation to name: the wrapper is a plain div.
+const Main = hasMenu ? "nav" : "div";
 ---
 
 {
@@ -45,7 +47,7 @@ const hasMenu = links.length > 0 || cta;
         <a class="nav_logo" href="/" aria-label={SITE_NAME}>
           <Icon src={logo} variant="full-width" />
         </a>
-        <nav class="nav_main" aria-label="Main">
+        <Main class="nav_main" aria-label={hasMenu ? "Main" : undefined}>
           {hasMenu && (
             <>
               <button
@@ -79,7 +81,7 @@ const hasMenu = links.length > 0 || cta;
               lightLabel={themeLightLabel}
             />
           )}
-        </nav>
+        </Main>
       </div>
     </header>
   )

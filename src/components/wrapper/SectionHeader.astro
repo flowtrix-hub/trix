@@ -44,8 +44,8 @@ if (extra) classes.push(extra);
         margin-bottom: 0;
       }
 
-      /* The title takes the room the action leaves. */
-      &:not(.centered) > :first-child {
+      /* The title takes the room the action leaves; an action given first keeps its own size. */
+      &:not(.centered) > :first-child:not(.button_wrap, .button-wrapper) {
         flex: 1 1 auto;
         min-width: 0;
       }
@@ -54,7 +54,7 @@ if (extra) classes.push(extra);
         A wrapper holding the title's text lays it out as ContentWrapper's
         columns do, from the start in a split and centred in a centred header.
         A heading, text or label given first is left alone: flex would split
-        its inline markup into items.
+        its inline markup into items. So is an action, which has its own layout.
       */
       &
         > :first-child:not(
@@ -62,7 +62,9 @@ if (extra) classes.push(extra);
           .text,
           .eyebrow_wrap,
           .badge_wrap,
-          .tag_wrap
+          .tag_wrap,
+          .button_wrap,
+          .button-wrapper
         ) {
         display: flex;
         flex-direction: column;

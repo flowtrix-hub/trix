@@ -350,6 +350,21 @@ import Badge from "@/components/typography/Badge.astro";
       </div>
       <Button element="link" href="/">إجراء</Button>
     </SectionHeader>
+    <SectionHeader id="first-two" align="centered">
+      <ButtonWrapper>
+        <Button element="link" href="/">One</Button>
+        <Button element="link" href="/" emphasis="secondary">Two</Button>
+      </ButtonWrapper>
+    </SectionHeader>
+    <SectionHeader id="first-two-split">
+      <ButtonWrapper>
+        <Button element="link" href="/">One</Button>
+        <Button element="link" href="/" emphasis="secondary">Two</Button>
+      </ButtonWrapper>
+    </SectionHeader>
+    <SectionHeader id="first-lone">
+      <Button element="link" href="/">Action</Button>
+    </SectionHeader>
     <div id="off"><SectionHeader render={false}><p>Never printed</p></SectionHeader></div>
     <div id="blank">
       <SectionHeader align="centered">
@@ -740,6 +755,27 @@ try {
         await page.setViewportSize({ width: 1280, height: 800 });
       }
     });
+    await it("SectionHeader with the actions first: the buttons keep one row, a lone button its own width", async () => {
+      try {
+        for (const width of [390, 1280]) {
+          await page.setViewportSize({ width, height: 844 });
+          for (const id of ["first-two", "first-two-split"]) {
+            const [one, two] = await boxes(
+              `#${id} .button_wrap:nth-child(1)`,
+              `#${id} .button_wrap:nth-child(2)`,
+            );
+            assert.equal(one.top, two.top, `${id} at ${width}`);
+          }
+          const [header, lone] = await boxes(
+            "#first-lone",
+            "#first-lone .button_wrap",
+          );
+          assert.ok(lone.width < header.width / 2, `lone at ${width}`);
+        }
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
+    });
     await it("SectionHeader centered: centred in its section from 48rem, left on a phone", async () => {
       try {
         assert.equal(
@@ -1043,6 +1079,11 @@ try {
       assert.equal(await page.locator(".nav_links a").count(), 0);
       assert.equal(await page.locator(".nav_toggle").count(), 0);
       assert.equal(await page.locator(".nav_menu").count(), 0);
+      // No menu, so no navigation landmark to name: the wrapper stays a div.
+      assert.equal(await page.locator('nav[aria-label="Main"]').count(), 0);
+      assert.equal(await page.locator("div.nav_main").count(), 1);
+      await page.goto(`${origin}/test/img-alt`);
+      assert.equal(await page.locator('nav[aria-label="Main"]').count(), 1);
     });
     await it("tab labels in any script: the page opens at the top", async () => {
       await page.goto(`${origin}/test/tabs-scripts`);
