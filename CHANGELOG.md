@@ -5,23 +5,25 @@
 The CMS-ready checks, tools, components and docs now do what they say.
 
 - Sites made on 1.3.0 have `CMS_READY = true`: the copy and HTML-prop checks
-  now read strings, numbers, fragments and every callback parameter, so
+  now read strings, numbers, fragments and each callback's item, so
   `npm run check` may name copy it missed before. Sites upgraded with
   `/trix-upgrade` start at `false` and see these as warnings.
 - **The checks and tools run on Windows paths and CRLF pages.** A checkout
   with backslash paths, or pages written with CRLF line endings or a BOM, gets
   the same answers from `npm run check`, the prop reader and `cms:guide` as one
-  with LF. A project inside a folder named `src` resolves `@/` to its own
-  `src`.
+  with LF. A project inside a folder named `src` is now tested too.
 - **The hardcoded-copy check reads strings, numbers and fragments.** A string
   the markup prints (`{featured ? "Our most popular plan" : ""}`), a number
   that counts toward the three words (`10,000+ users served`) and the text in
   a `<>…</>` fragment are named. A lone number is never copy, and neither is
   a short label such as `{open ? "Close menu" : "Open menu"}` or a string
-  compared with `===`, `!==`, `==` or `!=`.
+  compared with `===`, `!==`, `==` or `!=`. Any other string of three or more
+  words in an expression's code is named too: keep a string that is code, such
+  as a class list or a lookup key, in the frontmatter.
 - **The no-HTML-props check follows every parameter.** A `set:html` that takes
-  a value from a destructured or typed callback parameter, from `reduce`'s
-  accumulator, or from a `const` inside the callback is named.
+  a value from a destructured or typed callback parameter, from the item a
+  `reduce` callback takes as its second parameter, or from a `const` inside the
+  callback is named.
 - **A self-closing `<style />` or `<script />` no longer hides what follows
   it** from the px and copy checks, and a modifier such as `badge--on` counts
   with its role in the repeated-CSS warning.
@@ -31,7 +33,9 @@ The CMS-ready checks, tools, components and docs now do what they say.
   schema (`z.infer`) or `CollectionEntry` is named as one the reader can't
   read: write its fields out as a named type, one field to a line, here or in a
   file imported by its path. A scalar `CollectionEntry` or `z.infer` prop now
-  shows as an item with no fields.
+  shows as an item with no fields. A type inside a wrapper the reader can't
+  follow is named as one it can't read too: write it as `Name[]` over a named
+  type.
 - **`npm run snapshot:diff` lists escaping-only files on their own.** A page
   that differs only in how it escapes text (`'` against `&#39;`) is listed
   under `Same page after parsing`, apart from `changed:`. The exit code is 1
@@ -43,12 +47,16 @@ The CMS-ready checks, tools, components and docs now do what they say.
   its image type (`BlogEntryImage`), written over several lines with a doc
   comment per field, so a new block passes `npm run check` and `astro check`.
 - **`Nav` hides its menu button and menu** when there are no links and no
-  `cta`, and drops the `Main` landmark label with them. New props
+  `cta`; the wrapper is then a plain `div` with no `Main` label, not a `nav`. New props
   `themeDarkLabel` and `themeLightLabel` pass the theme switch's names through.
 - **`SectionHeader` keeps an action-first row.** A `ButtonWrapper` that is the
   first child stays in a row, and a lone first `Button` no longer stretches.
 - **The docs-site props tables show item fields.** Each item type gets its own
-  Field, Type and Description table under the props table.
+  Field, Type and Description table under the props table. An item type the
+  reader can't read gets a note instead of a table. An item type that is a
+  string or an object (`Select`'s `SelectOption`, `FilterField`'s `Option`)
+  lists the object's fields under a line saying a plain string is accepted
+  too.
 - **More tests.** `Tag`'s theme roles and every `Tabs` fallback on a page are
   tested, and `npm run test:evals` checks that the eval inputs the migrate and
   style-guide evals name exist (they now do). The comments in `Tag` and
@@ -56,8 +64,8 @@ The CMS-ready checks, tools, components and docs now do what they say.
 - **Docs mended.** The inventory step says where new components are recorded
   (`PROJECT.md` → Decisions), `/trix-cms-ready`'s retag check also looks for
   selectors on the new tag and through a parent, the "What `npm run check`
-  checks" paragraph in `TRIX.md` is back in order, and the roadmap gains a
-  Phase 5.
+  checks" paragraph in `TRIX.md` is back in order, the style-guide page says
+  "labels (eyebrows, badges and tags)", and the roadmap gains a Phase 5.
 - The installer is 0.4.3: its README names `Badge`, `Tag` and `SectionHeader`.
   A maintainer publishes it from Actions → Publish installer.
 
