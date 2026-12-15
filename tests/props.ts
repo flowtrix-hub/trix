@@ -51,6 +51,16 @@ if (existsSync("packages/create-trix-astro")) {
     [{ name: "NavItem", fields: ["label", "href"] }],
     "an item type brought in with `type` is read from the file it comes from",
   );
+  // What the docs' props tables list under a component's own table.
+  for (const [file, name, fields] of [
+    ["global/Breadcrumbs", "Crumb", ["label", "href"]],
+    ["global/Footer", "NavItem", ["label", "href"]],
+  ])
+    assert.deepEqual(
+      readComponent(`src/components/${file}.astro`).items.map(shape),
+      [{ name, fields }],
+      `${file}: the docs show ${name} and its fields`,
+    );
 }
 
 const section = readComponent("src/components/wrapper/Section.astro");
