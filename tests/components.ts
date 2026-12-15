@@ -378,6 +378,8 @@ const links = [{ label: "Pricing", href: "/pricing" }];
 <Nav
   links={links}
   menuLabel="Open menu"
+  themeDarkLabel="Dark please"
+  themeLightLabel="Light please"
   cta={{ label: "Book a call", href: "/book" }}
 />
 <Footer
@@ -946,6 +948,10 @@ try {
       assert.deepEqual(await texts('.nav_menu a[href="/book"]'), [
         "Book a call",
       ]);
+      assert.deepEqual(await texts(".nav_theme .sr-only"), [
+        "Dark please",
+        "Light please",
+      ]);
       assert.deepEqual(await texts(".footer_links a"), ["Pricing"]);
       assert.deepEqual(await texts(".footer_legal a"), ["Privacy"]);
       assert.match(
@@ -1035,6 +1041,8 @@ try {
       await page.goto(`${origin}/test/chrome-empty`);
       assert.equal(await page.locator(".nav_wrap").count(), 1);
       assert.equal(await page.locator(".nav_links a").count(), 0);
+      assert.equal(await page.locator(".nav_toggle").count(), 0);
+      assert.equal(await page.locator(".nav_menu").count(), 0);
     });
     await it("tab labels in any script: the page opens at the top", async () => {
       await page.goto(`${origin}/test/tabs-scripts`);

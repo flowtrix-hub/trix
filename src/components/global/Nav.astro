@@ -18,6 +18,10 @@ interface Props {
   cta?: NavItem;
   /** What a screen reader calls the button that opens the menu on small screens. Defaults to `Menu`. */
   menuLabel?: string;
+  /** The theme switch's name for screen readers while the page is light. Defaults to ThemeToggle's own. */
+  themeDarkLabel?: string;
+  /** The theme switch's name for screen readers while the page is dark. Defaults to ThemeToggle's own. */
+  themeLightLabel?: string;
 }
 
 const {
@@ -26,7 +30,10 @@ const {
   links = defaultLinks(),
   cta,
   menuLabel = "Menu",
+  themeDarkLabel,
+  themeLightLabel,
 } = Astro.props;
+const hasMenu = links.length > 0 || cta;
 ---
 
 {
@@ -39,29 +46,39 @@ const {
           <Icon src={logo} variant="full-width" />
         </a>
         <nav class="nav_main" aria-label="Main">
-          <button
-            class="nav_toggle"
-            type="button"
-            aria-label={menuLabel}
-            aria-expanded="false"
-            aria-controls="nav-menu"
-            popovertarget="nav-menu"
-          >
-            <span class="nav_toggle_icon" />
-          </button>
-          <div class="nav_menu" id="nav-menu" popover="auto">
-            <ul class="nav_links">
-              {links.map(({ label, href }) => (
-                <NavLink href={href}>{label}</NavLink>
-              ))}
-            </ul>
-            {cta && (
-              <Button element="link" href={cta.href} class="nav_cta">
-                {cta.label}
-              </Button>
-            )}
-          </div>
-          {THEME_TOGGLE && <ThemeToggle class="nav_theme" />}
+          {hasMenu && (
+            <>
+              <button
+                class="nav_toggle"
+                type="button"
+                aria-label={menuLabel}
+                aria-expanded="false"
+                aria-controls="nav-menu"
+                popovertarget="nav-menu"
+              >
+                <span class="nav_toggle_icon" />
+              </button>
+              <div class="nav_menu" id="nav-menu" popover="auto">
+                <ul class="nav_links">
+                  {links.map(({ label, href }) => (
+                    <NavLink href={href}>{label}</NavLink>
+                  ))}
+                </ul>
+                {cta && (
+                  <Button element="link" href={cta.href} class="nav_cta">
+                    {cta.label}
+                  </Button>
+                )}
+              </div>
+            </>
+          )}
+          {THEME_TOGGLE && (
+            <ThemeToggle
+              class="nav_theme"
+              darkLabel={themeDarkLabel}
+              lightLabel={themeLightLabel}
+            />
+          )}
         </nav>
       </div>
     </header>
