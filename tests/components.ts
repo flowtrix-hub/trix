@@ -1273,19 +1273,34 @@ try {
       page.on("request", record);
       try {
         await page.goto(`${origin}/test/video-youtube`);
-        const google = urls.filter((u) => {
-          const url = new URL(u);
-          return (
-            url.origin !== origin &&
-            /youtube|ytimg|google|doubleclick/i.test(url.hostname)
-          );
-        });
-        assert.deepEqual(google, [], "requested before the press");
+        const google = () =>
+          urls.filter((u) => {
+            const url = new URL(u);
+            return (
+              url.origin !== origin &&
+              /youtube|ytimg|google|doubleclick/i.test(url.hostname)
+            );
+          });
+        assert.deepEqual(google(), [], "requested on load");
         assert.equal(await page.locator("iframe").count(), 0);
         const frame = page.locator("#posted .video");
+        const play = page.locator("#posted .video_play");
         await frame.scrollIntoViewIfNeeded();
+        await play.hover();
+        await page.waitForTimeout(500);
+        assert.deepEqual(google(), [], "requested on scroll or hover");
         const before = (await frame.boundingBox())!;
-        await page.locator("#posted .video_play").click();
+        const nocookie = page.waitForRequest(
+          (request) =>
+            request
+              .url()
+              .startsWith(
+                "https://www.youtube-nocookie.com/embed/M7lc1UVf-VE?",
+              ),
+          { timeout: 5000 },
+        );
+        await play.click();
+        await nocookie;
         const player = await frame.evaluate((el) => {
           const iframe = el.firstElementChild!;
           return {
@@ -1323,6 +1338,43 @@ try {
         page.off("request", record);
         await page.unroute(ytbExternal, ytbAnswer);
       }
+    });
+    await it("Video youtube: an empty title still names the player", async () => {
+      await page.route(ytbExternal, ytbAnswer);
+      try {
+        await page.goto(`${origin}/test/video-youtube`);
+        const play = page.locator("#untitled .video_play");
+        assert.equal(await play.getAttribute("aria-label"), "Play video");
+        await play.click();
+        assert.equal(
+          await page.locator("#untitled iframe").getAttribute("title"),
+          "YouTube",
+        );
+      } finally {
+        await page.unroute(ytbExternal, ytbAnswer);
+      }
+    });
+    await it("Video youtube: a poster YouTube serves is caught, for the dev notice", async () => {
+      const { youtubeHost } = await import("../src/utils/youtube.ts");
+      for (const url of [
+        "https://i.ytimg.com/vi/M7lc1UVf-VE/hqdefault.jpg",
+        "//i.ytimg.com/vi/M7lc1UVf-VE/maxresdefault.jpg",
+        "https://img.youtube.com/vi/M7lc1UVf-VE/0.jpg",
+        "https://youtube.com/favicon.ico",
+        "https://youtu.be/still.jpg",
+        "https://rr1---sn-a.googlevideo.com/still",
+        "https://I.YTIMG.COM./vi/M7lc1UVf-VE/0.jpg",
+      ])
+        assert.ok(youtubeHost(url), url);
+      for (const url of [
+        "",
+        "/poster.jpg",
+        "https://cdn.example/poster.jpg",
+        "https://notytimg.com/still.jpg",
+        "https://i.ytimg.com.evil.example/still.jpg",
+        "https://cdn.example/i.ytimg.com/still.jpg",
+      ])
+        assert.equal(youtubeHost(url), undefined, url);
     });
     await it("Video youtube: Enter on the play control loads the player", async () => {
       await page.route(ytbExternal, ytbAnswer);

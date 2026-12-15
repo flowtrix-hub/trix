@@ -4,6 +4,7 @@ import type { HTMLAttributes } from "astro/types";
 import Button from "@/components/Button.astro";
 import Img from "@/components/media/Img.astro";
 import { uid } from "@/utils/unique-id.ts";
+import { youtubeHost } from "@/utils/youtube.ts";
 import { PAUSE_BUTTONS } from "@/consts.ts";
 
 type VideoRatio = "2-1" | "16-9" | "3-2" | "5-4" | "1-1" | "4-5" | "2-3";
@@ -160,6 +161,8 @@ function youtubeId(value: string): string | undefined {
 
 const id = youtube ? youtubeId(youtube) : undefined;
 const { title, ...rest } = passed;
+const posterHost =
+  id && typeof poster === "string" ? youtubeHost(poster) : undefined;
 
 if (render && import.meta.env.DEV)
   for (const notice of [
@@ -170,6 +173,8 @@ if (render && import.meta.env.DEV)
     id &&
       !poster &&
       "<Video youtube>: no `poster`, so the frame shows a tint and the play control. Give it a still from the video, imported from `src/assets`.",
+    posterHost &&
+      `<Video youtube>: the poster loads from ${posterHost}, so the page reaches YouTube before play is pressed. Use a local image instead: a still from the video, imported from \`src/assets\`.`,
     id &&
       !title &&
       "<Video youtube>: give `title`, the video's name: the play control and the player are named by it.",
@@ -247,7 +252,7 @@ const videoAttributes = {
     <div
       class={`video youtube${frameClass}${tint}${utilities ? ` ${utilities}` : ""}`}
       data-video-youtube={id}
-      data-video-title={title ?? "YouTube"}
+      data-video-title={title || "YouTube"}
       {...rest}
       style={videoAttributes.style}
     >
@@ -351,7 +356,7 @@ const videoAttributes = {
         const iframe = document.createElement("iframe");
         for (const [name, value] of Object.entries({
           src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1`,
-          title: frame.dataset.videoTitle ?? "YouTube",
+          title: frame.dataset.videoTitle || "YouTube",
           allow: "autoplay; encrypted-media; picture-in-picture; fullscreen",
           allowfullscreen: "",
           referrerpolicy: "strict-origin-when-cross-origin",
