@@ -110,6 +110,42 @@ export async function serve(
   return { origin: `http://127.0.0.1:${port}`, server };
 }
 
+/** One form for every path: no .html, no index, no trailing slash. */
+export const norm = (path: string) =>
+  ("/" + path.replace(/^\/+/, ""))
+    .replace(/\/index(\.html)?$/, "/")
+    .replace(/\.html$/, "")
+    .replace(/(.)\/$/, "$1");
+
+/**
+ * Reads a redirect list: a CSV (`old,new`, quoted or not, tab or comma) or a
+ * `_redirects` file (`from to [status]`). A rule with a `*` or a `/:name`
+ * segment is counted in `wildcards` and left out of `map`.
+ */
+export function redirectsFrom(text: string): {
+  map: Map<string, string>;
+  wildcards: number;
+} {
+  const map = new Map<string, string>();
+  let wildcards = 0;
+  for (const line of text.split(/\r?\n/)) {
+    const [from, to] = line
+      .trim()
+      .split(/\s*[,\t]\s*|\s+/)
+      .map((c) => c.replace(/^"|"$/g, ""));
+    if (!from?.startsWith("/") || !to) continue;
+    if (/\*|\/:/.test(from + to)) {
+      wildcards++;
+      continue;
+    }
+    map.set(
+      norm(from),
+      /^https?:\/\//.test(to) ? norm(new URL(to).pathname) : norm(to),
+    );
+  }
+  return { map, wildcards };
+}
+
 export function args(): Record<string, string | true> {
   const out: Record<string, string | true> = {};
   const argv = process.argv.slice(2);

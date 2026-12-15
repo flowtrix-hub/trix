@@ -134,6 +134,7 @@ try {
       "tests/consent.ts",
       "tests/components.ts",
       "tests/scratch.ts",
+      "tests/visual-check.ts",
       "tests/fixtures/pages",
       ".github/scripts",
       ".github/workflows/publish-installer.yml",

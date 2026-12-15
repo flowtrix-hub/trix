@@ -21,7 +21,14 @@
 
 import { readFileSync } from "node:fs";
 import type { Page } from "playwright-core";
-import { args, launch, output, serve } from "../measure/browser.ts";
+import {
+  args,
+  launch,
+  norm,
+  output,
+  redirectsFrom,
+  serve,
+} from "../measure/browser.ts";
 
 const opts = args();
 const closers: (() => void)[] = [];
@@ -44,25 +51,10 @@ if (!oldOrigin || !newOrigin) {
 }
 const max = Number(opts.max ?? 1000);
 
-/** One form for every path: no .html, no index, no trailing slash. */
-const norm = (path: string) =>
-  ("/" + path.replace(/^\/+/, ""))
-    .replace(/\/index(\.html)?$/, "/")
-    .replace(/\.html$/, "")
-    .replace(/(.)\/$/, "$1");
-
-const redirects = new Map<string, string>();
-if (typeof opts.redirects === "string")
-  for (const line of readFileSync(opts.redirects, "utf8").split(/\r?\n/)) {
-    const [from, to] = line
-      .split(/[,\t]/)
-      .map((c) => c?.trim().replace(/^"|"$/g, ""));
-    if (!from?.startsWith("/") || !to) continue;
-    redirects.set(
-      norm(from),
-      to.startsWith("http") ? norm(new URL(to).pathname) : norm(to),
-    );
-  }
+const redirects =
+  typeof opts.redirects === "string"
+    ? redirectsFrom(readFileSync(opts.redirects, "utf8")).map
+    : new Map<string, string>();
 
 type Seo = {
   status: number;

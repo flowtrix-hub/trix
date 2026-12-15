@@ -29,11 +29,14 @@ const running = () => {
   });
   return `${stdout}${stderr}`.match(/running at (https?:\/\/[^\s"]+)/)?.[1];
 };
-const BASE = (
-  process.env.TRIX_BASE ||
-  running() ||
-  "http://localhost:4321"
-).replace(/\/$/, "");
+// Only a command that needs the server asks for it, and only once.
+let address;
+const base = () =>
+  (address ??= (
+    process.env.TRIX_BASE ||
+    running() ||
+    "http://localhost:4321"
+  ).replace(/\/$/, ""));
 const VIEWS = [
   { name: "desktop", width: 1440, height: 3200 },
   { name: "mobile", width: 390, height: 3200 },
@@ -90,6 +93,7 @@ async function captureSet(into) {
     );
   }
   // With nothing listening, the browser saves no file yet exits cleanly.
+  const BASE = base();
   const up = await fetch(BASE, { method: "HEAD" }).then(
     () => true,
     () => false,
@@ -136,6 +140,53 @@ async function captureSet(into) {
   process.exitCode = failures ? 1 : 0;
 }
 
+// In the diff image, red pixels changed; the rest is the before shot, greyed out.
+// A pixel only one image has counts as changed, and an excluded one is grey.
+function diffPixels(a, b, tolerance, exclude = []) {
+  const width = Math.max(a.info.width, b.info.width);
+  const height = Math.max(a.info.height, b.info.height);
+  const marked = Buffer.alloc(width * height * 3);
+  const skipped = (x, y) =>
+    exclude.some(
+      (box) =>
+        x >= box.x &&
+        x < box.x + box.width &&
+        y >= box.y &&
+        y < box.y + box.height,
+    );
+  const at = (shot, x, y) =>
+    x < shot.info.width && y < shot.info.height
+      ? (y * shot.info.width + x) * 4
+      : -1;
+  let changed = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const dst = (y * width + x) * 3;
+      const one = at(a, x, y);
+      const two = at(b, x, y);
+      if (skipped(x, y)) {
+        marked.fill(200, dst, dst + 3);
+        continue;
+      }
+      const gap =
+        one < 0 || two < 0
+          ? Infinity
+          : Math.max(
+              Math.abs(a.data[one] - b.data[two]),
+              Math.abs(a.data[one + 1] - b.data[two + 1]),
+              Math.abs(a.data[one + 2] - b.data[two + 2]),
+            );
+      if (gap > tolerance) {
+        changed++;
+        marked[dst] = 255;
+      } else {
+        marked.fill(Math.round(0.2 * a.data[one] + 0.8 * 200), dst, dst + 3);
+      }
+    }
+  }
+  return { width, height, changed, marked };
+}
+
 async function compareSets() {
   const before = `${FOLDER}/before`;
   const after = `${FOLDER}/after`;
@@ -177,24 +228,7 @@ async function compareSets() {
       continue;
     }
 
-    // In the diff image, red pixels changed; the rest is the before shot, greyed out.
-    const marked = Buffer.alloc(width * height * 3);
-    let changed = 0;
-    for (let px = 0; px < width * height; px++) {
-      const src = px * 4;
-      const dst = px * 3;
-      const gap = Math.max(
-        Math.abs(old.data[src] - now.data[src]),
-        Math.abs(old.data[src + 1] - now.data[src + 1]),
-        Math.abs(old.data[src + 2] - now.data[src + 2]),
-      );
-      if (gap > TOLERANCE) {
-        changed++;
-        marked[dst] = 255;
-      } else {
-        marked.fill(Math.round(0.2 * old.data[src] + 0.8 * 200), dst, dst + 3);
-      }
-    }
+    const { changed, marked } = diffPixels(old, now, TOLERANCE);
     const share = changed / (width * height);
     const percent = `${(share * 100).toFixed(3)}%`;
     if (share > THRESHOLD) {
