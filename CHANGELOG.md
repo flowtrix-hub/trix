@@ -4,10 +4,10 @@
 
 A lightbox for `Img`, YouTube for `Video` and a scroll fill for `Nav`, each off
 by default. Left off, they change no page's markup. Three things change
-without any option, each in its bullet below: pages carry more CSS, a `Modal`
-opener that is a link with an address of its own follows it on a modified
-click, and the modal check in `tests/browsers.ts` presses the first opener a
-visitor can see.
+without any option, each in its bullet below: pages carry more CSS and script,
+a `Modal` opener that is a link with an address of its own follows it on a
+modified click, and the modal check in `tests/browsers.ts` presses the first
+opener a visitor can see.
 
 - **`Img lightbox` is new, on Modal's new `variant="lightbox"`.** `lightbox`
   opens the picture larger on a dark scrim when it is pressed. `caption` is
@@ -19,8 +19,8 @@ visitor can see.
   `caption`, nothing would name the link, so the picture renders plain and a
   dev notice says why. Without scripts the link opens the picture's file: for
   a photo imported from `src/assets`, a copy at most 2560 pixels wide.
-  Pictures don't step through a set; `img.mdx` puts a `Slider` in a `Modal`
-  for that.
+  Pictures don't step through a set; for that, the docs suggest a `Slider` in
+  a `Modal`.
 - **A lightbox loads nothing large until it opens.** Its link is never
   prefetched, so hovering a gallery fetches nothing large. It carries
   `data-astro-reload`, so with `ClientRouter` on, a press opens the dialog
@@ -29,10 +29,13 @@ visitor can see.
   `Grid`, a `Slider` and a `Marquee`, where it takes the strip's height. In a
   `Slider` it stays one slide, and a drag across it scrolls the row and opens
   nothing.
-- **More CSS on existing pages.** A page with an `Img`, `Card` or `Video` now
-  carries the lightbox's and `Modal`'s CSS: about 3.7 KB (1.1 KB gzipped) on a
-  page that had no `Modal`. A page with a `Video` also carries its YouTube
-  rules, about 0.5 KB. Every page carries `Nav`'s fill rules, about 0.6 KB.
+- **More CSS and script on existing pages.** A page with an `Img`, `Card` or
+  `Video` now carries the lightbox's and `Modal`'s CSS: about 3.7 KB, under
+  1 KB gzipped, on a page that had no `Modal`. A page with a `Video` also
+  carries its YouTube rules, about 0.5 KB, and loads a larger script, about
+  0.6 KB (0.3 KB gzipped), for YouTube's play control. A page with a `Modal`
+  loads about 0.25 KB more script (0.13 KB gzipped), for the modified-click
+  fix. Every page carries `Nav`'s fill rules, about 0.6 KB.
 - **`Video youtube` is new**, with `poster`, `title` and `playLabel`.
   `youtube` takes an id, or a watch, share, embed, Shorts or live address from
   youtube.com, m.youtube.com, youtu.be or youtube-nocookie.com, extra
@@ -47,7 +50,8 @@ visitor can see.
   ytimg.com or googlevideo.com gets a dev notice, since it would load before
   the press. The frame is `width: 100%`, so a wrapper that shrinks to fit its
   content needs a width. Trix's Content Security Policy sets no `frame-src`; a
-  site that adds one lists `https://www.youtube-nocookie.com`.
+  site that adds `frame-src` or `default-src` lists
+  `https://www.youtube-nocookie.com`.
 - **`Nav`'s `fill` and `theme` are new**, with `BaseLayout`'s `navFill` and
   `navTheme`. `fill` (`solid`) set to `scroll` keeps the bar clear at the top
   of the page and fills in its background and rule over the bar's height of

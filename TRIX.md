@@ -445,8 +445,8 @@ Its messages quote this section's heading, so the heading must not change.
 carries a policy that limits scripts and stylesheets to the site's own origin,
 and each third-party script's origin has to be added to `astro.config.mjs` →
 `security.csp.scriptDirective.resources`. `<ClientRouter />` stops working with
-CSP on. A site that adds `frame-src` lists `https://www.youtube-nocookie.com`
-there for `Video youtube`.
+CSP on. A site that adds `frame-src` or `default-src` lists
+`https://www.youtube-nocookie.com` there for `Video youtube`.
 
 ## Checks
 

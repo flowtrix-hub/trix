@@ -64,10 +64,10 @@ pushing it down; a sticky bar stays there as the page scrolls. With
 
 `fill="scroll"` (`navFill` on `BaseLayout`) keeps the bar clear at the top of
 the page, and fills in its background and rule as the page scrolls through the
-bar's own height (`--nav-height`, 5rem). An open menu, or any panel open in the
-bar, fills it at once. Pair it with `overlap`, and set `theme` (`navTheme`) to
-the first section's theme so the links read over it; over a photo, give the hero
-a scrim with an [`Overlay`](/docs/components/overlay).
+bar's own height (`--nav-height`, 5rem). An open menu, or any popover open in
+the bar, fills it at once. Pair it with `overlap`, and set `theme` (`navTheme`)
+to the first section's theme so the links read over it; over a photo, give the
+hero a scrim with an [`Overlay`](/docs/components/overlay).
 
 ```astro
 <BaseLayout title="Studio" overlap navFill="scroll" navTheme="dark">

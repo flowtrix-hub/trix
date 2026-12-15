@@ -109,8 +109,9 @@ it); then only a clip of five seconds or less that doesn't loop drops it
 otherwise the site's own SVG files in `src/assets/icons/` go through
 `<Icon src>`, and in a migration the source's icons stay. A YouTube video is
 `<Video youtube>` with a poster from `src/assets`, and loads nothing until
-pressed. A picture that opens larger is `<Img lightbox>`, on a line of its own
-and only on the owner's yes.
+pressed; in a migration the source's iframe stays unless the owner says yes. A
+picture that opens larger is `<Img lightbox>`, on a line of its own and only on
+the owner's yes.
 
 **11. Behaviour is our own code, never a library.** No Finsweet, jQuery,
 Swiper, GSAP, Lenis or any other UI script. A tab, filter, slider, reveal or

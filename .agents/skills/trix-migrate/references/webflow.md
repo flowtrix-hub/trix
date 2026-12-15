@@ -1057,16 +1057,16 @@ node .agents/skills/trix-migrate/scripts/webflow-scan-export.mjs <export-dir> [-
 `WIDGETS` matches a class equal to a widget's name, or starting with
 `<widget>-`:
 
-| Widget class               | Target the scanner prints                                           |
-| -------------------------- | ------------------------------------------------------------------- |
-| `w-slider`                 | `interactive/Slider.astro`                                          |
-| `w-tabs`                   | `interactive/Tabs.astro`                                            |
-| `w-dropdown`               | `interactive/Dropdown.astro`                                        |
-| `w-nav`                    | `global/Nav.astro`                                                  |
-| `w-form`                   | `form/Form.astro`                                                   |
-| `w-richtext`               | `typography/RichText.astro`                                         |
-| `w-lightbox`               | `media/Img.astro` `lightbox`; a set that steps: rebuild it on Modal |
-| `w-commerce`, `w-checkout` | `— ecommerce, with no Trix equivalent: scope it before migrating`   |
+| Widget class               | Target the scanner prints                                         |
+| -------------------------- | ----------------------------------------------------------------- |
+| `w-slider`                 | `interactive/Slider.astro`                                        |
+| `w-tabs`                   | `interactive/Tabs.astro`                                          |
+| `w-dropdown`               | `interactive/Dropdown.astro`                                      |
+| `w-nav`                    | `global/Nav.astro`                                                |
+| `w-form`                   | `form/Form.astro`                                                 |
+| `w-richtext`               | `typography/RichText.astro`                                       |
+| `w-lightbox`               | `media/Img.astro lightbox; a set that steps: rebuild it on Modal` |
+| `w-commerce`, `w-checkout` | `— ecommerce, with no Trix equivalent: scope it before migrating` |
 
 A single-picture `w-lightbox` becomes `<Img lightbox>`, with `caption` where
 the source shows one. A grouped one, stepping through a set, stays: rebuild it

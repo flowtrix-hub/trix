@@ -114,7 +114,7 @@ optimised and sized. A `public/` path is served as it is, with no width or
 height, and `npm run test:browsers` fails it for that. Without a poster the
 frame shows a tint. Trix never fetches YouTube's own thumbnail: that is a
 request to Google before anyone pressed play. For the same reason the dev
-server names a poster YouTube or Google serves (youtube.com, youtu.be,
+server names a poster on one of YouTube's hosts (youtube.com, youtu.be,
 ytimg.com, googlevideo.com); use a local image instead.
 
 `title`, the video's name, names the player and the play control,
@@ -126,7 +126,7 @@ site that isn't in English or words that come from a CMS.
 `ratio`. `auto`, `autoplay`, `loop`, `muted`, `desktopOnly` and the pause
 button don't apply. The frame takes the full width of its place, as a
 `<video>` does; inside a wrapper that shrinks to fit what it holds, such as an
-inline element or a shrink-wrapped flex item, give the wrapper a width.
+inline-block, a float or a shrink-wrapped flex item, give the wrapper a width.
 
 The press loads the player from youtube-nocookie.com, which from then on stores
 what YouTube stores, so never describe it as cookie-free. With
@@ -135,7 +135,7 @@ it as loading on click: nothing loads before the press, and the press is the
 visitor's own choice. Trix's
 [Content Security Policy](/docs/guides/deploying#a-content-security-policy)
 sets no `frame-src`, so the player works under it as shipped; a site that adds
-`frame-src` lists `https://www.youtube-nocookie.com` there.
+`frame-src` or `default-src` lists `https://www.youtube-nocookie.com` there.
 
 ## Props
 
