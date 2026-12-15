@@ -396,6 +396,7 @@ Fluid values interpolate between **Mobile** (320px viewport) and **Desktop** (14
 | `--button-large-padding-block` | `1em` |
 | `--button-large-padding-inline` | `2em` |
 | `--button-radius` | `0.5em` |
+| `--button-hover-lift` | `none` |
 | `--button-gap` | `0.5em` |
 | `--button-line-height` | `1.2` |
 | `--button-font-weight` | `inherit` |

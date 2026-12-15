@@ -1,0 +1,16 @@
+---
+import Layout from "@/layouts/BaseLayout.astro";
+import Button from "@/components/Button.astro";
+---
+
+<Layout title="A button the site places with translate">
+  <Button class="placed">Play</Button>
+</Layout>
+
+<style is:global>
+  @layer components {
+    .placed {
+      translate: -50% 0;
+    }
+  }
+</style>

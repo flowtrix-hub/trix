@@ -23,6 +23,7 @@ import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { launch, serve } from "../scripts/measure/browser.ts";
+import type { Page } from "playwright-core";
 import { scratchProject } from "./scratch.ts";
 import {
   compareBy,
@@ -119,6 +120,20 @@ const sample = () =>
     { length: 1 + Math.floor(random() * 14) },
     () => pieces[Math.floor(random() * pieces.length)],
   ).join("");
+
+// Takes a token out of every rule that declares it, the way a site still on an
+// older tokens.css looks: the component's own fallback is all that is left.
+const dropToken = (page: Page, name: string) =>
+  page.evaluate((token) => {
+    const walk = (rules: CSSRuleList) => {
+      for (const rule of rules) {
+        if ("cssRules" in rule) walk(rule.cssRules as CSSRuleList);
+        const { style } = rule as CSSStyleRule;
+        if (style?.getPropertyValue(token)) style.removeProperty(token);
+      }
+    };
+    for (const sheet of document.styleSheets) walk(sheet.cssRules);
+  }, name);
 
 // Test pages beside tests/fixtures/pages, each with what its checks measure.
 const picture = (width: number, height: number) =>
@@ -2147,6 +2162,153 @@ try {
         }, dir);
       assert.ok((await gap("ltr")) <= 1, "mark is off the handle in ltr");
       assert.ok((await gap("rtl")) <= 1, "mark is off the handle in rtl");
+    });
+
+    // A hover lift is a `translate`, so it has to stay off everything that
+    // already uses `translate` or is stretched over a card.
+    const translateOf = (locator: ReturnType<Page["locator"]>) =>
+      locator.evaluate((el) => getComputedStyle(el).translate);
+    const hoverY = async (locator: ReturnType<Page["locator"]>) => {
+      await locator.hover();
+      await page.waitForTimeout(250);
+      const [, y = "0px"] = (await translateOf(locator)).split(" ");
+      return parseFloat(y) || 0;
+    };
+    await it("Button: no lift by default; the token lifts it on hover; never under reduced motion, on a link button or in a Card", async () => {
+      await page.goto(`${origin}/components`);
+      const button = page
+        .locator("main .button_wrap:not(.link, .skip-link):not(.card_wrap *)")
+        .first();
+      await button.scrollIntoViewIfNeeded();
+      await button.hover();
+      await page.waitForTimeout(250);
+      assert.equal(await translateOf(button), "none", "off by default");
+      await page.evaluate(() =>
+        document.documentElement.style.setProperty(
+          "--button-hover-lift",
+          "0 -0.25em",
+        ),
+      );
+      await page.mouse.move(0, 0);
+      assert.ok((await hoverY(button)) < 0, "lifted on hover");
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.mouse.move(0, 0);
+      await button.hover();
+      await page.waitForTimeout(250);
+      assert.equal(await translateOf(button), "none", "reduced motion");
+      await page.emulateMedia({ reducedMotion: null });
+      const link = page.locator("main .button_wrap.link").first();
+      await link.scrollIntoViewIfNeeded();
+      await link.hover();
+      await page.waitForTimeout(250);
+      assert.equal(await translateOf(link), "none", "link button");
+      // The cover card: its visual fills the card, and the button's stretched
+      // target answers wherever the pointer is on it.
+      const card = page.locator(".card_wrap:has(.card_visual)").first();
+      await card.scrollIntoViewIfNeeded();
+      const visual = card.locator(".card_visual");
+      const box = (await visual.boundingBox())!;
+      for (const [x, y] of [
+        [box.x + box.width / 2, box.y + box.height / 2],
+        [box.x + 4, box.y + box.height / 2],
+      ]) {
+        await page.mouse.move(x, y);
+        await page.waitForTimeout(250);
+        const same = await page.evaluate(
+          ([px, py]) => {
+            const target = document.elementFromPoint(px, py);
+            const cardButton = target
+              ?.closest(".card_wrap")
+              ?.querySelector(".button_wrap");
+            return (
+              !!cardButton && target?.closest(".button_wrap") === cardButton
+            );
+          },
+          [x, y],
+        );
+        assert.ok(same, `(${x}, ${y}) lands on the card's button`);
+        assert.equal(
+          await translateOf(card.locator(".button_wrap")),
+          "none",
+          `card button at (${x}, ${y})`,
+        );
+      }
+      // A site whose tokens.css has no such token looks like 1.3.
+      await page.evaluate(() =>
+        document.documentElement.style.removeProperty("--button-hover-lift"),
+      );
+      await dropToken(page, "--button-hover-lift");
+      await page.mouse.move(0, 0);
+      await button.scrollIntoViewIfNeeded();
+      await button.hover();
+      await page.waitForTimeout(250);
+      assert.equal(await translateOf(button), "none", "older tokens.css");
+    });
+    await it("Button: a button the site places with translate keeps it on hover", async () => {
+      await page.goto(`${origin}/test/button-placed`);
+      const placed = page.locator(".placed");
+      for (const lift of ["none", "0 -0.25em"]) {
+        await page.evaluate(
+          (value) =>
+            document.documentElement.style.setProperty(
+              "--button-hover-lift",
+              value,
+            ),
+          lift,
+        );
+        await page.mouse.move(0, 0);
+        await page.waitForTimeout(250);
+        const before = await translateOf(placed);
+        await placed.hover();
+        await page.waitForTimeout(250);
+        assert.equal(await translateOf(placed), before, `lift ${lift}`);
+      }
+    });
+    await it("SkipLink: shows at once on focus, without sliding", async () => {
+      for (const reducedMotion of ["no-preference", "reduce"] as const) {
+        await page.emulateMedia({ reducedMotion });
+        await page.goto(`${origin}/`);
+        for (let i = 0; i < 5; i++) {
+          if (
+            await page.evaluate(() =>
+              document.activeElement?.matches(".skip-link"),
+            )
+          )
+            break;
+          await page.keyboard.press("Tab");
+        }
+        const now = await page.evaluate(() => {
+          const skip = document.querySelector<HTMLElement>(".skip-link")!;
+          return {
+            focused: document.activeElement === skip,
+            animations: skip.getAnimations().length,
+            translate: getComputedStyle(skip).translate,
+          };
+        });
+        assert.ok(now.focused, `focused (${reducedMotion})`);
+        assert.equal(now.animations, 0, `no animation (${reducedMotion})`);
+        await page.waitForTimeout(300);
+        assert.equal(
+          await translateOf(page.locator(".skip-link")),
+          now.translate,
+          `no slide (${reducedMotion})`,
+        );
+      }
+      await page.emulateMedia({ reducedMotion: null });
+    });
+    await it("Button: --button-radius set to --radius-round makes a pill", async () => {
+      await page.goto(`${origin}/components`);
+      const button = page
+        .locator("main .button_wrap:not(.link, .skip-link)")
+        .first();
+      await button.evaluate((el) =>
+        el.style.setProperty("--button-radius", "var(--radius-round)"),
+      );
+      const [radius, height] = await button.evaluate((el) => [
+        parseFloat(getComputedStyle(el).borderTopLeftRadius),
+        el.getBoundingClientRect().height,
+      ]);
+      assert.ok(radius >= height / 2, `${radius} against ${height}`);
     });
 
     // /components → /style-guide → /components, swapped in place.

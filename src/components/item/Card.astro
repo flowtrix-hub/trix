@@ -196,6 +196,9 @@ const target = buttonHref
 <style is:global>
   @layer components {
     .card_wrap {
+      /* A lifted button would become the containing block of its stretched
+         target, and the card's would shrink to the button. */
+      --button-hover-lift: none;
       --_padding: var(--space-6);
       --_min-height: 20rem;
       --_visual-ratio: 3 / 2;
