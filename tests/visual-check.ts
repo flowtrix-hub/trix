@@ -93,7 +93,7 @@ await it("compare: output unchanged", async () => {
   assert.deepEqual(at(150, 150), [grey, grey, grey]);
 });
 
-await it("no command asks npx for the dev server unless it needs it", () => {
+await it("no command asks npx for the dev server unless it needs it", async () => {
   const bin = join(root, "bin");
   mkdirSync(bin);
   const marker = join(root, "npx-ran");
@@ -104,9 +104,22 @@ await it("no command asks npx for the dev server unless it needs it", () => {
     PATH: `${bin}:${process.env.PATH}`,
     TRIX_BASE: undefined,
   };
-  const cwd = join(root, "compare");
-  spawnSync("node", [script, "compare"], { cwd, encoding: "utf8", env });
+  // Its own folder, with a pair of shots, so compare runs to the end.
+  const cwd = mkdtempSync(join(root, "npx-"));
+  for (const name of ["before", "after"]) {
+    mkdirSync(join(cwd, ".trix-upgrade", name), { recursive: true });
+    await shot(10, 10, [1, 2, 3]).toFile(
+      join(cwd, ".trix-upgrade", name, "a.png"),
+    );
+  }
+  const run = spawnSync("node", [script, "compare"], {
+    cwd,
+    encoding: "utf8",
+    env,
+  });
+  assert.equal(run.status, 0, run.stderr);
   assert.ok(!existsSync(marker), "compare ran npx");
+  rmSync(cwd, { recursive: true, force: true });
 });
 
 await it("norm and redirectsFrom read parity's CSV and a _redirects file", async () => {
