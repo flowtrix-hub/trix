@@ -718,10 +718,11 @@ takes a prop's value, however the prop is renamed on the way; HTML from a slot
 is fine, and so is `RichText`. **Prop docs** fails a prop of a content,
 section or chrome component with no one-line doc comment, and a field of its
 types, item types included, because the CMS import guide lists them; `class`
-explains itself and is excepted. **Hardcoded copy** fails a text node of three
-or more words in a content, section or chrome component, outside `aria-hidden`
-and `role="img"`, inside a `{render && (…)}` or a `.map(…)` as much as beside
-them: make it a prop whose default is that text. While `CMS_READY` is `false`,
+explains itself and is excepted. **Hardcoded copy** fails a text node, or a
+string the markup prints, of three or more words (a number counts as a word; a
+number alone is never copy) in a content, section or chrome component, outside
+`aria-hidden` and `role="img"`, inside a `{render && (…)}` or a `.map(…)` as
+much as beside them: make it a prop whose default is that text. While `CMS_READY` is `false`,
 or when `src/consts.ts` doesn't set it, all three are warnings. An item type is exported and
 written over several lines, each field with its own comment, then used as
 `links?: Link[]`:

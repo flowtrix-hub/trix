@@ -84,8 +84,9 @@ keeps something a check rejects, such as two h1s from a migrated source.
   };
   ```
 
-- **Hardcoded copy** fails on a text node of three or more words in a
-  content, section or chrome component, outside `aria-hidden` and
+- **Hardcoded copy** fails on a text node, or a string the markup prints, of
+  three or more words (a number counts as a word; a number alone is never
+  copy) in a content, section or chrome component, outside `aria-hidden` and
   `role="img"`, inside a `{render && (…)}` or a `.map(…)` as much as beside
   them. Make it a prop whose default is that text.
 - **Repeated CSS** warns on the same block of three or more declarations in

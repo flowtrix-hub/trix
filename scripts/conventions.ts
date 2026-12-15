@@ -22,9 +22,10 @@
  *   7. A font's licence and its notice travel with its files.
  *   8. No HTML props: `set:html` takes slot HTML, never a prop's value, so
  *      CMS copy stays plain text (TRIX.md → CMS-ready).
- *   9. No hardcoded copy: a text node of three or more words in a content,
- *      section or global component is a prop's default, not markup (an
- *      error while `CMS_READY` is on, a warning otherwise).
+ *   9. No hardcoded copy: a text node, or a string the markup prints, of
+ *      three or more words in a content, section or global component is a
+ *      prop's default, not markup (an error while `CMS_READY` is on, a
+ *      warning otherwise).
  *
  *  10. No repeated CSS: the same block of three or more declarations in three
  *      components, or the same class role (`_badge`, or BEM `__badge`) in
@@ -476,37 +477,66 @@ for (const { path, text } of sources) {
   }
 }
 
-// 9. No hardcoded copy (TRIX.md → CMS-ready, rule 1). A text node of three or
-// more words, outside `aria-hidden="true"` and `role="img"`, is copy that
-// belongs in a prop. The frontmatter, `<script>`, `<style>`, comments and
-// `{…}` expressions are blanked to spaces first, so lines stay true and a
-// `{prop}` is not text. An expression that holds a tag (`{render && (<p>…</p>)}`,
-// a `.map(…)` callback) is blanked only before its first tag and after its
-// last `>`, and the markup between is read, its own `{…}` the same way. An
+// 9. No hardcoded copy (TRIX.md → CMS-ready, rule 1). A text node, or a string
+// the markup prints, of three or more words, outside `aria-hidden="true"` and
+// `role="img"`, is copy that belongs in a prop. A word holds a letter or a
+// digit: a number counts toward the three, and alone is never copy. The
+// frontmatter, `<script>`, `<style>` and comments are blanked to spaces
+// first, so lines stay true. The code in a `{…}` expression is blanked too, so
+// a `{prop}` is not text, but each string in it keeps its words and is read on
+// its own (`{open ? "Close menu" : "Open menu"}` is two labels); a string
+// compared with `===`, `!==`, `==` or `!=` is code. An expression that holds
+// a tag (`{render && (<p>…</p>)}`, a `.map(…)` callback, a fragment) is code
+// before its first tag, after its last `>` and between its top-level
+// elements, and the markup inside them is read, its own `{…}` the same way. An
 // error while `CMS_READY` is on, a warning otherwise; the demo's own
 // components are not CMS content.
 // ponytail: the first `<` and last `>` of an expression bound the markup, so a
 // comparison before a tag (`a <b`) or a `>` after one reads as markup; a real
-// parser would not. Code between two tags of one expression reads as copy too
-// (`{a ? <span/> : b && c ? <span/> : null}` names "b && c"); move the
-// condition into a const.
+// parser would not.
 const blank = (s: string) => s.replace(/[^\n]/g, " ");
+// A string keeps its words between two NULs; `${…}` is blanked and `<>"'{}$\`
+// become spaces, so a tag around it still matches.
+const code = (s: string) =>
+  s.replace(/(["'`])((?:\\.|(?!\1)[^\\\n])*)\1|[^\n]/g, (m, q, str, at) =>
+    !q ||
+    /[=!]=\s*$/.test(s.slice(0, at)) ||
+    /^\s*[=!]=/.test(s.slice(at + m.length))
+      ? blank(m)
+      : `\0${str.replace(/\$\{[^}]*\}/g, blank).replace(/[<>"'`{}$\\]/g, " ")}\0`,
+  );
+// A tag, the fragment's `<>` and `</>` among them.
+const element = /<(\/?)([A-Za-z][\w.:-]*|(?=>))((?:[^>"']|"[^"]*"|'[^']*')*)>/g;
 const strip = (t: string, from: number, to: number): string => {
   for (let i = t.indexOf("{", from); i >= 0 && i < to; i = t.indexOf("{", i)) {
     const end = exprEnd(t, i + 1);
-    const body = t.slice(i, end).replace(/\/\*[\s\S]*?\*\//g, blank);
-    const first = body.search(/<[A-Za-z]/);
+    // A comment, not a `/*` in a tag's attribute (`accept="image/*"`).
+    const body = t
+      .slice(i, end)
+      .replace(
+        /<[A-Za-z](?:[^>"'{]|"[^"]*"|'[^']*'|\{[^{}]*\})*>|\/\*[\s\S]*?\*\//g,
+        (m) => (m[0] === "/" ? blank(m) : m),
+      );
+    const first = body.search(/<[A-Za-z>]/);
     const last = body.lastIndexOf(">");
     if (first < 0 || last < first) {
-      t = t.slice(0, i) + blank(body) + t.slice(end);
+      t = t.slice(0, i) + code(body) + t.slice(end);
     } else {
       t =
         t.slice(0, i) +
-        blank(body.slice(0, first)) +
+        code(body.slice(0, first)) +
         body.slice(first, last + 1) +
-        blank(body.slice(last + 1)) +
+        code(body.slice(last + 1)) +
         t.slice(end);
       t = strip(t, i + first, i + last + 1);
+      let depth = 0;
+      let gap = i + first;
+      for (const m of t.slice(i + first, i + last + 1).matchAll(element)) {
+        const at = i + first + m.index;
+        if (!depth) t = t.slice(0, gap) + code(t.slice(gap, at)) + t.slice(at);
+        depth += m[1] ? -1 : voids.test(m[2]) || m[3].endsWith("/") ? 0 : 1;
+        gap = at + m[0].length;
+      }
     }
     i = end;
   }
@@ -514,6 +544,7 @@ const strip = (t: string, from: number, to: number): string => {
 };
 const isDemo = (path: string) =>
   /\/(StyleGuide\w*|ComponentGallery)\.astro$/.test(path);
+const WORD = /[\p{L}\p{N}]/u;
 const voids =
   /^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/;
 const hidden =
@@ -530,19 +561,21 @@ for (const { path, text: source } of sources) {
   text = strip(text, 0, text.length);
   // ponytail: a tag walker, not a parser; an unclosed tag pops to its match.
   const stack: { name: string; skip: boolean }[] = [];
-  const tag = /<(\/?)([A-Za-z][\w.:-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/g;
   let from = 0;
   const read = (to: number) => {
-    const node = text.slice(from, to);
-    const words = node
-      .split(/\s+/)
-      .filter((w) => /\p{L}/u.test(w) && !/^&#?\w+;$/.test(w));
-    if (words.length >= 3 && !stack.at(-1)?.skip)
-      cmsProblem(
-        `${path}:${lineOf(text, from + node.search(/\S/))}  hardcoded copy "${words.join(" ").slice(0, 40)}" — make it a prop whose default is this text (TRIX.md → CMS-ready, rule 1)`,
-      );
+    let at = from;
+    for (const node of text.slice(from, to).split("\0")) {
+      const words = node
+        .split(/\s+/)
+        .filter((w) => WORD.test(w) && !/^&#?\w+;$/.test(w));
+      if (words.length >= 3 && !stack.at(-1)?.skip)
+        cmsProblem(
+          `${path}:${lineOf(text, at + node.search(/\S/))}  hardcoded copy "${words.join(" ").slice(0, 40)}" — make it a prop whose default is this text (TRIX.md → CMS-ready, rule 1)`,
+        );
+      at += node.length + 1;
+    }
   };
-  for (const m of text.matchAll(tag)) {
+  for (const m of text.matchAll(element)) {
     read(m.index);
     from = m.index + m[0].length;
     const [, close, name, attrs] = m;

@@ -10,9 +10,9 @@
  * fails, and so does a notice pointing at a file that is gone. Rule 8: a
  * `set:html` fed by a prop, by name, renamed, reached through `Astro.props` or
  * built into a `const`, fails while `CMS_READY` is on and only warns while it
- * is off or unset; HTML from a slot does not. Rule 9: a text node of three or
- * more words is hardcoded copy, failing while `CMS_READY` is on and warning
- * otherwise, unless it sits in `aria-hidden` or
+ * is off or unset; HTML from a slot does not. Rule 9: a text node, or a string
+ * the markup prints, of three or more words is hardcoded copy, failing while
+ * `CMS_READY` is on and warning otherwise, unless it sits in `aria-hidden` or
  * `role="img"`, is a `{prop}`, a comment or entities, or lives in the demo's
  * components. Rule 10: the same block of three or more declarations in three
  * components, or a class role such as `_badge` in three content components,
@@ -254,6 +254,41 @@ assert.ok(
   "the copy probes are gone and the framework passes again",
 );
 
+// Writes the probes and expects `lines` from the files `which` matches: errors
+// while CMS_READY is on, then the same lines under `CMS-ready warnings`, exit
+// 0, while it is off or unset.
+const copyCase = (
+  files: Record<string, string>,
+  which: RegExp,
+  lines: string[],
+  what: string,
+) => {
+  for (const [name, text] of Object.entries(files))
+    writeFileSync(join(copyDir, `${name}.astro`), text);
+  const named = (from: string) =>
+    from
+      .split("\n")
+      .filter((l) => which.test(l))
+      .map((l) => l.trim().replace(/ — .*/, ""));
+  ({ ok, out } = check());
+  assert.ok(!ok, `${what}: fails while CMS_READY is on\n${out}`);
+  assert.deepEqual(named(out), lines, what);
+  for (const setting of ["export const CMS_READY = false;", ""]) {
+    writeFileSync(consts, constsText.replace(ready, setting));
+    ({ ok, out } = check());
+    const off = `CMS_READY ${setting ? "false" : "unset"}`;
+    assert.ok(ok, `${what}: ${off} exits 0\n${out}`);
+    assert.match(out, /CMS-ready warnings \(\d+\):/);
+    assert.deepEqual(
+      named(out.slice(out.indexOf("CMS-ready warnings"))),
+      lines,
+      `${what} (${off})`,
+    );
+  }
+  writeFileSync(consts, constsText);
+  for (const name of Object.keys(files)) rmSync(join(copyDir, `${name}.astro`));
+};
+
 // Rule 9 reads markup inside `{…}` too: Trix's `{render && (…)}` wraps all of
 // the chrome, and `.map(…)` callbacks hold the repeated items. The copy in
 // them is named; the `) : (` between branches and a `{prop}` are not words;
@@ -282,23 +317,65 @@ const { items, render, name } = Astro.props;
 `;
 const chromeAt = (id: string) =>
   chrome.split("\n").findIndex((l) => l.includes(id)) + 1;
-writeFileSync(join(copyDir, "ChromeProbe.astro"), chrome);
-({ ok, out } = check());
-assert.ok(!ok, `copy inside expressions fails while CMS_READY is on\n${out}`);
-assert.deepEqual(
-  out
-    .split("\n")
-    .filter((l) => l.includes("ChromeProbe.astro"))
-    .map((l) => l.trim().replace(/ — .*/, "")),
+copyCase(
+  { ChromeProbe: chrome },
+  /ChromeProbe\.astro/,
   [
-    `src/components/content/ChromeProbe.astro:${chromeAt("12 Main")}  hardcoded copy "Main Street, Springfield"`,
+    `src/components/content/ChromeProbe.astro:${chromeAt("12 Main")}  hardcoded copy "12 Main Street, Springfield"`,
     `src/components/content/ChromeProbe.astro:${chromeAt("Made with")}  hardcoded copy "Made with care in Berlin"`,
     `src/components/content/ChromeProbe.astro:${chromeAt("Another line")}  hardcoded copy "Another line of copy"`,
     `src/components/content/ChromeProbe.astro:${chromeAt("<Col>")}  hardcoded copy "three words in Col"`,
   ],
   "copy in {render && (…)} and in .map(…) is named; hidden and punctuation are not",
 );
-rmSync(join(copyDir, "ChromeProbe.astro"));
+
+// Rule 9 reads the strings an expression prints, each on its own, and counts a
+// number as a word: a lone number, a two-word label and a string compared with
+// `===` are not copy. Code between two tags of one expression is not copy; nor
+// is a tag with `/*` or `{a > b}` in an attribute, and copy after it is still
+// read. Copy directly inside a fragment `<>…</>` is read.
+const strings = `---
+const { render, featured, label, open, kind, href, onClick, isButton, show, x, a, b } = Astro.props;
+---
+{render && (
+  <div>
+    {featured ? "Our most popular plan" : ""}
+    {label ?? "Read the full guide"}
+    <button>{open ? "Close menu" : "Open menu"}</button>
+    {kind === "a very long enum value" && <b>{kind}</b>}
+    <p><strong>98%</strong> <span>2024</span></p>
+    <p>10,000+ users served</p>
+    {href ? <a href={href}>{label}</a> : onClick !== undefined && isButton ? <button>{label}</button> : null}
+    <a data-x={a > b} href="/files/*">x</a>
+    <form>
+      <input type="file" accept="image/*" />
+      <p>Upload your best photo here</p>
+      {/* the button below */}
+    </form>
+    {show && <>Three words of fragment copy</>}
+    {x && <>Some intro words <b>bold</b> middle words here <i>y</i></>}
+  </div>
+)}
+`;
+const stringsAt = (id: string) =>
+  strings.split("\n").findIndex((l) => l.includes(id)) + 1;
+copyCase(
+  { StringsProbe: strings },
+  /StringsProbe\.astro/,
+  [
+    ["Our most", "Our most popular plan"],
+    ["Read the", "Read the full guide"],
+    ["10,000+", "10,000+ users served"],
+    ["Upload your", "Upload your best photo here"],
+    ["Three words", "Three words of fragment copy"],
+    ["Some intro", "Some intro words"],
+    ["Some intro", "middle words here"],
+  ].map(
+    ([id, words]) =>
+      `src/components/content/StringsProbe.astro:${stringsAt(id)}  hardcoded copy "${words}"`,
+  ),
+  "strings, numbers and fragments are read; labels, an enum, lone numbers, code and tags are not",
+);
 
 // Rule 9 reads a file whatever its line endings or leading BOM (a Windows
 // checkout is CRLF), and markup commented out inside `{/* … */}` is not copy.
@@ -323,27 +400,19 @@ const { prop } = Astro.props;
 {/* <p class="old">Limited offer ends soon</p> */}
 <p>{prop}</p>
 `;
-const probeFiles = {
-  CrlfProbe: crlf(plain),
-  BomProbe: "\uFEFF" + plain,
-  CrlfHeadingProbe: crlf(crlfHeading),
-  CommentedProbe: commented,
-};
-for (const [name, text] of Object.entries(probeFiles))
-  writeFileSync(join(copyDir, `${name}.astro`), text);
-({ ok, out } = check());
-assert.deepEqual(
-  out
-    .split("\n")
-    .filter((l) => /(Crlf|Bom|CrlfHeading|Commented)Probe\.astro/.test(l))
-    .map((l) => l.trim().replace(/ — .*/, "")),
+copyCase(
+  {
+    CrlfProbe: crlf(plain),
+    BomProbe: "\uFEFF" + plain,
+    CrlfHeadingProbe: crlf(crlfHeading),
+    CommentedProbe: commented,
+  },
+  /(Crlf|Bom|CrlfHeading|Commented)Probe\.astro/,
   [
     `src/components/content/CrlfHeadingProbe.astro:${crlfHeading.split("\n").findIndex((l) => l.includes("Built for")) + 1}  hardcoded copy "Built for teams that ship"`,
   ],
   "CRLF and BOM frontmatter is not copy, a CRLF heading is named on its line, commented-out markup is not copy",
 );
-for (const name of Object.keys(probeFiles))
-  rmSync(join(copyDir, `${name}.astro`));
 
 // Rule 10: the same block of 3 or more declarations in three components is
 // one warning, whatever the order, spacing or nested blocks; so is a class
