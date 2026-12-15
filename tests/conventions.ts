@@ -493,16 +493,44 @@ const json = "{}";
   console.log(1);
 </script>
 `,
+  // A `>` in the attributes of a self-closing tag does not end it.
+  SelfCloseGtProbe: `---
+const a = 1;
+const b = 2;
+---
+<style set:html={a > b} />
+<script set:html={a > b} />
+<section class="self-close-gt_wrap">
+  <p>Hidden 16px words</p>
+</section>
+<style>
+  .self-close-gt_wrap { color: blue; }
+</style>
+<script>
+  console.log(1);
+</script>
+`,
 };
 copyCase(
   selfClosing,
   /SelfClose\w+Probe/,
   [
+    `src/components/content/SelfCloseGtProbe.astro:8  hardcoded copy "Hidden 16px words"`,
     `src/components/content/SelfCloseScriptProbe.astro:6  hardcoded copy "Three words here"`,
     `src/components/content/SelfCloseStyleProbe.astro:6  hardcoded copy "A 16px grid"`,
   ],
   "a self-closing style or script hides nothing: the copy after it is named, its px is not CSS",
 );
+
+// An ordinary `<style>` with a px length still fails rule 3.
+writeFileSync(
+  join(copyDir, "PxProbe.astro"),
+  '<i class="px_wrap"></i>\n<style>\n  .px_wrap { width: 16px; }\n</style>\n',
+);
+({ ok, out } = check());
+assert.ok(!ok, "a px length in a style block fails");
+assert.match(out, /PxProbe\.astro {2}16px — use rem/);
+rmSync(join(copyDir, "PxProbe.astro"));
 
 // Rule 10: the same block of 3 or more declarations in three components is
 // one warning, whatever the order, spacing or nested blocks; so is a class

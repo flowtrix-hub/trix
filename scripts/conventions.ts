@@ -134,15 +134,21 @@ for (const { path, text } of sources) {
   }
 }
 
+// The attributes of an opening tag, up to its `>`: quoted values and one level
+// of `{…}` are stepped over, so a `>` in them (`set:html={a > b}`) does not end
+// the tag. `openTag` is the pattern of an opening tag that has a body: one
+// ending in `/>` is self-closing and has none.
+const attrs = String.raw`(?:[^>"'{]|"[^"]*"|'[^']*'|\{[^{}]*\})*`;
+const openTag = (name: string) => `<${name}\\b${attrs}(?<!\\/)>`;
+const styleBlock = new RegExp(`${openTag("style")}([\\s\\S]*?)</style>`, "g");
+
 // 3. px lengths
 for (const { path, text } of sources) {
   if (!/\.(css|astro)$/.test(path) || path.includes("generated")) continue;
   // Comments may mention px (a WCAG target size, a design note): skip them.
   const css = (
     path.endsWith(".astro")
-      ? [...text.matchAll(/<style\b[^>]*(?<!\/)>([\s\S]*?)<\/style>/g)]
-          .map((m) => m[1])
-          .join("\n")
+      ? [...text.matchAll(styleBlock)].map((m) => m[1]).join("\n")
       : text
   )
     .split("\n")
@@ -598,7 +604,10 @@ for (const { path, text: source } of sources) {
   let text = source
     .replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---\r?\n/, blank)
     .replace(
-      /<!--[\s\S]*?-->|<(script|style)\b[^>]*(?<!\/)>[\s\S]*?<\/\1>/g,
+      new RegExp(
+        `<!--[\\s\\S]*?-->|${openTag("(script|style)")}[\\s\\S]*?</\\1>`,
+        "g",
+      ),
       blank,
     );
   text = strip(text, 0, text.length);
@@ -648,16 +657,16 @@ for (const { path, text: source } of sources) {
 // the same in three components once the property is lowercased, the spacing
 // collapsed and the order ignored. (b) A class role, the part after the
 // family's `_` or BEM `__` (`price_badge`, `hero__badge` → `_badge`; `_wrap` and
-// `__wrap` excepted), in three content or section components: only their rules can say whether it is a copy.
+// `__wrap` excepted) with a `--modifier` dropped (`hero__badge--on` → `_badge`;
+// hyphens inside the role stay), in three content or section components: only
+// their rules can say whether it is a copy.
 // ponytail: a brace-depth walker, not a CSS parser; a `;` inside a url() splits.
 const blocks = new Map<string, Set<string>>();
 const cssRoles = new Map<string, Set<string>>();
 for (const { path, text } of sources) {
   if (!/^src\/components\/.*\.astro$/.test(path) || isDemo(path)) continue;
   const inLibrary = /^src\/components\/(content|section)\//.test(path);
-  for (const [, css] of text.matchAll(
-    /<style\b[^>]*(?<!\/)>([\s\S]*?)<\/style>/g,
-  )) {
+  for (const [, css] of text.matchAll(styleBlock)) {
     const clean = css.replace(/\/\*[\s\S]*?\*\//g, "");
     const own: string[][] = [[]];
     const heads: string[] = [];
