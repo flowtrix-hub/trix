@@ -66,6 +66,11 @@ assert.doesNotMatch(same.stdout, /files match/);
 for (const [label, before, after] of [
   ["a tag printed as text", page("<b>x</b>"), page("&lt;b&gt;x&lt;/b&gt;")],
   ["a no-break space for a space", page("a&nbsp;b"), page("a b")],
+  [
+    "a legacy doctype",
+    "<!DOCTYPE html><p>a</p>",
+    `<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"><p>a</p>`,
+  ],
   ["script text", page("x"), page("x", `{"n":"A &amp; B"}`)],
 ]) {
   const r = diffOf(before, after);

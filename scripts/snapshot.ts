@@ -25,9 +25,18 @@ const dist = String(opts.dist ?? "dist");
 const to = String(opts.to ?? ".trix/snapshot");
 
 // Script and style text is compared as written, so only an entity in markup
-// or an attribute counts as escaping.
-const sameDocument = (a: Buffer, b: Buffer) =>
-  serialize(parse(a.toString())) === serialize(parse(b.toString()));
+// or an attribute counts as escaping. serialize() prints just the doctype's
+// name, yet a public id changes the browser's rendering mode: compare it too.
+const samePage = (a: Buffer, b: Buffer) => {
+  const [x, y] = [parse(a.toString()), parse(b.toString())];
+  const doctype = (d: typeof x) => {
+    const t = d.childNodes.find((n) => n.nodeName === "#documentType");
+    return t && "publicId" in t ? [t.name, t.publicId, t.systemId] : [];
+  };
+  return (
+    serialize(x) === serialize(y) && String(doctype(x)) === String(doctype(y))
+  );
+};
 
 const files = (dir: string) =>
   readdirSync(dir, { recursive: true, withFileTypes: true })
@@ -55,7 +64,7 @@ if (command === "save") {
     }
     const [was, is] = [readFileSync(join(to, f)), readFileSync(join(dist, f))];
     if (was.equals(is)) continue;
-    if (f.endsWith(".html") && sameDocument(was, is)) escaping.push(f);
+    if (/\.html?$/i.test(f) && samePage(was, is)) escaping.push(f);
     else lines.push(`changed: ${f}`);
   }
   const now = new Set(after);
