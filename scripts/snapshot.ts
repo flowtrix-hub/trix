@@ -34,7 +34,8 @@ const samePage = (a: Buffer, b: Buffer) => {
     return t && "publicId" in t ? [t.name, t.publicId, t.systemId] : [];
   };
   return (
-    serialize(x) === serialize(y) && String(doctype(x)) === String(doctype(y))
+    serialize(x) === serialize(y) &&
+    JSON.stringify(doctype(x)) === JSON.stringify(doctype(y))
   );
 };
 

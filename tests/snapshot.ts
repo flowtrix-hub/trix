@@ -71,6 +71,11 @@ for (const [label, before, after] of [
     "<!DOCTYPE html><p>a</p>",
     `<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"><p>a</p>`,
   ],
+  [
+    "a doctype id with a comma, split differently",
+    `<!DOCTYPE html PUBLIC "a,b" ""><p>a</p>`,
+    `<!DOCTYPE html PUBLIC "a" "b,"><p>a</p>`,
+  ],
   ["script text", page("x"), page("x", `{"n":"A &amp; B"}`)],
 ]) {
   const r = diffOf(before, after);

@@ -407,19 +407,29 @@ if (existing.trim() && at < 0) {
   );
   process.exit(1);
 }
-const notes =
-  at < 0
-    ? "## Notes\n\nWhat the generator can't see, such as text a script writes or a form's fixed fields, goes here. The next run keeps it.\n"
-    : existing.slice(at);
-
-// Written as the site's own Prettier writes Markdown, so its `format:check`
-// passes. Notes stay as they are.
-const formatted = await format(head, {
-  ...(await resolveConfig(outFile)),
-  parser: "markdown",
-});
+// The first run's Notes are formatted with the rest; a kept Notes section is
+// the site's own and stays as it is, apart from its line endings.
+const first = at < 0;
+const formatted = await format(
+  first
+    ? `${head}\n## Notes\n\nWhat the generator can't see, such as text a script writes or a form's fixed fields, goes here. The next run keeps it.\n`
+    : head,
+  {
+    // Written as the site's own Prettier writes Markdown, so its
+    // `format:check` passes: its .prettierrc and its .editorconfig.
+    ...(await resolveConfig(outFile, { editorconfig: true })),
+    parser: "markdown",
+  },
+);
+// Kept Notes take the output's line ending, so a CRLF site is not mixed.
+const eol = formatted.includes("\r\n") ? "\r\n" : "\n";
 mkdirSync(dirname(outFile), { recursive: true });
-writeFileSync(outFile, `${formatted}\n${notes}`);
+writeFileSync(
+  outFile,
+  first
+    ? formatted
+    : `${formatted}${eol}${existing.slice(at).split(/\r?\n/).join(eol)}`,
+);
 console.log(
   `Wrote ${rel(outFile)}: ${pages.length} routes, ${sections.size} sections.`,
 );
