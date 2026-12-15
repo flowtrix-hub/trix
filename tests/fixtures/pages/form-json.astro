@@ -6,8 +6,9 @@ import Input from "@/components/form/Input.astro";
 import Choice from "@/components/form/Choice.astro";
 import Button from "@/components/Button.astro";
 
-// send="json": groups become arrays, lone boxes stay strings, and a disabled
-// fieldset leaves out what FormData leaves out. The second form is the default.
+// send="json": groups become arrays, a disabled member included, lone boxes
+// stay strings, and a disabled fieldset leaves out what FormData leaves out.
+// The second form is the default.
 ---
 
 <Layout title="Form send json">
@@ -18,6 +19,8 @@ import Button from "@/components/Button.astro";
       <Choice label="B" name="topic" value="b" />
       <Choice label="C" name="empty" value="c" />
       <Choice label="D" name="empty" value="d" />
+      <Choice label="E" name="part" value="e" checked />
+      <Choice label="F" name="part" value="f" disabled />
       <Choice label="Quiet" name="quiet" />
       <Choice label="News" name="news" checked />
       <Choice label="A" type="radio" name="pick" value="a" />

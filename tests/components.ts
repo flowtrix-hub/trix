@@ -1310,6 +1310,31 @@ try {
       const linked = logos.find((logo) => logo.linked);
       assert.ok(linked && linked.width < 120, `linked width ${linked?.width}`);
     });
+    await it("Marquee: the copy's Counter shows its number at once; the original counts", async () => {
+      await page.goto(`${origin}/test/marquee-parts`);
+      await page.waitForTimeout(300);
+      const state = (panel: string) =>
+        page.locator(`${panel} .counter_wrap`).evaluate((counter) => ({
+          done: counter.classList.contains("is-done"),
+          ticks: counter.querySelectorAll(".counter_tick").length,
+          opacity: getComputedStyle(counter.querySelector(".counter_final")!)
+            .opacity,
+        }));
+      assert.deepEqual(await state(".marquee_panel[inert]"), {
+        done: true,
+        ticks: 0,
+        opacity: "1",
+      });
+      assert.equal((await state(".marquee_panel:not([inert])")).ticks, 1);
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector(".marquee_panel:not([inert]) .counter_wrap")
+            ?.classList.contains("is-done"),
+        null,
+        { timeout: 4000 },
+      );
+    });
     await it("a Marquee under reduced motion holds still and scrolls, Tab reaching it, until Play", async () => {
       const calm = await browser.newPage({
         viewport: { width: 375, height: 800 },
@@ -1541,6 +1566,55 @@ try {
           ),
         ),
       ));
+    // How long #c-far counts with these tokens set on :root, timed from its
+    // first number past 0, so a late start doesn't count; 0 if it never
+    // showed one.
+    const countsFor = async (tokens: Record<string, string>) => {
+      await page.goto(`${origin}/test/counter`);
+      return page.evaluate(async (tokens) => {
+        for (const [name, value] of Object.entries(tokens))
+          document.documentElement.style.setProperty(name, value);
+        const counter = document.querySelector("#c-far")!;
+        let ended = 0;
+        counter.addEventListener("animationend", () => ended++);
+        counter.scrollIntoView({ block: "center" });
+        let first: number | undefined;
+        const end = performance.now() + 4000;
+        while (
+          !counter.classList.contains("is-done") &&
+          performance.now() < end
+        ) {
+          const tick = counter.querySelector(".counter_tick");
+          if (first === undefined && tick && tick.textContent !== "0")
+            first = performance.now();
+          await new Promise(requestAnimationFrame);
+        }
+        return {
+          ms: first === undefined ? 0 : performance.now() - first,
+          ended,
+          text: counter.textContent,
+        };
+      }, tokens);
+    };
+    await it("Counter: --count-duration takes a bare 0, a calc() and an alias of one", async () => {
+      const runs = [
+        await countsFor({ "--count-duration": "0" }),
+        await countsFor({ "--count-duration": "calc(1s + 200ms)" }),
+        await countsFor({
+          "--slow": "calc(2 * 200ms)",
+          "--count-duration": "var(--slow)",
+        }),
+      ];
+      const [zero, sum, alias] = runs.map((run) => Math.round(run.ms));
+      assert.ok(
+        zero === 0 && sum >= 1100 && sum < 1450 && alias >= 300 && alias < 700,
+        `0, calc(1s + 200ms) and var(--slow) took ${zero}, ${sum} and ${alias}ms`,
+      );
+      for (const run of runs) {
+        assert.equal(run.text, "500");
+        assert.equal(run.ended, 0, "no animationend");
+      }
+    });
     // -0.5 is written with one decimal, so its first frames round to zero.
     await it("Counter: a negative value never shows -0", async () => {
       await page.goto(`${origin}/test/counter`);
@@ -1757,12 +1831,14 @@ try {
       await page.locator("form").first().getByRole("button").click();
       const sent = await request;
       assert.match(sent.headers()["content-type"], /^application\/json/);
-      // The `off` group is absent: its controls are disabled, so FormData
-      // leaves them out, and an empty array would claim the group was sent.
+      // `part` is a group though one box is disabled. The `off` group is
+      // absent: its controls are disabled, so FormData leaves them out, and an
+      // empty array would claim the group was sent.
       assert.deepEqual(JSON.parse(sent.postData()!), {
         name: "Ada",
         topic: ["a"],
         empty: [],
+        part: ["e"],
         news: "on",
         pick: "b",
         tags: ["x"],
@@ -2890,6 +2966,25 @@ try {
         await page.waitForTimeout(250);
         assert.equal(await translateOf(placed), before, `lift ${lift}`);
       }
+    });
+    // The strip clips a lifted button, and moves it out from under the
+    // pointer; its play button sits outside the strip and still lifts.
+    await it("Button: no lift inside a Marquee's strip; its play button still lifts", async () => {
+      await page.goto(`${origin}/test/marquee-parts`);
+      await page.evaluate(() =>
+        document.documentElement.style.setProperty(
+          "--button-hover-lift",
+          "0 -0.25em",
+        ),
+      );
+      const toggle = page.locator("[data-marquee-toggle]");
+      await toggle.click();
+      const strip = page.locator(".marquee_panel:not([inert]) .button_wrap");
+      await strip.hover();
+      await page.waitForTimeout(250);
+      assert.equal(await translateOf(strip), "none", "in the strip");
+      await page.mouse.move(0, 0);
+      assert.ok((await hoverY(toggle)) < 0, "the play button lifts");
     });
     await it("SkipLink: shows at once on focus, without sliding", async () => {
       for (const reducedMotion of ["no-preference", "reduce"] as const) {

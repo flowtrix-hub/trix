@@ -7,8 +7,8 @@
  *
  * Old URLs come from the old site's sitemap and a crawl from its home page.
  * Redirects are followed live, or read from a CSV (`old,new` per line — the
- * Webflow 301 export, or the project's own list) when the new site is a local
- * build that cannot serve them.
+ * Webflow 301 export, or the project's own list) or a `_redirects` file when
+ * the new site is a local build that cannot serve them.
  *
  * Usage
  *   node scripts/seo/parity.ts --old https://old-site.com --new https://staging.example.com

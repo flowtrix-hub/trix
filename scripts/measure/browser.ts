@@ -138,10 +138,12 @@ export function redirectsFrom(text: string): {
   const map = new Map<string, string>();
   let wildcards = 0;
   for (const line of text.split(/\r?\n/)) {
-    const [from, to] = line
-      .trim()
-      .split(/\s*[,\t]\s*|\s+/)
-      .map((c) => c.replace(/^"|"$/g, ""));
+    // A comma or tab outside quotes makes a CSV row, so a quoted path may
+    // hold a space; any other line is a `_redirects` rule, split on spaces.
+    const csv = line.split(/[,\t](?=(?:[^"]*"[^"]*")*[^"]*$)/);
+    const [from, to] = (csv.length > 1 ? csv : line.trim().split(/\s+/)).map(
+      (c) => c.trim().replace(/^"|"$/g, ""),
+    );
     if (!from?.startsWith("/") || !to) continue;
     if (/\*|\/:/.test(from + to)) {
       wildcards++;

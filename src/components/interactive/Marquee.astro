@@ -125,6 +125,9 @@ const count = Math.max(topElements(markup).length, 1);
     }
 
     .marquee_viewport {
+      /* The strip would clip a lifted button and move it out from under the
+         pointer. The play button sits outside it and still lifts. */
+      --button-hover-lift: none;
       flex: 1 1 auto;
       min-width: 0;
       overflow: clip;

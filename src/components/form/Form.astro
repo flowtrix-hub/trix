@@ -248,23 +248,24 @@ if (problem) {
       let ok = true;
       if (url && root.dataset.send === "json") {
         try {
-          // Only what FormData includes: named, enabled controls, which also
-          // leaves out a disabled fieldset's. A box group or a multiple
-          // select is an array even when it is empty or has one.
+          // A multiple select, or two or more checkboxes with one name in any
+          // state, is an array even when it is empty or has one value. Only
+          // what FormData includes: one that is all disabled, such as a
+          // disabled fieldset's, stays out.
           const named = [...form.elements].filter(
-            (el): el is Field => el.matches(":enabled") && !!(el as Field).name,
+            (el): el is Field => !!(el as Field).name,
           );
-          const boxes = named
+          const boxes = named.filter((el) =>
+            el.matches("input[type=checkbox]"),
+          );
+          const arrays = named
             .filter(
-              (el) => el instanceof HTMLInputElement && el.type === "checkbox",
+              (el) =>
+                el.matches("select[multiple]:enabled") ||
+                (el.matches("input[type=checkbox]:enabled") &&
+                  boxes.some((box) => box !== el && box.name === el.name)),
             )
             .map((el) => el.name);
-          const arrays = [
-            ...named
-              .filter((el) => el.matches("select[multiple]"))
-              .map((el) => el.name),
-            ...boxes.filter((n, i) => boxes.indexOf(n) !== i),
-          ];
           const body = JSON.stringify(toJson(new FormData(form), arrays));
           ok = await fetch(url, {
             headers: {

@@ -129,12 +129,13 @@ await it("norm and redirectsFrom read parity's CSV and a _redirects file", async
   assert.equal(norm("b.html"), "/b");
   assert.equal(norm("/c/"), "/c");
   const { map, wildcards } = redirectsFrom(
-    '"/old",/new\n/x\thttps://site.com/y/\n# note\n/blog/* /news/:splat 301\n/a /b 301',
+    '"/old",/new\n"/old page", "/new page"\n/x\thttps://site.com/y/\n# note\n/blog/* /news/:splat 301\n/a /b 301',
   );
   assert.deepEqual(
     [...map],
     [
       ["/old", "/new"],
+      ["/old page", "/new page"],
       ["/x", "/y"],
       ["/a", "/b"],
     ],

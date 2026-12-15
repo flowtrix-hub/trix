@@ -77,6 +77,12 @@ const text = usable && numberFormat(locale, options).format(value);
   const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
   mount(".counter_wrap", (counter, signal) => {
+    // A Marquee's copy shows the number at once: counting on its own, it
+    // would read 0 beside its finished twin as it scrolls in.
+    if (counter.closest(".marquee_panel[inert]")) {
+      counter.classList.add("is-done");
+      return;
+    }
     // The CSS decides: it hides the final number only while scripting is on
     // and motion allowed. Where the number shows, nothing counts over it.
     const final = counter.querySelector(".counter_final")!;
@@ -115,10 +121,18 @@ const text = usable && numberFormat(locale, options).format(value);
       counter.classList.add("is-done");
     };
     const count = () => {
-      // An older tokens.css has no --count-duration. Capped inside the five
-      // seconds after which WCAG 2.2.2 asks for a way to stop it.
+      // Any time value, a calc() or an alias included, comes back resolved
+      // as the tick's animation-duration; a bare 0 is 0. Anything else, or an
+      // older tokens.css without the token, counts for 1600ms. Capped inside
+      // the five seconds after which WCAG 2.2.2 asks for a way to stop it.
+      const style = getComputedStyle(tick);
+      const raw = style.getPropertyValue("--count-duration").trim();
       const set = /^(\d*\.?\d+)(m?s)$/.exec(
-        getComputedStyle(counter).getPropertyValue("--count-duration").trim(),
+        raw === "0"
+          ? "0s"
+          : CSS.supports("animation-duration", raw)
+            ? style.animationDuration
+            : "",
       );
       const duration = set
         ? Math.min(Number(set[1]) * (set[2] === "s" ? 1000 : 1), 5000)
@@ -174,6 +188,9 @@ const text = usable && numberFormat(locale, options).format(value);
       position: absolute;
       inset-block-start: 0;
       inset-inline-end: 0;
+      /* Read by the script, never run: the tick has no animation-name. On the
+         tick, not the wrap, so a Counter inside a reveal keeps its timing. */
+      animation-duration: var(--count-duration, 1600ms);
     }
 
     /* 1% opaque, not 0, for the reason Reveal gives in patterns.css. */

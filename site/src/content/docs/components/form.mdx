@@ -35,9 +35,11 @@ Without scripts, it is an ordinary HTML form submitted to `action`.
 
 Some endpoints want JSON instead. `send="json"` posts the same fields as a JSON
 object with a `Content-Type: application/json` header. Values stay strings, as
-`FormData` holds them, and a group of checkboxes or a `select multiple` is
-always an array, `[]` when nothing is chosen. A field that `FormData` leaves
-out, such as one in a disabled fieldset, is left out of the object too. JSON
+`FormData` holds them. Two or more checkboxes with one name, disabled ones
+included, are a group: a group or a `select multiple` is always an array, `[]`
+when nothing is chosen, while a name with one checkbox sends its value as a
+string. A field that `FormData` leaves out, such as one in a disabled fieldset
+or a group whose boxes are all disabled, is left out of the object too. JSON
 can't carry a file, so the build stops on a file input in such a form. Without
 scripts, the form still posts urlencoded. A cross-origin endpoint gets a CORS
 preflight first, so point `send="json"` at one you control, a Worker for

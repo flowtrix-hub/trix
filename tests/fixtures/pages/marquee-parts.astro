@@ -1,0 +1,17 @@
+---
+import Layout from "@/layouts/BaseLayout.astro";
+import Section from "@/components/wrapper/Section.astro";
+import Marquee from "@/components/interactive/Marquee.astro";
+import Paragraph from "@/components/typography/Paragraph.astro";
+import Counter from "@/components/interactive/Counter.astro";
+import Button from "@/components/Button.astro";
+---
+
+<Layout title="Counter and Button inside a Marquee">
+  <Section>
+    <Marquee label="Stats">
+      <Paragraph>Sold <Counter value={1200} suffix="+" /></Paragraph>
+      <Button>Shop</Button>
+    </Marquee>
+  </Section>
+</Layout>
