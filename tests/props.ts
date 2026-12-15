@@ -414,6 +414,39 @@ for (const key of [
   );
   assert.deepEqual(read.items, [], `Record<${key}, string>: a plain key`);
 }
+// An alias of plain values and one object is an item that also takes a plain
+// value: its fields are the object's. Two objects, or no plain value, are not.
+const plainAlias = (alias: string, extra = "") =>
+  parseProps(
+    `---\n${extra}${alias}\ninterface Props {\n  options?: Opt[];\n}\n---\n`,
+  ).items.map((i) => [i.name, i.fields.map((f) => f.name), i.plain]);
+assert.deepEqual(
+  plainAlias("type Opt = string | { value: string; label: string };"),
+  [["Opt", ["value", "label"], true]],
+  "a one-line object beside a plain value gives its fields",
+);
+assert.deepEqual(
+  plainAlias(
+    "type Opt =\n  | string\n  | number\n  | {\n      /** The value. */\n      value: string;\n      label?: string;\n    };",
+  ),
+  [["Opt", ["value", "label"], true]],
+  "a multi-line object beside several plain values gives its fields",
+);
+assert.deepEqual(
+  plainAlias("type Opt = string | Tip;", tip),
+  [["Opt", ["text"], true]],
+  "a named object type beside a plain value gives its fields",
+);
+assert.deepEqual(
+  plainAlias("type Opt = { a: string } | { b: string };"),
+  [["Opt", [], undefined]],
+  "two object members stay as they were",
+);
+assert.deepEqual(
+  plainAlias("type Opt = { a: string; b: string };"),
+  [["Opt", [], undefined]],
+  "a plain object alias is no union",
+);
 for (const [type, body] of [
   ["{ a: Tip }", ""],
   ["{ a: Tip }[]", ""],

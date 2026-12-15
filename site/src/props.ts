@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { readComponent, type Prop } from "../../scripts/props.ts";
 
@@ -19,10 +20,18 @@ export const components = Object.fromEntries(
   Object.entries(glob).map(([path, source]) => [nameOf(path), source]),
 );
 
-// The reader opens the file itself, to follow an imported type; the glob's
-// keys are relative to the docs site's root, which is where Astro runs.
+// The reader opens the file itself, to follow an imported type. The glob's
+// keys are relative to the docs site's root, so the docs must run with the
+// working directory in `site/`, as `npm run docs:dev` and `docs:build` do.
 const files = Object.fromEntries(
-  Object.keys(glob).map((path) => [nameOf(path), resolve(path)]),
+  Object.keys(glob).map((path) => {
+    const file = resolve(path);
+    if (!existsSync(file))
+      throw new Error(
+        `Docs props: ${file} is not there. The docs run from site/ (npm run docs:dev, npm run docs:build), not from ${process.cwd()}.`,
+      );
+    return [nameOf(path), file];
+  }),
 );
 
 const tokenTypes = Object.values(

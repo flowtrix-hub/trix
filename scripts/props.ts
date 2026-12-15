@@ -40,6 +40,12 @@ export type Item = {
    * it sits in a wrapper the reader can't see through.
    */
   unreadable?: "schema" | "form";
+  /**
+   * The type is an alias of plain values and this one object
+   * (`string | { value: string; label: string }`): a plain value is allowed
+   * in its place, and `fields` are the object's.
+   */
+  plain?: true;
 };
 
 type Reading = {
@@ -363,6 +369,28 @@ function shapeOf(type: string): Shape {
   return out;
 }
 
+const scalar =
+  /^(?:string|number|boolean|bigint|symbol|null|undefined|never|["'`\d-].*)$/s;
+
+/** The fields of an object written on one line: `{ a: string; b?: number }`. */
+function oneLine(object: string): Prop[] {
+  const inner = object.trim().slice(1, -1);
+  return splitTop(inner.replace(/,/g, ";"), ";").flatMap((entry) => {
+    const m = /^\s*(\w+)(\??):\s*([^]+?)\s*$/.exec(entry);
+    return m
+      ? [
+          {
+            name: m[1],
+            type: m[3],
+            types: [m[3]],
+            optional: m[2] === "?",
+            doc: null,
+          },
+        ]
+      : [];
+  });
+}
+
 /**
  * Reads one source. `outside` gives the fields of a type declared elsewhere,
  * for an item type the source imports.
@@ -387,6 +415,35 @@ export function parseProps(
       return fields ? [[m[2], fields] as const] : [];
     }),
   );
+  // An alias of plain values and one object (`string | { value: string; … }`)
+  // is an item that also takes a plain value; its fields are the object's.
+  const plain = new Set<string>();
+  for (const open of fm.matchAll(opener)) {
+    if (open[1] !== "type") continue;
+    const body = declaration(fm, open.index, false).replace(/;\s*$/, "");
+    const rhs = /^type\s+\w+\s*=\s*([^]*)$/.exec(body.trim())?.[1];
+    if (!rhs) continue;
+    const members = splitTop(rhs, "|")
+      .map((m) => m.trim())
+      .filter(Boolean);
+    const objects = members.filter((m) => !scalar.test(m));
+    if (objects.length !== 1 || members.length < 2) continue;
+    const [object] = objects;
+    const fields = /^\{[^]*\}$/.test(object)
+      ? object.includes("\n")
+        ? (() => {
+            const found = new Map<string, Prop>();
+            addTo(found, object);
+            return [...found.values()];
+          })()
+        : oneLine(object)
+      : /^\w+$/.test(object)
+        ? declared.get(object)
+        : undefined;
+    if (!fields) continue;
+    declared.set(open[2], fields);
+    plain.add(open[2]);
+  }
   // An alias of a list or a schema (`type Tips = readonly Tip[]`) points
   // where its type does.
   const aliases = new Map<string, Shape>();
@@ -477,11 +534,12 @@ export function parseProps(
       outside(name) ??
       (name.endsWith("{ … }") ? [] : undefined);
     if (!fields) continue;
-    items.push(
-      unreadable.has(name)
-        ? { name, fields, unreadable: unreadable.get(name) }
-        : { name, fields },
-    );
+    items.push({
+      name,
+      fields,
+      ...(unreadable.has(name) && { unreadable: unreadable.get(name) }),
+      ...(plain.has(name) && { plain: true as const }),
+    });
     queue.push(...fields.flatMap(named));
   }
 
