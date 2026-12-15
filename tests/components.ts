@@ -1564,37 +1564,56 @@ try {
       );
     });
 
-    await it("Fields: an open Select is boxed at --field-underline: 1, and closed again it is underlined", async () => {
+    await it("Fields: an open Select keeps its control as it was, boxed or underlined, and its list stays boxed", async () => {
       await page.goto(`${origin}/test/fields`);
-      await page.evaluate(() =>
-        document.documentElement.style.setProperty("--field-underline", "1"),
-      );
       const select = page.locator("select.field-control");
       const look = () =>
         select.evaluate((el) => {
           const style = getComputedStyle(el);
+          const list = getComputedStyle(el, "::picker(select)");
           return {
             open: el.matches(":open"),
-            padding: style.paddingLeft,
-            fontSize: style.fontSize,
+            padding: [style.paddingLeft, style.paddingRight],
             borders: [style.borderTopWidth, style.borderLeftWidth],
-            height: el.getBoundingClientRect().height,
+            background: style.backgroundColor,
+            listBorders: [list.borderLeftWidth, list.borderBottomWidth],
+            listPadding: list.paddingLeft,
+            listBackground: list.backgroundColor,
           };
         });
-      const closed = await look();
-      assert.deepEqual(closed.borders, ["0px", "0px"], "underlined closed");
-      await select.click();
+      const opened = async () => {
+        await page.mouse.move(0, 0);
+        await page.waitForTimeout(300);
+        const closed = await look();
+        await select.click();
+        await page.waitForTimeout(400);
+        const now = await look();
+        assert.ok(now.open, "the select is open");
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(300);
+        return [closed, now] as const;
+      };
+      // Boxed: the open fill is --background-3, as in 1.3.
+      const [boxedClosed, boxedOpen] = await opened();
+      assert.notEqual(boxedOpen.background, boxedClosed.background, "fill");
+      assert.deepEqual(boxedOpen.padding, boxedClosed.padding, "boxed padding");
+      assert.deepEqual(boxedOpen.borders, ["1px", "1px"], "boxed borders");
+      assert.deepEqual(boxedOpen.listBorders, ["1px", "1px"], "boxed list");
+      await page.evaluate(() =>
+        document.documentElement.style.setProperty("--field-underline", "1"),
+      );
       await page.waitForTimeout(300);
-      const open = await look();
-      assert.ok(open.open, "the select is open");
-      assert.equal(open.padding, open.fontSize, "boxed inline padding");
-      assert.deepEqual(open.borders, ["1px", "1px"], "boxed borders");
-      assert.equal(open.height, closed.height, "no jump in height");
-      await page.keyboard.press("Escape");
-      await page.waitForTimeout(300);
-      const after = await look();
-      assert.ok(!after.open, "closed again");
-      assert.equal(after.padding, "0px", "underlined again");
+      const [closed, open] = await opened();
+      // The control does not move or fill when it opens...
+      assert.deepEqual(open.padding, closed.padding, "inline padding");
+      assert.equal(open.padding[0], "0px", "still flush");
+      assert.deepEqual(open.borders, closed.borders, "borders");
+      assert.deepEqual(open.borders, ["0px", "0px"], "underlined");
+      assert.equal(open.background, closed.background, "no fill");
+      // ...and the list is the one it always was.
+      assert.deepEqual(open.listBorders, boxedOpen.listBorders, "list borders");
+      assert.equal(open.listPadding, boxedOpen.listPadding, "list padding");
+      assert.equal(open.listBackground, boxedOpen.listBackground, "list fill");
     });
 
     await it("Fields: an invalid field's line gets thicker underlined, and keeps the 1.3 box-shadow boxed", async () => {

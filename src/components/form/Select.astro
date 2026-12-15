@@ -272,15 +272,16 @@ const errorId = error ? `${id}-error` : undefined;
       }
 
       .form-select_field:open ~ .form-select_mark {
-        inset-inline-end: 1em;
         rotate: -90deg;
       }
 
-      /* Open, the field and its list are one boxed shape, underlined or not. */
+      /* Underlined, the control keeps its look open; only its list is boxed. */
       .form-select_field:open {
-        --_underline: 0;
-        --_box: 1;
-        background-color: var(--background-3);
+        background-color: color-mix(
+          in lab,
+          var(--background-3) calc(var(--_box) * 100%),
+          transparent
+        );
         border-end-start-radius: 0;
         border-end-end-radius: 0;
       }
