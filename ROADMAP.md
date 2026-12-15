@@ -71,21 +71,23 @@ older sites, and `Badge`, `Tag` and `SectionHeader` in the library.
 1.3.1 tightens 1.3.0: stricter source checks, a prop reader that says when it
 can't read a type, and the docs and tests around them.
 
-## Phase 6 — Design options (1.4)
+## Phase 6 — Design options (1.4, 1.5)
 
 1.4.0 adds `Counter`, a hover lift for buttons, underlined fields, JSON forms,
 logo strips and a screenshot check of the rebuild against the source.
+
+1.5.0 adds a lightbox to `Img`, YouTube to `Video` and a scroll fill to `Nav`.
 
 ## Later
 
 - Raised by that review, not decided:
   - Sites: hybrid rendering with CMS preview, site search, a form backend, an
-    i18n starter, embedded video, an image CDN, and build times measured at
-    thousands of pages.
+    i18n starter, an image CDN, and build times measured at thousands of
+    pages.
   - Components: Pagination, Table, Toast, Gallery, DatePicker and thumbnails
-    for `Slider`; Lightbox; a fill mode for `Nav`; an `--error` colour role;
-    load-more, dropdown and prompt options for `Filter`; an interval and
-    controls over the slides for `Slider`.
+    for `Slider`; an `--error` colour role; load-more, dropdown and prompt
+    options for `Filter`; an interval and controls over the slides for
+    `Slider`.
   - Migrations: components that take the source's class names and CSS as
     their look; a token map built one to one from the source's variables; a
     single switch for consent, and keeping a consent tool the site already

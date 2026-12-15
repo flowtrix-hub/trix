@@ -1,5 +1,75 @@
 # Changelog
 
+## 1.5.0 — 2026-12-15
+
+A lightbox for `Img`, YouTube for `Video` and a scroll fill for `Nav`, each off
+by default. Left off, they change no page's markup. Three things change
+without any option, each in its bullet below: pages carry more CSS, a `Modal`
+opener that is a link with an address of its own follows it on a modified
+click, and the modal check in `tests/browsers.ts` presses the first opener a
+visitor can see.
+
+- **`Img lightbox` is new, on Modal's new `variant="lightbox"`.** `lightbox`
+  opens the picture larger on a dark scrim when it is pressed. `caption` is
+  the text under the larger picture and names its dialog; `closeLabel` words
+  the close button and defaults to `Close`. Escape, the close button or a
+  press on the dark space closes it and returns focus to the link; a press on
+  the picture or its caption doesn't. On a phone, a long caption scrolls to
+  its last line with the close button in view. With neither `alt` nor
+  `caption`, nothing would name the link, so the picture renders plain and a
+  dev notice says why. Without scripts the link opens the picture's file: for
+  a photo imported from `src/assets`, a copy at most 2560 pixels wide.
+  Pictures don't step through a set; `img.mdx` puts a `Slider` in a `Modal`
+  for that.
+- **A lightbox loads nothing large until it opens.** Its link is never
+  prefetched, so hovering a gallery fetches nothing large. It carries
+  `data-astro-reload`, so with `ClientRouter` on, a press opens the dialog
+  instead of navigating to the file.
+- **A lightboxed `Img` is the size of its plain twin** in a `Section`, a
+  `Grid`, a `Slider` and a `Marquee`, where it takes the strip's height. In a
+  `Slider` it stays one slide, and a drag across it scrolls the row and opens
+  nothing.
+- **More CSS on existing pages.** A page with an `Img`, `Card` or `Video` now
+  carries the lightbox's and `Modal`'s CSS: about 3.7 KB (1.1 KB gzipped) on a
+  page that had no `Modal`. A page with a `Video` also carries its YouTube
+  rules, about 0.5 KB. Every page carries `Nav`'s fill rules, about 0.6 KB.
+- **`Video youtube` is new**, with `poster`, `title` and `playLabel`.
+  `youtube` takes an id, or a watch, share, embed, Shorts or live address from
+  youtube.com, m.youtube.com, youtu.be or youtube-nocookie.com, extra
+  parameters and all; anything else, a playlist included, outputs nothing. The
+  frame shows `poster`, a URL or a picture imported from `src/assets`, and a
+  play control, and nothing loads from YouTube until the control is pressed.
+  The press loads the player from youtube-nocookie.com into the same frame,
+  and `/trix-consent` lists it as loading on click. `title` names the player
+  and the control; without it, or when it is empty, the player is named
+  `YouTube`. `playLabel` defaults to `Play video`. Without scripts the control
+  is a link to the video on YouTube. A poster on youtube.com, youtu.be,
+  ytimg.com or googlevideo.com gets a dev notice, since it would load before
+  the press. The frame is `width: 100%`, so a wrapper that shrinks to fit its
+  content needs a width. Trix's Content Security Policy sets no `frame-src`; a
+  site that adds one lists `https://www.youtube-nocookie.com`.
+- **`Nav`'s `fill` and `theme` are new**, with `BaseLayout`'s `navFill` and
+  `navTheme`. `fill` (`solid`) set to `scroll` keeps the bar clear at the top
+  of the page and fills in its background and rule over the bar's height of
+  scroll (`--nav-height`). An open menu, or a panel open in the bar, fills it
+  at once, and a browser without scroll-driven animation shows the filled bar.
+  `theme` (`inherit`) holds the bar in one theme, as `Section`'s `theme` holds
+  a block.
+- **Fixed:** a `Modal` opener that is a link whose `href` doesn't start with
+  `#` now follows the link when Cmd, Ctrl, Shift or Alt is held. For example,
+  `<Button element="link" href="/signup" data-modal-open="signup">` opens
+  `/signup` in a new tab on a Cmd- or Ctrl-click, instead of the dialog. An
+  opener with no `href`, or a `#` one, opens the dialog on any press.
+- **`tests/browsers.ts`, which sites run too, checks a lightbox:** its link
+  takes focus, Enter opens it, and Escape closes it and returns focus to the
+  link. Its modal check now presses the first opener a visitor can see, and
+  skips the check when none is visible.
+- `TRIX.md` names `Video youtube` as the one embed Trix builds in, and
+  `/trix-build` points to it and to `Img lightbox`. Webflow migrations map a
+  single-picture `w-lightbox` to `Img lightbox`, and Webflow and Framer
+  migrations keep a YouTube iframe as an iframe unless the owner says yes. The
+  components page shows a lightbox and a YouTube video.
+
 ## 1.4.0 — 2026-12-15
 
 Design options that are off by default, a `Counter`, and a screenshot check of

@@ -103,6 +103,9 @@ Two questions come first, because they decide whether the rest applies:
    - `astro.config.mjs` integrations
    - `BaseHead` and the layouts
    - `<iframe` embeds (YouTube, Vimeo, Maps)
+   - `<Video youtube>`: list it as YouTube · youtube-nocookie.com · loads on
+     click. Nothing loads before the visitor presses play, and the press is
+     their choice, so it takes no category.
    - with a live site, every third-party request its homepage makes
    - the tags inside a Google Tag Manager container, from the container
 
@@ -260,6 +263,9 @@ the cookie settings, set by /trix-consent. Unset, there is none. */`). Where
    ></iframe>
    ```
 
+   A `Video youtube` is already held back by its play control: leave it as it
+   is.
+
 5. **The Content Security Policy**, when `CSP` in `src/consts.ts` is on: give
    `security.csp` in `astro.config.mjs` a `scriptDirective` (it has none until
    then) whose `resources` hold `'self'` and each vendor's origin, then open
@@ -345,6 +351,7 @@ Add to `PROJECT.md`, before **Decisions**:
 - **Region rules** — what applies where, who decided, the date
 - **Records** — browser only / Inth (URL) / self-hosted at consent.<domain>, Postgres at <provider, region>, and why there
 - **Vendors** — vendor · loads from · category · how it is gated
+  - for example: YouTube · youtube-nocookie.com · loads on click · the visitor's press on `Video youtube`
 - **Ungated exceptions** — vendor, reason, who decided, the date (also under Decisions)
 - **Design** — variant, theme, copy, policy link
 - **Go-live check** — the date and the subject it saved

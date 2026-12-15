@@ -4278,6 +4278,9 @@ import Form from "@/components/form/Form.astro";
         "/test/marquee-video",
         "/test/counter",
         "/test/code",
+        "/test/lightbox",
+        "/test/video-youtube",
+        "/test/nav-fill",
       ]) {
         await csp.goto(`${origin}${path}`);
         assert.ok(
