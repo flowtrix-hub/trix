@@ -2069,6 +2069,85 @@ try {
       }
     });
 
+    // The type slider runs past --viewport-max to 1920; a mark on it shows
+    // where sizes stop growing.
+    const rangeTools = async () => {
+      await page.goto(`${origin}/style-guide`);
+      return page.locator(".style-guide-type_tools");
+    };
+    const setWidth = (width: number) =>
+      page
+        .locator(".style-guide-type_tools input[type=range]")
+        .evaluate((input: HTMLInputElement, value) => {
+          input.value = String(value);
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+        }, width);
+    const readouts = () =>
+      page.locator(".style-guide-type_row").evaluateAll((rows) =>
+        (rows as HTMLElement[]).map((row) => ({
+          max: Number(row.dataset.max),
+          min: Number(row.dataset.min),
+          now: row.querySelector(".style-guide-type_now")!.textContent,
+        })),
+      );
+    await it("Style guide: the width slider runs to 1920 and sizes stop at the mark", async () => {
+      const tools = await rangeTools();
+      const range = tools.locator("input[type=range]");
+      assert.equal(await range.getAttribute("max"), "1920");
+      await setWidth(1920);
+      for (const { max, now } of await readouts())
+        assert.equal(
+          now,
+          `${max}px at a 1920px wide screen, full size from 1440px`,
+        );
+      await setWidth(1440);
+      for (const { max, now } of await readouts())
+        assert.equal(now, `${max}px at a 1440px wide screen`);
+      await setWidth(880);
+      const stop = 1440;
+      const t = (880 - 320) / (stop - 320);
+      for (const { max, min, now } of await readouts())
+        assert.equal(
+          now,
+          `${Math.round((min + (max - min) * t) * 10) / 10}px at a 880px wide screen`,
+        );
+      await range.focus();
+      await page.keyboard.press("End");
+      assert.equal(await range.inputValue(), "1920");
+      const sizes = await page
+        .locator(".style-guide-type_row")
+        .evaluateAll((rows: HTMLElement[]) =>
+          rows.map((row) => [
+            Number(row.dataset.max),
+            row.querySelector<HTMLElement>(".style-guide-type_sample")!.style
+              .fontSize,
+          ]),
+        );
+      for (const [max, fontSize] of sizes)
+        assert.equal(fontSize, `${Number(max) / 16}rem`);
+    });
+    await it("Style guide: the mark sits under the handle at the stop, in either direction", async () => {
+      const tools = await rangeTools();
+      await setWidth(1440);
+      const gap = (dir: "ltr" | "rtl") =>
+        tools.evaluate((el, direction) => {
+          el.setAttribute("dir", direction);
+          const track = el.querySelector(".form-range_track")!;
+          const box = track.getBoundingClientRect();
+          const style = getComputedStyle(track, "::after");
+          const mark =
+            direction === "ltr"
+              ? box.left + parseFloat(style.left)
+              : box.right - parseFloat(style.right);
+          const handle = el
+            .querySelector(".form-range_handle")!
+            .getBoundingClientRect();
+          return Math.abs(mark - (handle.left + handle.width / 2));
+        }, dir);
+      assert.ok((await gap("ltr")) <= 1, "mark is off the handle in ltr");
+      assert.ok((await gap("rtl")) <= 1, "mark is off the handle in rtl");
+    });
+
     // /components → /style-guide → /components, swapped in place.
     await page.goto(`${origin}/components`);
     // A swap keeps the window; a reload would start a new one.
