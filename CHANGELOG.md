@@ -46,9 +46,9 @@ Every Trix site is ready for a CMS from its first section.
 - **`npm run check` fails a `set:html` that takes a prop's value**, so copy
   stays plain text and markup goes in a slot. A warning while `CMS_READY` is
   `false`.
-- **`npm run check` warns on hardcoded copy**: a text node of three or more
-  words in a content, section or chrome component belongs in a prop whose
-  default is that text.
+- **`npm run check` fails on hardcoded copy** while `CMS_READY` is on: a text
+  node of three or more words in a content, section or chrome component belongs
+  in a prop whose default is that text. A warning while `CMS_READY` is `false`.
 - **`npm run check` warns on repeated CSS**: the same block of declarations in
   three components, or the same class role in three content or section
   components. The role also reads BEM: `hero__badge` and

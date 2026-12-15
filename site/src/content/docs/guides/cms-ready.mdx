@@ -84,7 +84,7 @@ keeps something a check rejects, such as two h1s from a migrated source.
   };
   ```
 
-- **Hardcoded copy** warns on a text node of three or more words in a
+- **Hardcoded copy** fails on a text node of three or more words in a
   content, section or chrome component, outside `aria-hidden` and
   `role="img"`, inside a `{render && (…)}` or a `.map(…)` as much as beside
   them. Make it a prop whose default is that text.
@@ -93,9 +93,10 @@ keeps something a check rejects, such as two h1s from a migrated source.
   `__badge` in `hero__badge`) in three content or section components. Share it as a component or a variant, or compare the
   rules and keep a look-alike: a shared class name alone is not a copy.
 
-The first two are warnings while `CMS_READY` is `false` or unset, like the `seo`
-findings. The other two are always warnings. They print under `CMS-ready
-warnings`, never fail the run, and a new project prints none. The demo's own
+The first three are warnings while `CMS_READY` is `false` or unset, like the
+`seo` findings. The last is always a warning. Warnings print under `CMS-ready
+warnings` and never fail the run, errors print under `Convention problems`, and
+a new project prints neither. The demo's own
 components are not CMS content, so the copy, class and repeated-CSS checks
 skip them; repeated CSS also leaves out `@property` bodies and `@keyframes`
 steps.

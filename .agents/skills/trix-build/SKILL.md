@@ -127,9 +127,10 @@ npm run build
 npm run seo     # what search engines read, page by page
 ```
 
-Read the `CMS-ready warnings` block `npm run check` prints before calling a
-section done (`TRIX.md` → CMS-ready). Clear hardcoded copy, a prop with no doc
-comment and a `set:html` that takes a prop. A repeated-CSS line means compare
+Read what `npm run check` prints under `Convention problems` and under
+`CMS-ready warnings` before calling a section done (`TRIX.md` → CMS-ready).
+Clear hardcoded copy, a prop with no doc comment and a `set:html` that takes a
+prop. A repeated-CSS line means compare
 the rules: fold true copies into one component with a variant; a look-alike
 stays as it is. Never rename a class to silence the line.
 

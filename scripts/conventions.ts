@@ -23,8 +23,8 @@
  *   8. No HTML props: `set:html` takes slot HTML, never a prop's value, so
  *      CMS copy stays plain text (TRIX.md → CMS-ready).
  *   9. No hardcoded copy: a text node of three or more words in a content,
- *      section or global component is a prop's default, not markup (a
- *      warning for now).
+ *      section or global component is a prop's default, not markup (an
+ *      error while `CMS_READY` is on, a warning otherwise).
  *
  *  10. No repeated CSS: the same block of three or more declarations in three
  *      components, or the same class role (`_badge`, or BEM `__badge`) in
@@ -482,8 +482,9 @@ for (const { path, text } of sources) {
 // `{…}` expressions are blanked to spaces first, so lines stay true and a
 // `{prop}` is not text. An expression that holds a tag (`{render && (<p>…</p>)}`,
 // a `.map(…)` callback) is blanked only before its first tag and after its
-// last `>`, and the markup between is read, its own `{…}` the same way. A
-// warning for now; the demo's own components are not CMS content.
+// last `>`, and the markup between is read, its own `{…}` the same way. An
+// error while `CMS_READY` is on, a warning otherwise; the demo's own
+// components are not CMS content.
 // ponytail: the first `<` and last `>` of an expression bound the markup, so a
 // comparison before a tag (`a <b`) or a `>` after one reads as markup; a real
 // parser would not.
@@ -535,7 +536,7 @@ for (const { path, text: source } of sources) {
       .split(/\s+/)
       .filter((w) => /\p{L}/u.test(w) && !/^&#?\w+;$/.test(w));
     if (words.length >= 3 && !stack.at(-1)?.skip)
-      warnings.push(
+      cmsProblem(
         `${path}:${lineOf(text, from + node.search(/\S/))}  hardcoded copy "${words.join(" ").slice(0, 40)}" — make it a prop whose default is this text (TRIX.md → CMS-ready, rule 1)`,
       );
   };

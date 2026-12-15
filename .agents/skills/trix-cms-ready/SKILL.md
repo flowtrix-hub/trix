@@ -199,8 +199,8 @@ npm run build
 npm run seo
 ```
 
-All three pass, and `check` prints no hardcoded-copy line. A `check` failure
-(a prop with no doc comment, a `set:html` that takes a prop) and an `seo`
+All three pass. A `check` failure (hardcoded copy, a prop with no doc comment,
+a `set:html` that takes a prop) and an `seo`
 failure whose fix changes nothing visitors meet (something other than a
 section in `<main>`, JSON-LD in `<body>`) are what step 4 missed: go back, fix
 it and prove it.
