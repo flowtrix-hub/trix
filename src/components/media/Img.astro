@@ -98,7 +98,10 @@ const svg = imported ? src.format === "svg" : /\.svg([?#].*)?$/i.test(src);
 const sized = typeof width === "number" && typeof height === "number";
 const crop = imported && sized;
 const load = loading ?? (fetchPriority === "high" ? "eager" : "lazy");
-const opens = render && src && lightbox;
+// Nothing would name a lightbox without `alt` or `caption`, so the picture
+// stays plain.
+const boxed = lightbox && Boolean(alt || caption);
+const opens = render && src && boxed;
 
 // The widest file worth making: no wider than the source holds at the
 // requested proportions, nor than the size asked of a remote picture.
@@ -120,7 +123,7 @@ if (import.meta.env.DEV) {
   );
   if (!src) notices.push("no `src`, so nothing is output.");
   // A lightbox's thumbnail renders as a plain Img, and gives these itself.
-  else if (render && !lightbox) {
+  else if (render && !boxed) {
     if (unused.length && fromPublic)
       notices.push(
         `${unused.join(", ")} ignored: "${src}" is served unprocessed from public/. Import it from src/assets to have it optimised.`,
@@ -153,9 +156,9 @@ if (import.meta.env.DEV) {
         );
     }
   }
-  if (opens && !alt && !caption)
+  if (render && src && lightbox && !boxed)
     notices.push(
-      "`lightbox` needs `alt` or `caption`: the link and the dialog are named by them.",
+      "`lightbox` was left off: with no `alt` or `caption`, nothing would name the link or its dialog.",
     );
   if (!lightbox && (caption !== undefined || closeLabel !== undefined))
     notices.push("`caption` and `closeLabel` apply only with `lightbox`.");
@@ -216,7 +219,7 @@ if (opens) {
 ---
 
 {
-  !lightbox && render && src && fromPublic && (
+  !boxed && render && src && fromPublic && (
     <img
       {...{
         src,
@@ -233,7 +236,7 @@ if (opens) {
   )
 }
 {
-  !lightbox && render && src && !fromPublic && (
+  !boxed && render && src && !fromPublic && (
     <Image
       {...({
         src,

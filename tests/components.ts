@@ -2789,6 +2789,17 @@ try {
         { children: ["IMG"], links: 0, dialogs: 0 },
       );
     });
+    await it("Img lightbox: with neither alt nor caption the picture stays plain, since nothing would name it", async () => {
+      await page.goto(`${origin}/test/lightbox`);
+      assert.deepEqual(
+        await page.locator("#unnamed").evaluate((box) => ({
+          children: [...box.children].map((child) => child.tagName),
+          links: box.querySelectorAll(".image_open").length,
+          dialogs: box.querySelectorAll("dialog").length,
+        })),
+        { children: ["IMG"], links: 0, dialogs: 0 },
+      );
+    });
     await it("Img lightbox: without scripts, the link opens the large file", async () => {
       const bare = await browser.newContext({
         javaScriptEnabled: false,
@@ -2934,6 +2945,21 @@ try {
           true,
           "a press on the picture leaves it open",
         );
+        const words = (await page
+          .locator("#raster .image_caption")
+          .boundingBox())!;
+        await page.mouse.click(
+          words.x + words.width / 2,
+          words.y + words.height / 2,
+        );
+        await page.waitForTimeout(300);
+        assert.equal(
+          await page
+            .locator("#raster dialog")
+            .evaluate((dialog: HTMLDialogElement) => dialog.open),
+          true,
+          "a press on the caption leaves it open",
+        );
         await page.keyboard.press("Escape");
         await lbxShut(page, "#raster", id);
         assert.deepEqual(
@@ -3041,16 +3067,16 @@ try {
       }
     });
     await it("Img lightbox: a modified click follows the link, not the dialog", async () => {
-      const opened: Page[] = [];
-      const track = (other: Page) => opened.push(other);
-      page.context().on("page", track);
+      await page.goto(`${origin}/test/lightbox`);
+      const before = page.url();
+      const link = page.locator("#raster .image_open");
+      const href = (await link.getAttribute("href", { timeout: 5000 }))!;
+      const [other] = await Promise.all([
+        page.context().waitForEvent("page", { timeout: 5000 }),
+        link.click({ modifiers: ["ControlOrMeta"] }),
+      ]);
       try {
-        await page.goto(`${origin}/test/lightbox`);
-        const before = page.url();
-        const link = page.locator("#raster .image_open");
-        await link.waitFor({ timeout: 5000 });
-        await link.click({ modifiers: ["ControlOrMeta"] });
-        await page.waitForTimeout(500);
+        await other.waitForURL(`**${href}`, { timeout: 5000 });
         assert.equal(
           await page
             .locator("#raster dialog")
@@ -3060,9 +3086,19 @@ try {
         );
         assert.equal(page.url(), before);
       } finally {
-        page.context().off("page", track);
-        for (const other of opened) await other.close();
+        await other.close();
       }
+    });
+    await it("Modal: a modified press on an opener with no href still opens it", async () => {
+      await page.goto(`${origin}/test/lightbox`);
+      await page.locator("#hrefless").click({ modifiers: ["ControlOrMeta"] });
+      await page.waitForFunction(
+        () =>
+          (document.getElementById("hrefless-modal") as HTMLDialogElement).open,
+        null,
+        { timeout: 5000 },
+      );
+      await page.keyboard.press("Escape");
     });
     await it("Img lightbox: a lightboxed Img is the size of its plain twin in a Section, a Grid, a Slider and a Marquee", async () => {
       try {
@@ -3201,6 +3237,31 @@ try {
         await page.setViewportSize({ width: 1280, height: 800 });
       }
     });
+    await it("Img lightbox: beside the picture, a wheel scrolls a long caption and a press closes it", async () => {
+      try {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto(`${origin}/test/lightbox?beside`);
+        const id = await lbxOpen(page, "#long");
+        const picture = (await page
+          .locator("#long .image_figure img")
+          .boundingBox())!;
+        assert.ok(picture.x > 8, `the picture starts at ${picture.x}`);
+        await page.mouse.move(8, 422);
+        await page.mouse.wheel(0, 3000);
+        await page.waitForTimeout(300);
+        const scrolled = await page.evaluate(
+          (id) =>
+            document.getElementById(id)!.querySelector(".modal_scroll")!
+              .scrollTop,
+          id,
+        );
+        assert.ok(scrolled > 0, `the caption scrolled ${scrolled}px`);
+        await page.mouse.click(8, 422);
+        await lbxShut(page, "#long", id);
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
+    });
     await it("Img lightbox: in a Slider, a drag across a picture opens nothing and a press opens it", async () => {
       try {
         await page.setViewportSize({ width: 1440, height: 900 });
@@ -3211,11 +3272,16 @@ try {
         await link.scrollIntoViewIfNeeded({ timeout: 5000 });
         const box = (await link.boundingBox())!;
         const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+        const row = page.locator("#slides .slider_list");
+        const from = await row.evaluate((list) => list.scrollLeft);
         await page.mouse.move(x, y);
         await page.mouse.down();
         await page.mouse.move(x - 200, y, { steps: 10 });
+        // Read while held: let go short of half a slide, the row snaps back.
+        const to = await row.evaluate((list) => list.scrollLeft);
         await page.mouse.up();
         await page.waitForTimeout(300);
+        assert.ok(to > from, `the drag scrolls the row: ${from} → ${to}`);
         assert.equal(
           await page.evaluate(
             () => document.querySelectorAll("dialog[open]").length,

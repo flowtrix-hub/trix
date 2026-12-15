@@ -124,6 +124,12 @@ if (
     const openers = `[data-modal-open="${name}"], a[href="#${name}"]`;
     let returnTo: HTMLElement | null = null;
     let downOnSelf = false;
+    // A lightbox's body fills the screen around its picture, so it is that
+    // space too. Not its scroller: the body fills that, and a press on the
+    // scroller itself is on its scrollbar.
+    const around: (EventTarget | null)[] = [dialog];
+    const body = dialog.querySelector(".modal_body");
+    if (dialog.classList.contains("lightbox") && body) around.push(body);
 
     const announce = (type: string) =>
       dialog.dispatchEvent(new CustomEvent(type, { bubbles: true }));
@@ -152,10 +158,10 @@ if (
     // the content. Pressing and releasing there closes it; a drag that only
     // starts or ends there does not.
     dialog.addEventListener("pointerdown", ({ target }) => {
-      downOnSelf = target === dialog;
+      downOnSelf = around.includes(target);
     });
     dialog.addEventListener("pointerup", ({ target }) => {
-      if (downOnSelf && target === dialog) dialog.close();
+      if (downOnSelf && around.includes(target)) dialog.close();
       downOnSelf = false;
     });
     dialog.addEventListener("click", ({ target }) => {
@@ -170,7 +176,8 @@ if (
       // A modified press on a link to a file opens that file, as a link does.
       if (
         via instanceof HTMLAnchorElement &&
-        !via.getAttribute("href")?.startsWith("#") &&
+        via.hasAttribute("href") &&
+        !via.getAttribute("href")!.startsWith("#") &&
         (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
       )
         return;
@@ -294,19 +301,10 @@ if (
       --_backdrop: color-mix(in lab, black 85%, transparent);
     }
 
-    /* The content fills the dialog, so presses pass through it to the dialog,
-       the space around the picture, which closes it on press and release. */
+    /* No panel: the body around the picture is the dark space, where a
+       press closes the dialog and a wheel or swipe scrolls a long caption. */
     .modal_wrap.lightbox .modal_content {
       background: none;
-      pointer-events: none;
-    }
-
-    .modal_wrap.lightbox .modal_close {
-      pointer-events: auto;
-    }
-
-    :where(.modal_wrap.lightbox .modal_body > *) {
-      pointer-events: auto;
     }
 
     .modal_wrap.lightbox .modal_body :is(img, video) {

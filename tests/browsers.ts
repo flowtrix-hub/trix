@@ -355,6 +355,17 @@ const until = (page: Page, cond: string) =>
     }
     return !!ok();
   }`);
+/**
+ * Marks the first `selector` a visitor can see with `data-browsers-pick`, and
+ * says whether there is one: one in a closed <details> or a hidden panel
+ * can't be pressed or focused.
+ */
+const pick = (page: Page, selector: string) =>
+  page.evaluate<boolean>(`() => {
+    const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find((e) => e.checkVisibility());
+    el?.setAttribute("data-browsers-pick", "");
+    return !!el;
+  }`);
 /** What a click on `selector` would have hit, for a check that failed. */
 const hit = (page: Page, selector: string) =>
   page.evaluate<string>(`() => {
@@ -672,61 +683,67 @@ async function testPage(driver: Driver, page: Page, path: string) {
   }
   if (has.modal) {
     await fresh();
-    await page.click("[data-modal-open]");
-    check(
-      where,
-      "modal opens",
-      await until(
-        page,
-        `() => document.getElementById(document.querySelector("[data-modal-open]").dataset.modalOpen)?.open === true`,
-      ),
-    );
-    await page.press("Escape");
-    check(
-      where,
-      "modal closes on Escape and returns focus",
-      await until(
-        page,
-        `() => {
-      const opener = document.querySelector("[data-modal-open]");
-      return !document.getElementById(opener.dataset.modalOpen).open && document.activeElement === opener;
-    }`,
-      ),
-    );
+    if (await pick(page, "[data-modal-open]")) {
+      await page.click("[data-browsers-pick]");
+      check(
+        where,
+        "modal opens",
+        await until(
+          page,
+          `() => document.getElementById(document.querySelector("[data-browsers-pick]").dataset.modalOpen)?.open === true`,
+        ),
+      );
+      await page.press("Escape");
+      check(
+        where,
+        "modal closes on Escape and returns focus",
+        await until(
+          page,
+          `() => {
+        const opener = document.querySelector("[data-browsers-pick]");
+        return !document.getElementById(opener.dataset.modalOpen).open && document.activeElement === opener;
+      }`,
+        ),
+      );
+    }
   }
   if (has.lightbox) {
     await fresh();
-    // By script, not Tab: WebKit, like Safari by default, skips links on Tab.
-    await page.evaluate(`() => document.querySelector(".image_open").focus()`);
-    check(
-      where,
-      "lightbox link takes focus",
-      await until(
-        page,
-        `() => document.activeElement?.matches(".image_open") === true`,
-      ),
-    );
-    await page.press("Enter");
-    check(
-      where,
-      "lightbox opens on Enter",
-      await until(
-        page,
-        `() => document.getElementById(document.querySelector(".image_open").dataset.modalOpen)?.open === true`,
-      ),
-    );
-    await page.press("Escape");
-    check(
-      where,
-      "lightbox closes on Escape and returns focus",
-      await until(
-        page,
-        `() => {
-      const link = document.querySelector(".image_open");
-      return !document.getElementById(link.dataset.modalOpen).open && document.activeElement === link;
-    }`,
-      ),
-    );
+    if (await pick(page, ".image_open")) {
+      // By script, not Tab: WebKit, like Safari by default, skips links on Tab.
+      await page.evaluate(
+        `() => document.querySelector("[data-browsers-pick]").focus()`,
+      );
+      check(
+        where,
+        "lightbox link takes focus",
+        await until(
+          page,
+          `() => document.activeElement?.matches("[data-browsers-pick]") === true`,
+        ),
+      );
+      await page.press("Enter");
+      check(
+        where,
+        "lightbox opens on Enter",
+        await until(
+          page,
+          `() => document.getElementById(document.querySelector("[data-browsers-pick]").dataset.modalOpen)?.open === true`,
+        ),
+      );
+      await page.press("Escape");
+      check(
+        where,
+        "lightbox closes on Escape and returns focus",
+        await until(
+          page,
+          `() => {
+        const link = document.querySelector("[data-browsers-pick]");
+        return !document.getElementById(link.dataset.modalOpen).open && document.activeElement === link;
+      }`,
+        ),
+      );
+    }
   }
   if (has.slider) {
     await fresh();

@@ -5,6 +5,7 @@ import Grid from "@/components/wrapper/Grid.astro";
 import Img from "@/components/media/Img.astro";
 import Marquee from "@/components/interactive/Marquee.astro";
 import Slider from "@/components/interactive/Slider.astro";
+import Modal from "@/components/interactive/Modal.astro";
 import bg from "@/assets/shared/graphics/background.svg";
 import tall from "./_tall.jpg";
 
@@ -41,6 +42,9 @@ const LONG =
       />
     </div>
     <div id="plain"><Img src={tall} alt="Plain" /></div>
+    <div id="unnamed"><Img src={tall} lightbox caption="" /></div>
+    <a id="hrefless" data-modal-open="hrefless-modal">Open with no address</a>
+    <Modal id="hrefless-modal" label="No address"><p>Inside</p></Modal>
   </Section>
   <Section id="twins">
     <Img {...OG} alt="Plain twin" />
