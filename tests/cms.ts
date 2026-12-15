@@ -602,6 +602,8 @@ try {
     "astro.config.mjs",
     "package.json",
     "tsconfig.json",
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.md",
     ".prettierrc",
     ".prettierignore",
   ])
@@ -853,12 +855,21 @@ try {
       });
     } catch (e) {
       out = `${(e as any).stdout ?? ""}${(e as any).stderr ?? ""}`;
+      assert.fail(out);
     }
-    assert.ok(!out.includes("BlogEntry"), out);
-    assert.ok(!out.includes("CaseStudiesEntry"), out);
+    assert.match(out, /Conventions OK\./, out);
   });
   it("astro check accepts the scaffolded project", () => {
-    execFileSync("npx", ["astro", "check"], { cwd: tmp, stdio: "pipe" });
+    try {
+      execFileSync("npx", ["astro", "check"], {
+        cwd: tmp,
+        encoding: "utf8",
+        stdio: "pipe",
+        env: { ...process.env, ASTRO_TELEMETRY_DISABLED: "1" },
+      });
+    } catch (e) {
+      assert.fail(`${(e as any).stdout ?? ""}${(e as any).stderr ?? ""}`);
+    }
   });
   it("write: a second run keeps an edited block, and writes the page again", () => {
     writeFileSync(blockPath, "// the owner's own block\n");

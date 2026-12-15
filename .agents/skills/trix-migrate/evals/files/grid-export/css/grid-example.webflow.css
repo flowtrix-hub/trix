@@ -1,0 +1,131 @@
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.container {
+  max-width: 75rem;
+  margin-right: auto;
+  margin-left: auto;
+  padding-right: 1.5rem;
+  padding-left: 1.5rem;
+}
+.section {
+  padding-top: 4rem;
+  padding-bottom: 4rem;
+}
+.section.cc-light {
+  background-color: #f5f5f5;
+  color: #111111;
+}
+.section.cc-dark {
+  background-color: #111111;
+  color: #f5f5f5;
+}
+.h1 {
+  margin: 0;
+  font-size: 3rem;
+  line-height: 1.1;
+}
+.h2 {
+  margin: 0;
+  font-size: 2rem;
+}
+.h3 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+.lead {
+  font-size: 1.25rem;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  margin-right: -0.75rem;
+  margin-left: -0.75rem;
+}
+.row.row-justify-center {
+  justify-content: center;
+}
+.row.row-gap-button {
+  margin-right: -0.5rem;
+  margin-left: -0.5rem;
+}
+.col-4,
+.col-6,
+.col-8 {
+  padding-right: 0.75rem;
+  padding-left: 0.75rem;
+}
+.col-4 {
+  width: 33.3333%;
+}
+.col-6 {
+  width: 50%;
+}
+.col-8 {
+  width: 66.6667%;
+}
+.col-shrink {
+  padding-right: 0.5rem;
+  padding-left: 0.5rem;
+}
+.spacer-component {
+  height: 2rem;
+}
+.spacer-component.cc-sm {
+  height: 1rem;
+}
+.spacer-component.cc-md {
+  height: 2rem;
+}
+.spacer-component.cc-lg {
+  height: 4rem;
+}
+.u-border {
+  height: 1px;
+  background-color: #777777;
+}
+.button {
+  display: inline-block;
+  padding: 0.75rem 1.5rem;
+  background-color: #2a5bd7;
+  color: #ffffff;
+  text-decoration: none;
+}
+.button.cc-secondary {
+  background-color: transparent;
+  border: 1px solid #f5f5f5;
+}
+@media screen and (max-width: 991px) {
+  .col-md-10,
+  .col-md-12 {
+    padding-right: 0.75rem;
+    padding-left: 0.75rem;
+  }
+  .col-md-10 {
+    width: 83.3333%;
+  }
+  .col-md-12 {
+    width: 100%;
+  }
+}
+@media screen and (max-width: 767px) {
+  .col-sm-6,
+  .col-sm-12 {
+    padding-right: 0.75rem;
+    padding-left: 0.75rem;
+  }
+  .col-sm-6 {
+    width: 50%;
+  }
+  .col-sm-12 {
+    width: 100%;
+  }
+}
+@media screen and (max-width: 479px) {
+  .col-xs-12 {
+    width: 100%;
+  }
+}

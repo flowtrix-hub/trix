@@ -10,3 +10,6 @@ docs/tokens.md
 # Content is data: Markdown from a CMS must keep every character as written.
 src/content/**/*.md
 src/content/**/*.mdx
+
+# Eval inputs are exports, kept as exported.
+.agents/skills/*/evals/files
