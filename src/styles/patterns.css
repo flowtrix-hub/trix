@@ -256,8 +256,7 @@
   width: 100%;
   min-height: calc(1lh + var(--_field-pad-block) * 2 + var(--border-width) * 2);
   /* Underlined, the dropped top border returns as padding: the box is no shorter. */
-  padding: calc(var(--_field-pad-block) + var(--border-width) * var(--_underline))
-    var(--_field-pad-inline) var(--_field-pad-block);
+  padding: calc(var(--_field-pad-block) + var(--border-width) * var(--_underline)) var(--_field-pad-inline) var(--_field-pad-block);
   border-style: solid;
   border-color: color-mix(in lab, var(--text) 50%, transparent);
   border-width: calc(var(--border-width) * var(--_box)) calc(var(--border-width) * var(--_box)) var(--border-width);

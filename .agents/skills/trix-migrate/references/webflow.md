@@ -830,6 +830,8 @@ Then:
 - Rebuild each form on `form/Form` (`action`, `successMessage`,
   `errorMessage`) with the fields the scanner's `FORMS` section lists, and give
   it a success state and an error state.
+- Keep `send` at its default: the export posts FormData. `send="json"` only on
+  the owner's yes.
 - `src/components/form/` has no honeypot field.
 - Once the form is built, ask the owner where its entries go. Trix recommends
   a Cloudflare Worker that receives them and Cloudflare Email Service to
