@@ -246,8 +246,10 @@ function splitTop(text: string, sep: string): string[] {
  * wrapper the reader has no rule for (`opaque`), and whether a schema gives
  * it. Wrappers are unwrapped to their element: `X[]`, `readonly X[]`,
  * `Array`, `ReadonlyArray`, `Set`, `ReadonlySet`, `Iterable`, `Readonly`,
- * `Partial` and `Required` to X; `Record`, `Map` and `ReadonlyMap` to their
- * value; a tuple to its members.
+ * `Partial`, `Required` and `NonNullable` to X; `Record`, `Map` and
+ * `ReadonlyMap` to their value; a tuple to its members. A generic object type
+ * (`Responsive<Cols>`, where `isObject` knows `Responsive`) is an item, its
+ * arguments referenced.
  */
 type Shape = {
   names: string[];
@@ -267,6 +269,7 @@ const element: Record<string, number> = {
   Readonly: 0,
   Partial: 0,
   Required: 0,
+  NonNullable: 0,
   Record: 1,
   Map: 1,
   ReadonlyMap: 1,
@@ -301,9 +304,13 @@ function topLevel(text: string) {
   return out;
 }
 
-function shapeOf(type: string): Shape {
+function shapeOf(
+  type: string,
+  isObject: (name: string) => boolean = () => false,
+): Shape {
   let out = nothing();
   const add = (s: Shape) => (out = merge(out, s));
+  const of = (t: string) => shapeOf(t, isObject);
   // A conditional type is a rule, not a list of anything.
   // It names types all the same: they are referenced, not read.
   if (/\sextends\s/.test(type) && splitTop(type, "?").length > 1)
@@ -328,12 +335,12 @@ function shapeOf(type: string): Shape {
     else if (/^(?:keyof|typeof|unique)\s/.test(branch))
       out.inside.push(...words(branch));
     else if (schemaType.test(branch)) out.schema = true;
-    else if ((m = /^(.*)\[\]$/s.exec(branch))) add(shapeOf(m[1]));
-    else if ((m = /^\((.*)\)$/s.exec(branch))) add(shapeOf(m[1]));
+    else if ((m = /^(.*)\[\]$/s.exec(branch))) add(of(m[1]));
+    else if ((m = /^\((.*)\)$/s.exec(branch))) add(of(m[1]));
     else if ((m = /^\[(.*)\]$/s.exec(branch)))
       for (const member of splitTop(m[1], ","))
         add(
-          shapeOf(
+          of(
             member
               .replace(/^\s*(?:\.\.\.)?\s*\w+\??:/, "")
               .replace(/\?\s*$/, ""),
@@ -356,15 +363,17 @@ function shapeOf(type: string): Shape {
           add({ ...nothing(), inside: words(key) });
           continue;
         }
-        const k = shapeOf(key);
+        const k = of(key);
         add({
           ...nothing(),
           opaque: [...k.names, ...k.opaque],
           inside: k.inside,
         });
       }
-      add(shapeOf(args[element[m[1]]]));
-    } else out.opaque.push(...words(branch));
+      add(of(args[element[m[1]]]));
+    } else if ((m = /^(\w+)<(.*)>$/s.exec(branch)) && isObject(m[1]))
+      add({ ...nothing(), names: [m[1]], inside: words(m[2]) });
+    else out.opaque.push(...words(branch));
   }
   return out;
 }
@@ -428,7 +437,9 @@ export function parseProps(
   for (const open of fm.matchAll(opener)) {
     if (open[1] !== "type") continue;
     const body = declaration(fm, open.index, false).replace(/;\s*$/, "");
-    const rhs = /^type\s+\w+\s*=\s*([^]*)$/.exec(body.trim())?.[1];
+    const rhs = /^(?:export\s+)?type\s+\w+\s*=\s*([^]*)$/.exec(
+      body.trim(),
+    )?.[1];
     if (!rhs) continue;
     const members = splitTop(rhs, "|")
       .map((m) => m.trim())
@@ -484,7 +495,9 @@ export function parseProps(
   // object inside a wrapper it has no rule for, or an inline object.
   const unreadable = new Map<string, "schema" | "form">();
   const reach = (p: Prop) => {
-    const shape = p.types.map(shapeOf).reduce(merge, nothing());
+    const shape = p.types
+      .map((t) => shapeOf(t, isObject))
+      .reduce(merge, nothing());
     const why = shape.schema
       ? "schema"
       : shape.opaque.some(isObject)
@@ -581,11 +594,18 @@ export function parseProps(
 // from the component it is built on: read them there, in the order picked.
 const picked = /Pick<\s*ComponentProps<typeof (\w+)>,\s*((?:"\w+"\s*\|?\s*)+)>/;
 
-// `@/` is the src folder the file sits in.
-const resolve = (file: string, spec: string) =>
-  spec.startsWith("@/")
+// `@/` is the src folder the file sits in. On Windows `join` answers with
+// backslashes, and a file reached through it comes back here.
+const resolve = (file: string, spec: string) => {
+  file = file.split("\\").join("/");
+  return spec.startsWith("@/")
     ? join(file.slice(0, file.lastIndexOf("/src/") + 5), spec.slice(2))
     : join(dirname(file), spec);
+};
+
+// A file as text, less the BOM an editor may have saved at its start.
+const readText = (file: string) =>
+  readFileSync(file, "utf8").replace(/^\uFEFF/, "");
 
 // `import type { A, B as C } from "…"`, or `import { type A, b } from '…'`.
 const typeImport =
@@ -611,7 +631,7 @@ function declaredIn(
 ): Prop[] | undefined | null {
   if (seen.has(`${file}:${name}`)) return null;
   seen.add(`${file}:${name}`);
-  const text = readFileSync(file, "utf8");
+  const text = readText(file);
   const open = [...text.matchAll(opener)].find((m) => m[2] === name);
   if (open) return fieldsAt(text, open);
   for (const [, list, spec] of text.matchAll(reexport)) {
@@ -657,7 +677,7 @@ const imported = (file: string, src: string) => (name: string) => {
 
 export function readComponent(file: string): Reading {
   file = file.split("\\").join("/");
-  const src = readFileSync(file, "utf8");
+  const src = readText(file);
   const pick = picked.exec(src);
   const from =
     pick && new RegExp(`import ${pick[1]} from "((?:@/|\\.).+?)"`).exec(src);

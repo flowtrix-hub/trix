@@ -12,16 +12,19 @@
  */
 
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import {
   cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { parseProps, readComponent } from "../scripts/props.ts";
 
 const shape = (i: { name: string; fields: { name: string }[] }) => ({
@@ -97,6 +100,24 @@ if (existsSync("packages/create-trix-astro")) {
     assert.ok(
       hero.props.some((p) => p.name === "theme"),
       "a project inside a folder named src reads Pick from its own Section",
+    );
+    // A checkout with a BOM and CRLF line endings reads as the LF one does.
+    for (const part of ["components/global/Nav.astro", "utils/nav.ts"]) {
+      const to = join(nested, "src", part);
+      mkdirSync(dirname(to), { recursive: true });
+      cpSync(`src/${part}`, to);
+    }
+    const nav = join(nested, "src/components/global/Nav.astro");
+    const lf = readComponent(nav);
+    assert.ok(lf.props.length && lf.items.length, "Nav has props and items");
+    writeFileSync(
+      nav,
+      "\uFEFF" + readFileSync(nav, "utf8").replaceAll("\n", "\r\n"),
+    );
+    assert.deepEqual(
+      readComponent(nav),
+      lf,
+      "Nav with a BOM and CRLF reads the same",
     );
   } finally {
     rmSync(nested, { recursive: true, force: true });
@@ -290,7 +311,14 @@ for (const type of [
     type,
   );
 }
-for (const type of ['Pick<Tip, "text">[]', "Promise<Tip>", "Promise<Tip[]>"]) {
+for (const type of [
+  'Pick<Tip, "text">[]',
+  'Omit<Tip, "text">[]',
+  "(Tip & { more: string })[]",
+  'Pick<Tip, "text">',
+  "Promise<Tip>",
+  "Promise<Tip[]>",
+]) {
   const read = parseProps(
     `---\n${tip}interface Props {\n  tips?: ${type};\n}\n---\n`,
   );
@@ -312,6 +340,30 @@ assert.deepEqual(
   [],
   "a function type or a map of strings names no item",
 );
+// A generic object type is an item of its own, its arguments referenced; a
+// `NonNullable` around an object type is that type.
+const responsive =
+  "export type Responsive<T> = {\n  /** Small. */\n  sm?: T;\n  /** Large. */\n  lg?: T;\n};\ntype Cols = 1 | 2;\n";
+for (const [type, item] of [
+  ["Responsive<Cols>", ["Responsive", ["sm", "lg"], undefined]],
+  ["Responsive<Tip>", ["Responsive", ["sm", "lg"], undefined]],
+  ["NonNullable<Tip>", ["Tip", ["text"], undefined]],
+  ["NonNullable<Tip>[]", ["Tip", ["text"], undefined]],
+] as const) {
+  const read = parseProps(
+    `---\n${type.includes("Tip") ? tip : ""}${type.includes("Responsive") ? responsive : ""}interface Props {\n  x?: ${type};\n}\n---\n`,
+  );
+  assert.deepEqual(
+    read.props.map((p) => p.name),
+    ["x"],
+    `${type}: no field among the props`,
+  );
+  assert.deepEqual(
+    read.items.map((i) => [i.name, i.fields.map((f) => f.name), i.unreadable]),
+    [item],
+    `${type}: read as ${item[0]}`,
+  );
+}
 
 // A type the props are built from stays among them, whatever a prop's wrapper
 // names: `Pick<Props, "a">` and `Omit<Base, "a">` are no items.
@@ -437,6 +489,15 @@ assert.deepEqual(
   [["Opt", ["text"], true]],
   "a named object type beside a plain value gives its fields",
 );
+for (const alias of [
+  "export type Opt = string | { value: string; label: string };",
+  "export type Opt =\n  | string\n  | {\n      /** The value. */\n      value: string;\n      label?: string;\n    };",
+])
+  assert.deepEqual(
+    plainAlias(alias),
+    [["Opt", ["value", "label"], true]],
+    `an exported alias is plain too: ${alias.split("\n")[0]}`,
+  );
 // A nullish member is no plain value; a literal is. A comma inside a generic
 // or a function type is no divider between fields.
 assert.deepEqual(
@@ -497,12 +558,12 @@ assert.deepEqual(
   [["Opt", [], undefined]],
   "a plain object alias is no union",
 );
-for (const [type, body] of [
-  ["{ a: Tip }", ""],
-  ["{ a: Tip }[]", ""],
-  ["Array<{ a: string }>", ""],
-  ["Readonly<{\n    /** A. */\n    a: string;\n  }>[]", ""],
-  ["({ a: string } | string)[]", ""],
+for (const type of [
+  "{ a: Tip }",
+  "{ a: Tip }[]",
+  "Array<{ a: string }>",
+  "Readonly<{\n    /** A. */\n    a: string;\n  }>[]",
+  "({ a: string } | string)[]",
 ]) {
   const read = parseProps(
     `---\n${tip}interface Props {\n  other?: Tip[];\n  tips?: ${type};\n}\n---\n`,
@@ -693,6 +754,63 @@ try {
     ).items.map(shape),
     [{ name: "Tip", fields: ["text"] }],
     "a named re-export is followed to the file it comes from",
+  );
+  // A types file saved with a BOM and CRLF: its first line still declares,
+  // and still re-exports.
+  const bom = (text: string) => "\uFEFF" + text.replaceAll("\n", "\r\n");
+  put("src/bom/tip.ts", bom(tip));
+  put("src/bom/index.ts", bom('export * from "./tip.ts";\n'));
+  for (const spec of ["@/bom/tip.ts", "@/bom"])
+    assert.deepEqual(
+      component(
+        "Bom",
+        `import type { Tip } from "${spec}";`,
+        "  tips?: Tip[];\n",
+      ).items.map(shape),
+      [{ name: "Tip", fields: ["text"] }],
+      `a BOM file is read from its first line: ${spec}`,
+    );
+  // On Windows `path.join` answers with backslashes, so a barrel is reached
+  // by a backslashed path: its own `@/` re-exports still find `src/`.
+  put(
+    "src/win/index.ts",
+    'export * from "@/win/other.ts";\nexport * from "@/win/tip.ts";\n',
+  );
+  put("src/win/other.ts", tip.replace("Tip", "Other"));
+  put("src/win/tip.ts", tip);
+  const win = component(
+    "Win",
+    'import type { Tip } from "@/win/index.ts";',
+    "  tips?: Tip[];\n",
+  );
+  assert.deepEqual(win.items.map(shape), [{ name: "Tip", fields: ["text"] }]);
+  const shim = `import path from "node:path";
+import fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
+path.join = path.win32.join;
+path.dirname = path.win32.dirname;
+for (const f of ["existsSync", "statSync", "readFileSync"]) {
+  const real = fs[f];
+  fs[f] = (p, ...a) => real(typeof p === "string" ? p.replaceAll("\\\\", "/") : p, ...a);
+}
+syncBuiltinESMExports();`;
+  const windows = spawnSync(
+    "node",
+    [
+      "--import",
+      `data:text/javascript,${encodeURIComponent(shim)}`,
+      "--input-type=module",
+      "-e",
+      `import { readComponent } from ${JSON.stringify(pathToFileURL(resolve("scripts/props.ts")).href)};
+console.log(JSON.stringify(readComponent(${JSON.stringify(join(site, "src/components/content/Win.astro"))})));`,
+    ],
+    { encoding: "utf8" },
+  );
+  assert.equal(windows.status, 0, windows.stderr);
+  assert.deepEqual(
+    JSON.parse(windows.stdout),
+    JSON.parse(JSON.stringify(win)),
+    "a barrel reached by a Windows path follows its `@/` re-exports",
   );
   put("src/types/tip.ts", tip);
   for (const type of ["Map<string, Tip>", "Record<string, readonly Tip[]>"])

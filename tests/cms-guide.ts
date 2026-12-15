@@ -201,10 +201,16 @@ const { render = true, title = "Hi", items = [] } = Astro.props;
       "---\n---\n<main><slot /></main>\n",
       crlf,
     );
-    for (const name of ["Hero", "Faq"])
+    // Hero is saved with a BOM and CRLF too: its props are still read.
+    for (const [name, save] of [
+      ["Hero", (text: string) => "\uFEFF" + windows(text)],
+      ["Faq", (text: string) => text],
+    ] as const)
       put(
         `src/components/content/${name}.astro`,
-        `---\ninterface Props {\n  /** The heading. */\n  title?: string;\n}\nconst { title = "Hi" } = Astro.props;\n---\n<section>{title}</section>\n`,
+        save(
+          `---\ninterface Props {\n  /** The heading. */\n  title?: string;\n}\nconst { title = "Hi" } = Astro.props;\n---\n<section>{title}</section>\n`,
+        ),
         crlf,
       );
     put(
@@ -225,6 +231,12 @@ const { render = true, title = "Hi", items = [] } = Astro.props;
     const guide = readFileSync(join(crlf, "docs/cms-import.md"), "utf8");
     assert.match(guide, /^### Hero$/m);
     assert.match(guide, /^### Faq$/m);
+    const heroProps = guide.slice(guide.indexOf("### Hero")).split(/\n##/)[0];
+    assert.match(
+      heroProps,
+      /^\| `title` +\| `string` +\| The heading\. +\|$/m,
+      `a BOM and CRLF section's props are listed\n${heroProps}`,
+    );
   });
 
   it("the first run passes the site's own Prettier: proseWrap and .editorconfig", () => {
