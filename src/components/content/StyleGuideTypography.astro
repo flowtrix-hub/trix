@@ -28,6 +28,8 @@ const families = model.families
 
 const viewportMin = Number(value("viewport-min")) || 320;
 const viewportMax = Number(value("viewport-max")) || 1440;
+// The slider runs past the stop so a wide screen can be seen holding there.
+const sliderMax = Math.max(1920, viewportMax);
 
 const typeStyles = model.textStyles.map((name) => {
   const [phone, desktop] = sizes(name);
@@ -99,10 +101,14 @@ const clamps = [1, 2, 3, 4].map((n) => `line-clamp-${n}`);
 
       <StyleGuideGroup
         title="Text styles"
-        caption="Sizes grow with the screen. Type your own words to try them, or drag the width to see any screen between the smallest and the widest."
+        caption={`Sizes grow with the screen up to ${viewportMax}px, the mark on the slider, and hold there on wider screens. Type your own words to try them, or drag the width from ${viewportMin}px to ${sliderMax}px.`}
         variant="rows"
       >
-        <div class="style-guide-type_tools">
+        <div
+          class="style-guide-type_tools"
+          data-stop={viewportMax}
+          style={`--_stop: ${(viewportMax - viewportMin) / (sliderMax - viewportMin)}`}
+        >
           <Input
             label="Preview text"
             name="style-guide-preview"
@@ -113,7 +119,7 @@ const clamps = [1, 2, 3, 4].map((n) => `line-clamp-${n}`);
             label="Screen width"
             name="style-guide-width"
             min={viewportMin}
-            max={viewportMax}
+            max={sliderMax}
             value={viewportMax}
             unit="px"
           />
@@ -262,6 +268,7 @@ const clamps = [1, 2, 3, 4].map((n) => `line-clamp-${n}`);
     if (!words || !width || !reset) return;
     const min = Number(width.min);
     const max = Number(width.max);
+    const stop = Number(tools.dataset.stop);
     const rows = [
       ...(tools.parentElement?.querySelectorAll<HTMLElement>(
         ".style-guide-type_row",
@@ -287,12 +294,17 @@ const clamps = [1, 2, 3, 4].map((n) => `line-clamp-${n}`);
     // the sizes; otherwise the samples keep following the window.
     const size = (set: boolean) => {
       const w = Number(width.value);
-      const t = (w - min) / (max - min);
+      const t =
+        stop > min
+          ? Math.min(1, Math.max(0, (w - min) / (stop - min)))
+          : w >= stop
+            ? 1
+            : 0;
       for (const { low, high, sample, now } of rows) {
         const px = Math.round((low + (high - low) * t) * 10) / 10;
         if (sample) sample.style.fontSize = set ? `${px / 16}rem` : "";
         if (now) {
-          now.textContent = `${px}px at a ${w}px wide screen`;
+          now.textContent = `${px}px at a ${w}px wide screen${w > stop ? `, full size from ${stop}px` : ""}`;
           now.hidden = false;
         }
       }
@@ -356,6 +368,21 @@ const clamps = [1, 2, 3, 4].map((n) => `line-clamp-${n}`);
       margin: var(--space-3) 0 0;
       color: var(--text-2);
       overflow-wrap: anywhere;
+    }
+    /* Marks the stop on the rail, centred on where the handle sits there. */
+    .style-guide-type_tools .form-range_track::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      inset-inline-start: calc(
+        var(--_stop) * (100% - var(--_handle)) + var(--_handle) / 2
+      );
+      height: 1.25rem;
+      border-inline-start: calc(var(--border-width) * 2) solid var(--text-2);
+      translate: -50% -50%;
+    }
+    .style-guide-type_tools:dir(rtl) .form-range_track::after {
+      translate: 50% -50%;
     }
     .style-guide-group_wrap.rows
       .style-guide-group_list

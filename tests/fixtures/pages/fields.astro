@@ -1,0 +1,19 @@
+---
+import Layout from "@/layouts/BaseLayout.astro";
+import Section from "@/components/wrapper/Section.astro";
+import Input from "@/components/form/Input.astro";
+import Select from "@/components/form/Select.astro";
+import Textarea from "@/components/form/Textarea.astro";
+
+// One of each control, and a bare .field-control outside any .field, which is
+// how a site's own markup may use the pattern class.
+---
+
+<Layout title="Every field control">
+  <Section>
+    <Input label="Name" />
+    <Select variant="list" label="Choice" options={["One", "Two"]} />
+    <Textarea label="Message" />
+    <input class="field-control" aria-label="Bare" />
+  </Section>
+</Layout>

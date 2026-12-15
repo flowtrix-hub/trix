@@ -235,7 +235,7 @@ const errorId = error ? `${id}-error` : undefined;
 
     .form-select_mark {
       position: absolute;
-      inset-inline-end: 1em;
+      inset-inline-end: calc(1em * var(--_box));
       top: 50%;
       translate: 0 -50%;
       rotate: 90deg;
@@ -275,8 +275,13 @@ const errorId = error ? `${id}-error` : undefined;
         rotate: -90deg;
       }
 
+      /* Underlined, the control keeps its look open; only its list is boxed. */
       .form-select_field:open {
-        background-color: var(--background-3);
+        background-color: color-mix(
+          in lab,
+          var(--background-3) calc(var(--_box) * 100%),
+          transparent
+        );
         border-end-start-radius: 0;
         border-end-end-radius: 0;
       }

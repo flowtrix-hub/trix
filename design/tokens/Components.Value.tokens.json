@@ -92,6 +92,10 @@
         "value": 8,
         "unit": "px"
       }
+    },
+    "underline": {
+      "$type": "number",
+      "$value": 0
     }
   },
   "card": {

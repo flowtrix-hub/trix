@@ -35,7 +35,7 @@ up.
   `RichText`, `Badge`, `Tag`
 - **Media** — `Img`, `Video`, `Icon`, `Overlay`
 - **Interactive** — `Accordion`, `Tabs`, `Modal`, `Dropdown`, `Slider`,
-  `Marquee`, `Compare`, `ThemeToggle`
+  `Marquee`, `Compare`, `Counter`, `Filter`, `ThemeToggle`
 - **Forms** — `Form`, `Fieldset`, `Input`, `Textarea`, `Select`, `Choice`, `Range`
 - **Site** — `Nav`, `Footer`, `Breadcrumbs`, `SkipLink`, `BaseHead`, `JsonLd`
 

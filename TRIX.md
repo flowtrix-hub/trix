@@ -128,11 +128,11 @@ they follow a theme change without edits. Beside `--button-*`, every theme sets
 is going well or needs attention; `Badge` and `Tag` fill with them.
 
 The end of `tokens.css` has five groups for the controls themselves:
-`Components — button` (padding, radius and label settings),
-`Components — field` (padding and radius), `Components — card` (radius),
-`Components — tag` and `Components — badge` (padding and radius). Change
-`--button-radius`, `--field-padding-block` or `--card-radius` there and every
-button, field or card on the site follows.
+`Components — button` (padding, radius, label settings and the hover lift),
+`Components — field` (padding, radius and underline), `Components — card`
+(radius), `Components — tag` and `Components — badge` (padding and radius).
+Change `--button-radius`, `--field-padding-block` or `--card-radius` there and
+every button, field or card on the site follows.
 
 ## Breakpoints
 
@@ -388,8 +388,10 @@ Chrome, Firefox, WebKit and Safari.
   (`?category=design`), so it can be shared and survives a reload and the back
   button.
 - **Smooth:** motion animates only `transform` and `opacity`, and reads layout
-  before writing it. Nothing switches motion off site-wide: every rule that
-  moves something puts that movement inside
+  before writing it. One exception: `Counter` changes its digits, in a box
+  already at its final width, so nothing around it moves; the final number is
+  in the HTML and nothing changes under reduced motion. Nothing switches motion
+  off site-wide: every rule that moves something puts that movement inside
   `@media (prefers-reduced-motion: no-preference)`. A plain fade may stay
   outside. A script checks the same query before it animates or scrolls
   smoothly.

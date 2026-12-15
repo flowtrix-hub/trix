@@ -1,0 +1,26 @@
+---
+title: Counter
+description: A number that counts up to the one already in the HTML, the first time it scrolls into view.
+order: 58
+component: interactive/Counter
+---
+
+```astro live
+<Heading variant="h1">
+  Over <Counter value={1200} suffix="+" /> sites built
+</Heading>
+```
+
+The final number is in the HTML: it is what search engines, screen readers and
+visitors without scripts get. The count starts once the number scrolls into
+view and lasts `--count-duration`. The box is fixed at the final number's
+width, so nothing around it moves while the digits change.
+
+Under a reduced-motion preference the number shows at once, with no count;
+turned on mid-count, it ends the count there. Inside a `Marquee`, the strip's
+copy shows the number without counting, so it never reads 0 beside the
+original.
+
+## Props
+
+<Props of="interactive/Counter" />

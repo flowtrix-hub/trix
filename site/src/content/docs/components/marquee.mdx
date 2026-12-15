@@ -5,6 +5,11 @@ order: 55
 component: interactive/Marquee
 ---
 
+import apexStudio from "~/assets/pages/components/marquee/logos/apex-studio.svg";
+import blockwise from "~/assets/pages/components/marquee/logos/blockwise.svg";
+import hiveWorks from "~/assets/pages/components/marquee/logos/hive-works.svg";
+import orbitLabs from "~/assets/pages/components/marquee/logos/orbit-labs.svg";
+
 ```astro live stage="block"
 <Marquee label="Inside Trix">
   <Paragraph variant="large">Components</Paragraph>
@@ -15,6 +20,22 @@ component: interactive/Marquee
   <Icon name="asterisk" />
 </Marquee>
 ```
+
+A strip of logos works the same, with one `Img` for each. This one has the first
+logo linked:
+
+{/* prettier-ignore */}
+```astro live stage="block"
+<Marquee label="Clients">
+  <a href="#"><Img src={orbitLabs} variant="densities" height={48} transparent alt="Orbit Labs" /></a>
+  <Img src={blockwise} variant="densities" height={48} transparent alt="Blockwise" />
+  <Img src={apexStudio} variant="densities" height={48} transparent alt="Apex Studio" />
+  <Img src={hiveWorks} variant="densities" height={48} transparent alt="Hive Works" />
+</Marquee>
+```
+
+The strip sets each logo's height and its width follows, linked or not.
+`transparent` drops the loading tint. The `alt` is the organisation's name.
 
 The strip moves toward the start of the line: leftward on a left-to-right page,
 rightward on a right-to-left one, and the other way with

@@ -180,3 +180,19 @@ export function topElements(html: string): string[] {
     return [];
   });
 }
+
+/**
+ * Whether `html` holds an `<input>` of `type="file"`. Form stops the build on
+ * one under `send="json"`. It is here, not in `form.ts`, which the browser
+ * bundles: this one reads with parse5.
+ */
+export function hasFileInput(html: string): boolean {
+  return [...everyNode(read(html).childNodes)].some(
+    (node) =>
+      "tagName" in node &&
+      node.tagName === "input" &&
+      node.attrs.some(
+        (attr) => attr.name === "type" && attr.value.toLowerCase() === "file",
+      ),
+  );
+}

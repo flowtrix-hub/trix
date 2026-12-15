@@ -71,6 +71,11 @@ older sites, and `Badge`, `Tag` and `SectionHeader` in the library.
 1.3.1 tightens 1.3.0: stricter source checks, a prop reader that says when it
 can't read a type, and the docs and tests around them.
 
+## Phase 6 — Design options (1.4)
+
+1.4.0 adds `Counter`, a hover lift for buttons, underlined fields, JSON forms,
+logo strips and a screenshot check of the rebuild against the source.
+
 ## Later
 
 - Raised by that review, not decided:
@@ -78,10 +83,9 @@ can't read a type, and the docs and tests around them.
     i18n starter, embedded video, an image CDN, and build times measured at
     thousands of pages.
   - Components: Pagination, Table, Toast, Gallery, DatePicker and thumbnails
-    for `Slider`; Counter, Lightbox and LogoMarquee; a fill mode for `Nav`; a
-    pill `Button` that lifts on hover; `Form` sending JSON, underlined fields
-    and an `--error` colour role; load-more, dropdown and prompt options for
-    `Filter`; an interval and controls over the slides for `Slider`.
+    for `Slider`; Lightbox; a fill mode for `Nav`; an `--error` colour role;
+    load-more, dropdown and prompt options for `Filter`; an interval and
+    controls over the slides for `Slider`.
   - Migrations: components that take the source's class names and CSS as
     their look; a token map built one to one from the source's variables; a
     single switch for consent, and keeping a consent tool the site already
@@ -89,10 +93,10 @@ can't read a type, and the docs and tests around them.
   - Security and delivery: the CSP sent as a header, so `ClientRouter` works
     under it; redirects that match query strings; serving from a sub-path; a
     smaller consent script; web vitals and error reporting.
-  - CI and tooling: visual regression against the source and Lighthouse
-    budgets, Dependabot, actions pinned to a commit rather than a tag, the
-    dev server's address read from `npx astro dev status` rather than assumed,
-    and notes that several agents can keep without colliding.
+  - CI and tooling: Lighthouse budgets, Dependabot, actions pinned to a commit
+    rather than a tag, the dev server's address read from `npx astro dev status`
+    rather than assumed, and notes that several agents can keep without
+    colliding.
   - Distribution: Trix as a versioned npm package with a long-term-support
     line, a monorepo template for a family of sites, and Figma variables
     synced both ways.

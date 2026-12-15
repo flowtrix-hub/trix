@@ -76,7 +76,8 @@ anywhere with `gridOverlay`.
 | `Interactive/Slider`                      | carousels                | `variant`: bleed, crop-start, contained · slides per breakpoint · `loop` (on by default) · `playback`: manual, auto (pause button) · `controls`: bottom, top (beside a `header` slot) · `markers` |
 | `Interactive/Modal`                       | dialogs                  | `variant`: small, side-panel, full-screen · native `<dialog>` · `openOnLoad`, `cooldownDays`                                                                                                      |
 | `Interactive/Dropdown`                    | menus                    | a button and a popover · `variant`: default, menu, mega                                                                                                                                           |
-| `Interactive/Marquee`                     | logo strips, tickers     | `direction`: forwards, backwards · `pauseOnHover`                                                                                                                                                 |
+| `Interactive/Marquee`                     | logo strips, tickers     | `direction`: forwards, backwards · `pauseOnHover` · logos as `Img`, linked or not                                                                                                                 |
+| `Interactive/Counter`                     | stats that count up      | `prefix` · `suffix` · `locale` · `format` (`Intl.NumberFormat`)                                                                                                                                   |
 | `Interactive/Compare`                     | before/after, two views  | `before` and `after` slots · `start` · native range input                                                                                                                                         |
 | `Interactive/ThemeToggle`                 | light/dark switch        | renders only when `COLOR_MODE` is `auto`; back to the system's mode forgets the choice                                                                                                            |
 
@@ -84,7 +85,7 @@ anywhere with `gridOverlay`.
 
 | Component                     | Use it for                                       | Variants and key props                                            |
 | ----------------------------- | ------------------------------------------------ | ----------------------------------------------------------------- |
-| `Form/Form`                   | a form with its status messages                  | provider-agnostic `action`                                        |
+| `Form/Form`                   | a form with its status messages                  | provider-agnostic `action` · `send`: formdata, json               |
 | `Form/Fieldset`               | grouped fields                                   | `variant`: stack, columns, thirds, inline                         |
 | `Form/Input`                  | text inputs with the right type and autocomplete | `variant`: text, first-name, last-name, email, phone, … · `error` |
 | `Form/Textarea`, `Form/Range` | long text, sliders                               |                                                                   |

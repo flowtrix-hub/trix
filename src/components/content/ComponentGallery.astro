@@ -35,6 +35,7 @@ import Modal from "@/components/interactive/Modal.astro";
 import Slider from "@/components/interactive/Slider.astro";
 import Accordion from "@/components/interactive/Accordion.astro";
 import Marquee from "@/components/interactive/Marquee.astro";
+import Counter from "@/components/interactive/Counter.astro";
 import Compare from "@/components/interactive/Compare.astro";
 import Filter from "@/components/interactive/Filter.astro";
 import FilterField from "@/components/interactive/FilterField.astro";
@@ -776,6 +777,26 @@ const questions = [
             </>
           ))}
         </Marquee>
+      </Section>
+
+      <Section paddingTop="small" paddingBottom="small">
+        <ContentWrapper>
+          <Eyebrow>counter · suffix · decimals</Eyebrow>
+          <Heading tag="h2" variant="h3" maxWidth={22}>
+            {headline}
+          </Heading>
+        </ContentWrapper>
+        <Grid medium={3}>
+          <Heading tag="h3" variant="h1">
+            <Counter value={1200} suffix="+" />
+          </Heading>
+          <Heading tag="h3" variant="h1">
+            <Counter value={98} suffix="%" />
+          </Heading>
+          <Heading tag="h3" variant="h1">
+            <Counter value={4.5} />
+          </Heading>
+        </Grid>
       </Section>
 
       <Section>

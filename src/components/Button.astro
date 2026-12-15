@@ -194,6 +194,15 @@ const attributes = {
         }
       }
 
+      /* The lift's own transition entry exists only where motion is allowed. */
+      @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+        transition:
+          background-color var(--hover-duration) var(--hover-ease),
+          color var(--hover-duration) var(--hover-ease),
+          border-color var(--hover-duration) var(--hover-ease),
+          translate var(--hover-duration) var(--hover-ease);
+      }
+
       &.small {
         --button-padding-block: var(--button-small-padding-block);
         --button-padding-inline: var(--button-small-padding-inline);
@@ -221,6 +230,7 @@ const attributes = {
         --button-background-hover: transparent;
         --button-text-hover: var(--link-text-hover);
         --button-border-hover: var(--link-border);
+        --button-hover-lift: none;
         padding: 0.4em 0;
         border: 0;
         border-bottom: var(--border-width) solid var(--button-border);
@@ -281,6 +291,14 @@ const attributes = {
       &:disabled {
         cursor: not-allowed;
         opacity: 0.5;
+      }
+    }
+
+    /* Specificity 0, so a rule that places a button with `translate` keeps its
+       value on hover. Off (`none`), nothing changes. */
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+      :where(.button_wrap:hover:not(:disabled)) {
+        translate: var(--button-hover-lift);
       }
     }
   }

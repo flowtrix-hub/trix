@@ -125,6 +125,9 @@ const count = Math.max(topElements(markup).length, 1);
     }
 
     .marquee_viewport {
+      /* The strip would clip a lifted button and move it out from under the
+         pointer. The play button sits outside it and still lifts. */
+      --button-hover-lift: none;
       flex: 1 1 auto;
       min-width: 0;
       overflow: clip;
@@ -192,8 +195,10 @@ const count = Math.max(topElements(markup).length, 1);
     }
 
     /* A set height makes the width follow the media's own ratio, known
-       before it loads, so the panel keeps its width. */
-    .marquee_panel > :is(.image, .video) {
+       before it loads, so the panel keeps its width. A logo inside a link
+       that is a panel's direct child is sized like one outside it. */
+    .marquee_panel > :is(.image, .video),
+    .marquee_panel > a > :is(.image, .video) {
       width: auto;
       height: var(--_item-height);
     }

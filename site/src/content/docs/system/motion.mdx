@@ -32,17 +32,19 @@ for an element first painted at 0.
 
 `--hover-duration` and `--hover-ease` time every hover; `--open-duration` and
 `--open-ease` every accordion, dropdown and menu. One change in `tokens.css`
-retimes the site.
+retimes the site. `--count-duration` times every `Counter`, capped at five
+seconds. It takes any time value, a `calc()` or another token included, and
+`0` ends the count at once.
 
 ## Reduced motion
 
 Every component keeps its movement — a slide, a scale, a rotation, a stagger —
 behind a `@media (prefers-reduced-motion: no-preference)` block inside the rule
 that owns it. Someone whose system requests reduced motion sees each element
-already in its final state. Color and opacity transitions still play. Trix
-sets no global reset that shrinks every duration to zero: done that way, some
-animations lurch harder instead of softer. Follow the same pattern in your own
-CSS:
+already in its final state: `Counter` shows its final number at once. Color
+and opacity transitions still play. Trix sets no global reset that shrinks
+every duration to zero: done that way, some animations lurch harder instead of
+softer. Follow the same pattern in your own CSS:
 
 ```css
 .card_image {

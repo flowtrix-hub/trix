@@ -1,0 +1,203 @@
+---
+/**
+ * A number that counts up from 0 the first time it scrolls into view. The
+ * final number is in the HTML, so search engines, screen readers and visitors
+ * without scripts get it; the count is a copy laid over it, hidden from
+ * assistive technology, in a box already at the final width. Under reduced
+ * motion the final number shows at once, mid-count too. A `value` that isn't
+ * a finite number renders nothing, and in development the console says so; a
+ * `locale` or `format` Intl refuses stops the build, naming them.
+ */
+import type { HTMLAttributes } from "astro/types";
+import { SITE_LOCALE } from "@/consts.ts";
+import { decimalsOf, numberFormat } from "@/utils/counter.ts";
+
+type Props = HTMLAttributes<"span"> & {
+  /** Set `false` to output nothing. */
+  render?: boolean;
+  /** The number it counts up to. @min 0 */
+  value: number;
+  /** Text before the number. */
+  prefix?: string;
+  /** Text after the number. */
+  suffix?: string;
+  /** Language and region the number is written for. Defaults to `SITE_LOCALE`. */
+  locale?: string;
+  /** Options for `Intl.NumberFormat`; with them the number is written exactly as they say. */
+  format?: Intl.NumberFormatOptions;
+};
+
+const {
+  render = true,
+  value,
+  prefix,
+  suffix,
+  locale = SITE_LOCALE,
+  format,
+  class: utilities,
+  ...passed
+} = Astro.props;
+
+const usable = Number.isFinite(value);
+if (!usable && import.meta.env.DEV) {
+  console.warn("[trix] <Counter> left blank: `value` is not a finite number.");
+}
+
+// Without options, as many decimals as the value is written with, so 4.5
+// counts 0.0, 0.1 … 4.5 rather than jumping a whole number at a time.
+const decimals = decimalsOf(value);
+const options = format ?? {
+  minimumFractionDigits: decimals,
+  maximumFractionDigits: decimals,
+};
+const text = usable && numberFormat(locale, options).format(value);
+---
+
+{
+  render && text && (
+    <span
+      class:list={["counter_wrap", utilities]}
+      data-value={value}
+      data-locale={locale}
+      data-format={JSON.stringify(options)}
+      {...passed}
+    >
+      {prefix}
+      <span class="counter_number">
+        <span class="counter_final">{text}</span>
+      </span>
+      {suffix}
+    </span>
+  )
+}
+
+<script>
+  import { mount } from "@/utils/mount.ts";
+
+  const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+  mount(".counter_wrap", (counter, signal) => {
+    // A Marquee's copy shows the number at once: counting on its own, it
+    // would read 0 beside its finished twin as it scrolls in.
+    if (counter.closest(".marquee_panel[inert]")) {
+      counter.classList.add("is-done");
+      return;
+    }
+    // The CSS decides: it hides the final number only while scripting is on
+    // and motion allowed. Where the number shows, nothing counts over it.
+    const final = counter.querySelector(".counter_final")!;
+    if (Number(getComputedStyle(final).opacity) >= 1) {
+      counter.classList.add("is-done");
+      return;
+    }
+    const value = Number(counter.dataset.value);
+    let format: Intl.NumberFormat["format"];
+    let zero: string;
+    try {
+      // `negative`: a count toward a negative value never shows "-0". The
+      // site's own `signDisplay` still wins.
+      ({ format } = new Intl.NumberFormat(counter.dataset.locale, {
+        signDisplay: "negative",
+        ...JSON.parse(counter.dataset.format!),
+      }));
+      zero = format(0);
+    } catch {
+      // This browser's Intl refuses what the build's accepted: no count, and
+      // the number already in the HTML shows.
+      counter.classList.add("is-done");
+      return;
+    }
+    const tick = document.createElement("span");
+    tick.className = "counter_tick";
+    tick.setAttribute("aria-hidden", "true");
+    tick.textContent = zero;
+    final.after(tick);
+
+    let frame = 0;
+    const finish = () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      tick.remove();
+      counter.classList.add("is-done");
+    };
+    const count = () => {
+      // Any time value, a calc() or an alias included, comes back resolved
+      // as the tick's animation-duration; a bare 0 is 0. Anything else, or an
+      // older tokens.css without the token, counts for 1600ms. Capped inside
+      // the five seconds after which WCAG 2.2.2 asks for a way to stop it.
+      const style = getComputedStyle(tick);
+      const raw = style.getPropertyValue("--count-duration").trim();
+      const set = /^(\d*\.?\d+)(m?s)$/.exec(
+        raw === "0"
+          ? "0s"
+          : CSS.supports("animation-duration", raw)
+            ? style.animationDuration
+            : "",
+      );
+      const duration = set
+        ? Math.min(Number(set[1]) * (set[2] === "s" ? 1000 : 1), 5000)
+        : 1600;
+      let start: number | undefined;
+      const step = (now: number) => {
+        start ??= now;
+        const p = duration > 0 ? Math.min((now - start) / duration, 1) : 1;
+        if (p < 1) {
+          tick.textContent = format(value * (1 - (1 - p) ** 3));
+          frame = requestAnimationFrame(step);
+        } else finish();
+      };
+      frame = requestAnimationFrame(step);
+    };
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        count();
+      },
+      { rootMargin: "0px 0px -5% 0px" },
+    );
+    observer.observe(counter);
+    // Reduced motion turned on mid-count shows the final number at once.
+    lessMotion.addEventListener(
+      "change",
+      () => {
+        if (lessMotion.matches) finish();
+      },
+      { signal },
+    );
+    signal.addEventListener("abort", () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    });
+  });
+</script>
+
+<style is:global>
+  @layer components {
+    .counter_number {
+      position: relative;
+      display: inline-block;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Out of layout, so a format whose in-between values run wider, such as
+       compact notation, still can't move the box; stacked in an inline-grid,
+       the box would grow to the widest. */
+    .counter_tick {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-end: 0;
+      /* Read by the script, never run: the tick has no animation-name. On the
+         tick, not the wrap, so a Counter inside a reveal keeps its timing. */
+      animation-duration: var(--count-duration, 1600ms);
+    }
+
+    /* 1% opaque, not 0, for the reason Reveal gives in patterns.css. */
+    @media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+      .counter_wrap:not(.is-done) .counter_final {
+        opacity: 0.01;
+      }
+    }
+  }
+</style>

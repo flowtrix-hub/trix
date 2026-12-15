@@ -42,6 +42,11 @@ const {
 
 <style is:global>
   @layer components {
+    /* It moves itself into view with `translate`, so it must not ease it. */
+    .button_wrap.skip-link {
+      transition-property: background-color, color, border-color;
+    }
+
     .skip-link {
       position: fixed;
       top: var(--space-2);

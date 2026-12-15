@@ -18,11 +18,12 @@
  */
 
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { launch, serve } from "../scripts/measure/browser.ts";
+import type { Page } from "playwright-core";
 import { scratchProject } from "./scratch.ts";
 import {
   compareBy,
@@ -38,7 +39,10 @@ import {
   parseFragment,
   serialize,
 } from "parse5";
+import { sendProblem, toJson } from "../src/utils/form.ts";
+import { decimalsOf, numberFormat } from "../src/utils/counter.ts";
 import {
+  hasFileInput,
   slotContent,
   topElements,
   withoutComments,
@@ -119,6 +123,20 @@ const sample = () =>
     { length: 1 + Math.floor(random() * 14) },
     () => pieces[Math.floor(random() * pieces.length)],
   ).join("");
+
+// Takes a token out of every rule that declares it, the way a site still on an
+// older tokens.css looks: the component's own fallback is all that is left.
+const dropToken = (page: Page, name: string) =>
+  page.evaluate((token) => {
+    const walk = (rules: CSSRuleList) => {
+      for (const rule of rules) {
+        if ("cssRules" in rule) walk(rule.cssRules as CSSRuleList);
+        const { style } = rule as CSSStyleRule;
+        if (style?.getPropertyValue(token)) style.removeProperty(token);
+      }
+    };
+    for (const sheet of document.styleSheets) walk(sheet.cssRules);
+  }, name);
 
 // Test pages beside tests/fixtures/pages, each with what its checks measure.
 const picture = (width: number, height: number) =>
@@ -1230,6 +1248,93 @@ try {
       await page.waitForTimeout(300);
       assert.notEqual(await offset(), before);
     });
+
+    await it("Modal inside a Marquee: a plain # link opens no dialog", async () => {
+      await page.goto(`${origin}/test/modal-marquee`);
+      // ClientRouter takes the # link as a navigation and swaps the page, which
+      // drops a dialog that opened, so the opening itself is what is counted.
+      await page.evaluate(() => {
+        (window as any).opened = 0;
+        document.addEventListener("modal-open", () => (window as any).opened++);
+      });
+      await page.locator("#hash").click();
+      await page.waitForTimeout(300);
+      assert.equal(await page.evaluate(() => (window as any).opened), 0);
+      assert.equal(
+        await page.evaluate(
+          () => document.querySelectorAll("dialog[open]").length,
+        ),
+        0,
+      );
+    });
+
+    await it("Modal: closeLabel names the close button", async () => {
+      await page.goto(`${origin}/test/modal-marquee`);
+      assert.equal(
+        await page
+          .locator("#worded")
+          .getByRole("button", { name: "Schließen", includeHidden: true })
+          .count(),
+        1,
+      );
+      assert.equal(
+        await page
+          .locator("#in-strip")
+          .getByRole("button", { name: "Close", includeHidden: true })
+          .count(),
+        1,
+      );
+    });
+    await it("Marquee: every logo, linked or not, takes the strip's height", async () => {
+      await page.goto(`${origin}/test/marquee-logos`);
+      const logos = await page
+        .locator(".marquee_panel")
+        .first()
+        .locator("img")
+        .evaluateAll((imgs) =>
+          imgs.map((img) => {
+            const box = img.getBoundingClientRect();
+            return {
+              height: box.height,
+              width: box.width,
+              background: getComputedStyle(img).backgroundColor,
+              linked: img.parentElement?.tagName === "A",
+            };
+          }),
+        );
+      assert.equal(logos.length, 3);
+      for (const logo of logos) {
+        assert.equal(logo.height, 48);
+        assert.equal(logo.background, "rgba(0, 0, 0, 0)");
+      }
+      const linked = logos.find((logo) => logo.linked);
+      assert.ok(linked && linked.width < 120, `linked width ${linked?.width}`);
+    });
+    await it("Marquee: the copy's Counter shows its number at once; the original counts", async () => {
+      await page.goto(`${origin}/test/marquee-parts`);
+      await page.waitForTimeout(300);
+      const state = (panel: string) =>
+        page.locator(`${panel} .counter_wrap`).evaluate((counter) => ({
+          done: counter.classList.contains("is-done"),
+          ticks: counter.querySelectorAll(".counter_tick").length,
+          opacity: getComputedStyle(counter.querySelector(".counter_final")!)
+            .opacity,
+        }));
+      assert.deepEqual(await state(".marquee_panel[inert]"), {
+        done: true,
+        ticks: 0,
+        opacity: "1",
+      });
+      assert.equal((await state(".marquee_panel:not([inert])")).ticks, 1);
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector(".marquee_panel:not([inert]) .counter_wrap")
+            ?.classList.contains("is-done"),
+        null,
+        { timeout: 4000 },
+      );
+    });
     await it("a Marquee under reduced motion holds still and scrolls, Tab reaching it, until Play", async () => {
       const calm = await browser.newPage({
         viewport: { width: 375, height: 800 },
@@ -1268,6 +1373,296 @@ try {
         assert.notEqual(await offset(), before, "Play sets it moving");
       } finally {
         await calm.close();
+      }
+    });
+    await it("Counter: the HTML holds the final number, NaN renders nothing", async () => {
+      const bare = await browser.newContext({ javaScriptEnabled: false });
+      try {
+        const plain = await bare.newPage();
+        await plain.goto(`${origin}/test/counter`);
+        const text = (selector: string) =>
+          plain.locator(selector).textContent();
+        assert.equal(await text("#c-plain"), "$1,200+");
+        assert.equal(await text("#c-de"), "1.200");
+        assert.equal(await text("#c-dec"), "4.5");
+        assert.equal(await plain.locator("#c-nan").count(), 0);
+        assert.equal(await plain.locator(".counter_tick").count(), 0);
+      } finally {
+        await bare.close();
+      }
+    });
+    await it("Counter: counts up, never down, to the exact text, in a box that keeps its width", async () => {
+      const fresh = await browser.newPage({
+        viewport: { width: 1280, height: 800 },
+      });
+      fresh.on("pageerror", (error) => errors.push(error.message));
+      try {
+        // There is no <html> yet when an init script runs; there is by the
+        // time the page's own (deferred) scripts do.
+        await fresh.addInitScript(() =>
+          document.addEventListener(
+            "readystatechange",
+            () =>
+              document.documentElement.style.setProperty(
+                "--count-duration",
+                "1000ms",
+              ),
+            { once: true },
+          ),
+        );
+        await fresh.goto(`${origin}/test/counter`);
+        const seen = await fresh.evaluate(async () => {
+          const counter = document.querySelector("#c-plain")!;
+          const values: number[] = [];
+          const widths: number[] = [];
+          const hidden = new Set<string | null>();
+          // 1000ms to count; a counter that never ends fails, not hangs.
+          const end = performance.now() + 4000;
+          while (
+            !counter.classList.contains("is-done") &&
+            performance.now() < end
+          ) {
+            const tick = counter.querySelector(".counter_tick");
+            if (tick) {
+              values.push(Number(tick.textContent!.replace(/\D/g, "")));
+              hidden.add(tick.getAttribute("aria-hidden"));
+            }
+            widths.push(counter.getBoundingClientRect().width);
+            await new Promise(requestAnimationFrame);
+          }
+          return {
+            done: counter.classList.contains("is-done"),
+            hidden: [...hidden],
+            values,
+            widths,
+            ticks: counter.querySelectorAll(".counter_tick").length,
+            text: counter.textContent,
+            opacity: getComputedStyle(counter.querySelector(".counter_final")!)
+              .opacity,
+          };
+        });
+        assert.ok(seen.done, "is-done within 4s");
+        assert.deepEqual(seen.hidden, ["true"], "the tick is aria-hidden");
+        assert.ok(
+          seen.values.every((v, i) => i === 0 || v >= seen.values[i - 1]),
+          `only rises: ${seen.values.join(" ")}`,
+        );
+        assert.ok(
+          new Set(seen.values).size >= 3,
+          `distinct values: ${seen.values.join(" ")}`,
+        );
+        assert.ok(
+          seen.widths.every((w) => Math.abs(w - seen.widths[0]) <= 0.5),
+          `widths: ${[...new Set(seen.widths)].join(" ")}`,
+        );
+        assert.equal(seen.ticks, 0);
+        assert.equal(seen.text, "$1,200+");
+        assert.equal(seen.opacity, "1");
+      } finally {
+        await fresh.close();
+      }
+    });
+    // Every counter on the page shows its final number, and nothing counts.
+    const allShown = async (on: Page) => {
+      assert.equal(await on.locator(".counter_tick").count(), 0, "no tick");
+      const counters = await on
+        .locator(".counter_wrap")
+        .evaluateAll((all) =>
+          all.map((counter) => [
+            counter.id,
+            counter.classList.contains("is-done"),
+            getComputedStyle(counter.querySelector(".counter_final")!).opacity,
+          ]),
+        );
+      assert.equal(counters.length, 5);
+      for (const [id, done, opacity] of counters)
+        assert.deepEqual([done, opacity], [true, "1"], `#${id}`);
+      assert.equal(await on.locator("#c-plain").textContent(), "$1,200+");
+    };
+    await it("Counter: under reduced motion nothing moves", async () => {
+      const calm = await browser.newPage({
+        viewport: { width: 1280, height: 800 },
+        reducedMotion: "reduce",
+      });
+      calm.on("pageerror", (error) => errors.push(error.message));
+      try {
+        await calm.goto(`${origin}/test/counter`);
+        await calm.waitForTimeout(300);
+        await allShown(calm);
+      } finally {
+        await calm.close();
+      }
+    });
+    await it("Counter: reduced motion turned on mid-count shows the number at once", async () => {
+      const fresh = await browser.newPage({
+        viewport: { width: 1280, height: 800 },
+      });
+      fresh.on("pageerror", (error) => errors.push(error.message));
+      try {
+        await fresh.goto(`${origin}/test/counter`);
+        await fresh.waitForTimeout(300);
+        assert.equal(
+          await fresh.locator("#c-plain .counter_tick").count(),
+          1,
+          "counting",
+        );
+        await fresh.emulateMedia({ reducedMotion: "reduce" });
+        await fresh.waitForTimeout(100);
+        await allShown(fresh);
+      } finally {
+        await fresh.close();
+      }
+    });
+    // A browser without the `scripting` media feature shows the number too.
+    await it("Counter: where the CSS shows the final number, nothing counts over it", async () => {
+      const fresh = await browser.newPage({
+        viewport: { width: 1280, height: 800 },
+      });
+      fresh.on("pageerror", (error) => errors.push(error.message));
+      try {
+        await fresh.addInitScript(() =>
+          document.addEventListener(
+            "readystatechange",
+            () => {
+              const style = document.createElement("style");
+              style.textContent = ".counter_final { opacity: 1; }";
+              document.head.append(style);
+            },
+            { once: true },
+          ),
+        );
+        await fresh.goto(`${origin}/test/counter`);
+        await fresh.waitForTimeout(300);
+        await allShown(fresh);
+      } finally {
+        await fresh.close();
+      }
+    });
+    // Each visit gets its own address: going to the same one again restores
+    // the scroll, so #c-far could start counting before a token is set.
+    let visit = 0;
+    const counterPage = () => page.goto(`${origin}/test/counter?${++visit}`);
+    // Counts for the 1600ms fallback: still going at 400ms, done by 3000ms.
+    const fallsBack = async (setup: () => Promise<unknown>) => {
+      await counterPage();
+      await setup();
+      const far = page.locator("#c-far");
+      const done = () =>
+        far.evaluate((counter) => counter.classList.contains("is-done"));
+      await far.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(400);
+      assert.equal(await done(), false, "still counting at 400ms");
+      await page.waitForFunction(
+        () => document.querySelector("#c-far")?.classList.contains("is-done"),
+        null,
+        { timeout: 3000 },
+      );
+      assert.equal(await far.textContent(), "500");
+    };
+    await it("Counter: without --count-duration it still ends", () =>
+      fallsBack(() => dropToken(page, "--count-duration")));
+    await it("Counter: an unparsable --count-duration counts for 1600ms", () =>
+      fallsBack(() =>
+        page.evaluate(() =>
+          document.documentElement.style.setProperty(
+            "--count-duration",
+            "banana",
+          ),
+        ),
+      ));
+    // How long #c-far counts with these tokens set on :root, timed from its
+    // first number past 0, so a late start doesn't count; 0 if it never
+    // showed one.
+    const countsFor = async (tokens: Record<string, string>) => {
+      await counterPage();
+      return page.evaluate(async (tokens) => {
+        for (const [name, value] of Object.entries(tokens))
+          document.documentElement.style.setProperty(name, value);
+        const counter = document.querySelector("#c-far")!;
+        let ended = 0;
+        counter.addEventListener("animationend", () => ended++);
+        counter.scrollIntoView({ block: "center" });
+        let first: number | undefined;
+        const end = performance.now() + 4000;
+        while (
+          !counter.classList.contains("is-done") &&
+          performance.now() < end
+        ) {
+          const tick = counter.querySelector(".counter_tick");
+          if (first === undefined && tick && tick.textContent !== "0")
+            first = performance.now();
+          await new Promise(requestAnimationFrame);
+        }
+        return {
+          ms: first === undefined ? 0 : performance.now() - first,
+          ended,
+          text: counter.textContent,
+        };
+      }, tokens);
+    };
+    await it("Counter: --count-duration takes a bare 0, a calc() and an alias of one", async () => {
+      const runs = [
+        await countsFor({ "--count-duration": "0" }),
+        await countsFor({ "--count-duration": "calc(1s + 200ms)" }),
+        await countsFor({
+          "--slow": "calc(2 * 200ms)",
+          "--count-duration": "var(--slow)",
+        }),
+      ];
+      const [zero, sum, alias] = runs.map((run) => Math.round(run.ms));
+      assert.ok(
+        zero === 0 && sum >= 1100 && sum < 1450 && alias >= 300 && alias < 700,
+        `0, calc(1s + 200ms) and var(--slow) took ${zero}, ${sum} and ${alias}ms`,
+      );
+      for (const run of runs) {
+        assert.equal(run.text, "500");
+        assert.equal(run.ended, 0, "no animationend");
+      }
+    });
+    // -0.5 is written with one decimal, so its first frames round to zero.
+    await it("Counter: a negative value never shows -0", async () => {
+      await page.goto(`${origin}/test/counter`);
+      const shown = await page.evaluate(async () => {
+        const counter = document.querySelector("#c-neg")!;
+        const texts: string[] = [];
+        new MutationObserver((records) => {
+          for (const record of records)
+            for (const node of record.addedNodes)
+              texts.push(node.textContent ?? "");
+        }).observe(counter, { childList: true, subtree: true });
+        counter.scrollIntoView({ block: "center" });
+        const end = performance.now() + 4000;
+        while (
+          !counter.classList.contains("is-done") &&
+          performance.now() < end
+        )
+          await new Promise(requestAnimationFrame);
+        return texts;
+      });
+      assert.ok(shown.length > 3, `frames: ${shown.join(" ")}`);
+      const negativeZero = shown.filter(
+        (text) => /^[-\u2212]/.test(text) && !/[1-9]/.test(text),
+      );
+      assert.deepEqual(negativeZero, [], shown.slice(0, 8).join(" "));
+      assert.equal(await page.locator("#c-neg").textContent(), "-0.5");
+    });
+    await it("Counter: where this browser's Intl refuses the options, the number shows", async () => {
+      const fresh = await browser.newPage({
+        viewport: { width: 1280, height: 800 },
+      });
+      fresh.on("pageerror", (error) => errors.push(error.message));
+      try {
+        // What the build's Intl accepted, an older browser's may not.
+        await fresh.addInitScript(() => {
+          Intl.NumberFormat = function () {
+            throw new RangeError("refused");
+          } as unknown as typeof Intl.NumberFormat;
+        });
+        await fresh.goto(`${origin}/test/counter`);
+        await fresh.waitForTimeout(300);
+        await allShown(fresh);
+      } finally {
+        await fresh.close();
       }
     });
     await it("a Slider without arrows or dots draws no controls, and its row still scrolls", async () => {
@@ -1431,6 +1826,278 @@ try {
       assert.equal(await returned.getAttribute("aria-invalid"), "false");
     });
 
+    await it("Form send=json posts JSON whose groups are arrays", async () => {
+      await page.route("**/api/json", (route) =>
+        route.fulfill({ status: 200 }),
+      );
+      await page.goto(`${origin}/test/form-json`);
+      const request = page.waitForRequest("**/api/json");
+      await page.locator("form").first().getByRole("button").click();
+      const sent = await request;
+      assert.match(sent.headers()["content-type"], /^application\/json/);
+      // `part` is a group though one box is disabled. The `off` group is
+      // absent: its controls are disabled, so FormData leaves them out, and an
+      // empty array would claim the group was sent.
+      assert.deepEqual(JSON.parse(sent.postData()!), {
+        name: "Ada",
+        topic: ["a"],
+        empty: [],
+        part: ["e"],
+        news: "on",
+        pick: "b",
+        tags: ["x"],
+        none: [],
+        hidden: "1",
+        count: "42",
+      });
+      await page.unroute("**/api/json");
+    });
+    await it("Form default still posts multipart", async () => {
+      await page.route("**/api/form", (route) =>
+        route.fulfill({ status: 200 }),
+      );
+      await page.goto(`${origin}/test/form-json`);
+      const request = page.waitForRequest("**/api/form");
+      await page.locator("#plain").getByRole("button").click();
+      assert.match(
+        (await request).headers()["content-type"],
+        /^multipart\/form-data/,
+      );
+      await page.unroute("**/api/form");
+    });
+    await it("Form send=json shows its error note on a 500", async () => {
+      await page.route("**/api/json", (route) =>
+        route.fulfill({ status: 500 }),
+      );
+      await page.goto(`${origin}/test/form-json`);
+      const wrap = page.locator(".form_wrap").first();
+      await wrap.getByRole("button").click();
+      await page.waitForFunction(
+        () =>
+          document.querySelector<HTMLElement>(".form_wrap")?.dataset.state ===
+          "failed",
+      );
+      assert.equal(
+        await wrap.locator(".form_note").textContent(),
+        "That did not send. Please try again.",
+      );
+      assert.ok(await wrap.getByRole("button").isEnabled());
+      await page.unroute("**/api/json");
+    });
+    await it("Form send=json without scripts posts urlencoded", async () => {
+      const bare = await browser.newContext({ javaScriptEnabled: false });
+      try {
+        const plain = await bare.newPage();
+        await plain.route("**/api/json", (route) =>
+          route.fulfill({ status: 200, body: "ok" }),
+        );
+        await plain.goto(`${origin}/test/form-json`);
+        const request = plain.waitForRequest("**/api/json");
+        await plain.locator("form").first().getByRole("button").click();
+        assert.match(
+          (await request).headers()["content-type"],
+          /^application\/x-www-form-urlencoded/,
+        );
+      } finally {
+        await bare.close();
+      }
+    });
+
+    await it("Fields: boxed by default, underlined at --field-underline: 1, boxed again without the token", async () => {
+      await page.goto(`${origin}/test/fields`);
+      const controls = page.locator(".field-control");
+      assert.equal(await controls.count(), 4, "four controls");
+      // Colours go through a 1x1 canvas, so lab() and rgb() compare as pixels.
+      const read = async () => {
+        // The fill and border ease between values; read them once settled.
+        await controls.evaluateAll((els) =>
+          Promise.all(
+            els.flatMap((el) => el.getAnimations().map((a) => a.finished)),
+          ),
+        );
+        return controls.evaluateAll((els) => {
+          const canvas = document.createElement("canvas");
+          canvas.width = canvas.height = 1;
+          const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+          const pixel = (color: string) => {
+            ctx.clearRect(0, 0, 1, 1);
+            ctx.fillStyle = color;
+            ctx.fillRect(0, 0, 1, 1);
+            return [...ctx.getImageData(0, 0, 1, 1).data];
+          };
+          const probe = document.body.appendChild(
+            document.createElement("span"),
+          );
+          probe.style.color = "var(--background-2)";
+          const wanted = pixel(getComputedStyle(probe).color);
+          probe.remove();
+          return els.map((el) => {
+            const style = getComputedStyle(el);
+            const mark = el
+              .closest(".field")
+              ?.querySelector(".form-select_mark");
+            return {
+              borders: [
+                style.borderTopWidth,
+                style.borderRightWidth,
+                style.borderBottomWidth,
+                style.borderLeftWidth,
+              ],
+              radius: style.borderTopLeftRadius,
+              padding: style.paddingLeft,
+              fontSize: style.fontSize,
+              fill: pixel(style.backgroundColor),
+              wanted,
+              height: el.getBoundingClientRect().height,
+              mark: mark ? getComputedStyle(mark).right : null,
+            };
+          });
+        });
+      };
+      // A Textarea grown past its lines is the case a missing border shows in.
+      await page.locator("textarea").fill("line\n".repeat(12));
+      await page.mouse.move(0, 0);
+      const boxed = await read();
+      const checkBoxed = (now: typeof boxed, what: string) =>
+        now.forEach((c, i) => {
+          const at = `${what}, control ${i}`;
+          assert.deepEqual(c.borders, ["1px", "1px", "1px", "1px"], at);
+          assert.equal(c.radius, "8px", `${at} radius`);
+          assert.equal(c.padding, c.fontSize, `${at} padding`);
+          c.fill.forEach((channel, n) =>
+            assert.ok(
+              Math.abs(channel - c.wanted[n]) <= 1,
+              `${at} fill ${c.fill} is not ${c.wanted}`,
+            ),
+          );
+          if (c.mark !== null)
+            assert.ok(parseFloat(c.mark) > 0, `${at} mark ${c.mark}`);
+        });
+      checkBoxed(boxed, "default");
+      await page.evaluate(() =>
+        document.documentElement.style.setProperty("--field-underline", "1"),
+      );
+      (await read()).forEach((c, i) => {
+        const at = `underlined, control ${i}`;
+        assert.deepEqual(c.borders, ["0px", "0px", "1px", "0px"], at);
+        assert.equal(c.radius, "0px", `${at} radius`);
+        assert.equal(c.padding, "0px", `${at} padding`);
+        assert.equal(c.fill[3], 0, `${at} fill alpha`);
+        assert.equal(c.height, boxed[i].height, `${at} height`);
+        if (c.mark !== null) assert.equal(c.mark, "0px", `${at} mark`);
+      });
+      // The focus ring stays: the underline is no substitute for it.
+      for (let i = 0; i < 20; i++) {
+        if (await page.evaluate(() => document.activeElement?.matches("input")))
+          break;
+        await page.keyboard.press("Tab");
+      }
+      const ring = await page.evaluate(() => {
+        const style = getComputedStyle(document.activeElement!);
+        return [style.outlineStyle, parseFloat(style.outlineWidth)] as const;
+      });
+      assert.notEqual(ring[0], "none", "focus ring style");
+      assert.ok(ring[1] > 0, "focus ring width");
+      await page.evaluate(() => {
+        (document.activeElement as HTMLElement).blur();
+        document.documentElement.style.removeProperty("--field-underline");
+      });
+      // A site whose tokens.css has no such token looks like 1.3.
+      await dropToken(page, "--field-underline");
+      assert.equal(
+        await page.evaluate(() =>
+          getComputedStyle(document.documentElement).getPropertyValue(
+            "--field-underline",
+          ),
+        ),
+        "",
+        "the token is gone from the served CSS",
+      );
+      await page.mouse.move(0, 0);
+      const again = await read();
+      checkBoxed(again, "older tokens.css");
+      again.forEach((c, i) =>
+        assert.equal(c.height, boxed[i].height, `older, ${i}`),
+      );
+    });
+
+    await it("Fields: an open Select keeps its control as it was, boxed or underlined, and its list stays boxed", async () => {
+      await page.goto(`${origin}/test/fields`);
+      const select = page.locator("select.field-control");
+      const look = () =>
+        select.evaluate((el) => {
+          const style = getComputedStyle(el);
+          const list = getComputedStyle(el, "::picker(select)");
+          return {
+            open: el.matches(":open"),
+            padding: [style.paddingLeft, style.paddingRight],
+            borders: [style.borderTopWidth, style.borderLeftWidth],
+            background: style.backgroundColor,
+            listBorders: [list.borderLeftWidth, list.borderBottomWidth],
+            listPadding: list.paddingLeft,
+            listBackground: list.backgroundColor,
+          };
+        });
+      const opened = async () => {
+        await page.mouse.move(0, 0);
+        await page.waitForTimeout(300);
+        const closed = await look();
+        await select.click();
+        await page.waitForTimeout(400);
+        const now = await look();
+        assert.ok(now.open, "the select is open");
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(300);
+        return [closed, now] as const;
+      };
+      // Boxed: the open fill is --background-3, as in 1.3.
+      const [boxedClosed, boxedOpen] = await opened();
+      assert.notEqual(boxedOpen.background, boxedClosed.background, "fill");
+      assert.deepEqual(boxedOpen.padding, boxedClosed.padding, "boxed padding");
+      assert.deepEqual(boxedOpen.borders, ["1px", "1px"], "boxed borders");
+      assert.deepEqual(boxedOpen.listBorders, ["1px", "1px"], "boxed list");
+      await page.evaluate(() =>
+        document.documentElement.style.setProperty("--field-underline", "1"),
+      );
+      await page.waitForTimeout(300);
+      const [closed, open] = await opened();
+      // The control does not move or fill when it opens...
+      assert.deepEqual(open.padding, closed.padding, "inline padding");
+      assert.equal(open.padding[0], "0px", "still flush");
+      assert.deepEqual(open.borders, closed.borders, "borders");
+      assert.deepEqual(open.borders, ["0px", "0px"], "underlined");
+      assert.equal(open.background, closed.background, "no fill");
+      // ...and the list is the one it always was.
+      assert.deepEqual(open.listBorders, boxedOpen.listBorders, "list borders");
+      assert.equal(open.listPadding, boxedOpen.listPadding, "list padding");
+      assert.equal(open.listBackground, boxedOpen.listBackground, "list fill");
+    });
+
+    await it("Fields: an invalid field's line gets thicker underlined, and keeps the 1.3 box-shadow boxed", async () => {
+      await page.goto(`${origin}/test/fields`);
+      const bare = page.locator("input.field-control[aria-label=Bare]");
+      await bare.evaluate((el) => el.setAttribute("required", ""));
+      await bare.fill("x");
+      await bare.fill("");
+      await bare.blur();
+      await page.waitForTimeout(300);
+      const shadow = () =>
+        bare.evaluate((el) => {
+          const style = getComputedStyle(el);
+          return [style.boxShadow, style.borderBottomColor];
+        });
+      const [boxedShadow, boxedColor] = await shadow();
+      assert.match(boxedShadow, /0px 0px 0px 1px inset$/, "boxed");
+      await page.evaluate(() =>
+        document.documentElement.style.setProperty("--field-underline", "1"),
+      );
+      await page.waitForTimeout(300);
+      const [shadowNow, color] = await shadow();
+      assert.match(shadowNow, /0px -1px 0px 0px inset$/, "underlined");
+      assert.equal(color, boxedColor, "the line takes the text colour");
+      assert.ok(shadowNow.startsWith(color), "the shadow matches the line");
+    });
+
     await it("Dropdown in the builder: no gap under its toggle, a mega panel across the page, and in the flow of a phone menu", async () => {
       await page.goto(`${origin}/test/dropdown-builder`);
       await page.evaluate(() =>
@@ -1535,6 +2202,61 @@ try {
       assert.deepEqual(pageRange(1, 4), [1, 2, 3, 4]);
       assert.deepEqual(pageRange(6, 12), [1, "…", 5, 6, 7, "…", 12]);
       assert.deepEqual(pageRange(1, 12, 0, 2), [1, 2, "…", 11, 12]);
+    });
+
+    await it("Counter: decimals as the value is written, exponent form too; a format Intl refuses names itself", async () => {
+      assert.deepEqual(
+        [4.5, 1200, 1.5e21, 1.5e-7, 1e-25].map(decimalsOf),
+        [1, 0, 0, 8, 20],
+      );
+      assert.throws(() => numberFormat("en_US", {}), /<Counter>.*"en_US"/);
+      assert.throws(
+        () => numberFormat("en-US", { style: "currency" }),
+        /<Counter>.*"style":"currency"/,
+      );
+    });
+    await it("Form's JSON body: groups become arrays, values stay strings, a file is refused", async () => {
+      assert.deepEqual(
+        toJson([
+          ["a", "1"],
+          ["t", "x"],
+          ["t", "y"],
+        ]),
+        { a: "1", t: ["x", "y"] },
+      );
+      assert.deepEqual(toJson([["t", "x"]], ["t", "none"]), {
+        t: ["x"],
+        none: [],
+      });
+      const proto = toJson([["__proto__", "x"]]);
+      assert.ok(Object.hasOwn(proto, "__proto__"));
+      assert.equal(Object.getPrototypeOf(proto), Object.prototype);
+      assert.deepEqual(toJson([["f", new File([], "")]]), {});
+      assert.throws(
+        () => toJson([["cv", new File(["x"], "a.txt")]]),
+        (error: Error) =>
+          error instanceof TypeError && /cv/.test(error.message),
+      );
+      const form = { tag: "<Form>", send: "json", method: "post", demo: false };
+      assert.equal(
+        sendProblem({ ...form, send: "formdata", hasFile: true }),
+        undefined,
+      );
+      assert.equal(
+        sendProblem({ ...form, demo: true, hasFile: true }),
+        undefined,
+      );
+      assert.equal(sendProblem({ ...form, hasFile: false }), undefined);
+      const file = sendProblem({ ...form, hasFile: true });
+      assert.ok(file?.includes('send="json"') && file.includes("file input"));
+      assert.ok(
+        sendProblem({ ...form, method: "get", hasFile: false })?.includes(
+          'method="get"',
+        ),
+      );
+      assert.ok(hasFileInput('<input type="FILE" name="cv">'));
+      assert.ok(!hasFileInput('<input type="text">'));
+      assert.ok(!hasFileInput("<p>an input of type=file</p>"));
     });
 
     await it("Marquee's copy: an id inside another attribute's value stays text", async () => {
@@ -2069,6 +2791,252 @@ try {
       }
     });
 
+    // The type slider runs past --viewport-max to 1920; a mark on it shows
+    // where sizes stop growing.
+    const rangeTools = async () => {
+      await page.goto(`${origin}/style-guide`);
+      return page.locator(".style-guide-type_tools");
+    };
+    const setWidth = (width: number) =>
+      page
+        .locator(".style-guide-type_tools input[type=range]")
+        .evaluate((input: HTMLInputElement, value) => {
+          input.value = String(value);
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+        }, width);
+    const readouts = () =>
+      page.locator(".style-guide-type_row").evaluateAll((rows) =>
+        (rows as HTMLElement[]).map((row) => ({
+          max: Number(row.dataset.max),
+          min: Number(row.dataset.min),
+          now: row.querySelector(".style-guide-type_now")!.textContent,
+        })),
+      );
+    await it("Style guide: the width slider runs to 1920 and sizes stop at the mark", async () => {
+      const tools = await rangeTools();
+      const range = tools.locator("input[type=range]");
+      assert.equal(await range.getAttribute("max"), "1920");
+      await setWidth(1920);
+      for (const { max, now } of await readouts())
+        assert.equal(
+          now,
+          `${max}px at a 1920px wide screen, full size from 1440px`,
+        );
+      await setWidth(1440);
+      for (const { max, now } of await readouts())
+        assert.equal(now, `${max}px at a 1440px wide screen`);
+      await setWidth(880);
+      const stop = Number(await tools.getAttribute("data-stop"));
+      const low = Number(await range.getAttribute("min"));
+      const t = (880 - low) / (stop - low);
+      for (const { max, min, now } of await readouts())
+        assert.equal(
+          now,
+          `${Math.round((min + (max - min) * t) * 10) / 10}px at a 880px wide screen`,
+        );
+      await range.focus();
+      await page.keyboard.press("End");
+      assert.equal(await range.inputValue(), "1920");
+      const sizes = await page
+        .locator(".style-guide-type_row")
+        .evaluateAll((rows) =>
+          (rows as HTMLElement[]).map((row) => [
+            Number(row.dataset.max),
+            row.querySelector<HTMLElement>(".style-guide-type_sample")!.style
+              .fontSize,
+          ]),
+        );
+      for (const [max, fontSize] of sizes)
+        assert.equal(fontSize, `${Number(max) / 16}rem`);
+    });
+    await it("Style guide: the mark sits under the handle at the stop, in either direction", async () => {
+      const tools = await rangeTools();
+      await setWidth(1440);
+      const gap = (dir: "ltr" | "rtl") =>
+        tools.evaluate((el, direction) => {
+          el.setAttribute("dir", direction);
+          const track = el.querySelector(".form-range_track")!;
+          const box = track.getBoundingClientRect();
+          const style = getComputedStyle(track, "::after");
+          const mark =
+            direction === "ltr"
+              ? box.left + parseFloat(style.left)
+              : box.right - parseFloat(style.right);
+          const handle = el
+            .querySelector(".form-range_handle")!
+            .getBoundingClientRect();
+          return Math.abs(mark - (handle.left + handle.width / 2));
+        }, dir);
+      assert.ok((await gap("ltr")) <= 1, "mark is off the handle in ltr");
+      assert.ok((await gap("rtl")) <= 1, "mark is off the handle in rtl");
+    });
+
+    // A hover lift is a `translate`, so it has to stay off everything that
+    // already uses `translate` or is stretched over a card.
+    const translateOf = (locator: ReturnType<Page["locator"]>) =>
+      locator.evaluate((el) => getComputedStyle(el).translate);
+    const hoverY = async (locator: ReturnType<Page["locator"]>) => {
+      await locator.hover();
+      await page.waitForTimeout(250);
+      const [, y = "0px"] = (await translateOf(locator)).split(" ");
+      return parseFloat(y) || 0;
+    };
+    await it("Button: no lift by default; the token lifts it on hover; never under reduced motion, on a link button or in a Card", async () => {
+      await page.goto(`${origin}/components`);
+      const button = page
+        .locator("main .button_wrap:not(.link, .skip-link):not(.card_wrap *)")
+        .first();
+      await button.scrollIntoViewIfNeeded();
+      await button.hover();
+      await page.waitForTimeout(250);
+      assert.equal(await translateOf(button), "none", "off by default");
+      await page.evaluate(() =>
+        document.documentElement.style.setProperty(
+          "--button-hover-lift",
+          "0 -0.25em",
+        ),
+      );
+      await page.mouse.move(0, 0);
+      assert.ok((await hoverY(button)) < 0, "lifted on hover");
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.mouse.move(0, 0);
+      await button.hover();
+      await page.waitForTimeout(250);
+      assert.equal(await translateOf(button), "none", "reduced motion");
+      await page.emulateMedia({ reducedMotion: null });
+      const link = page.locator("main .button_wrap.link").first();
+      await link.scrollIntoViewIfNeeded();
+      await link.hover();
+      await page.waitForTimeout(250);
+      assert.equal(await translateOf(link), "none", "link button");
+      // The cover card: its visual fills the card, and the button's stretched
+      // target answers wherever the pointer is on it.
+      const card = page.locator(".card_wrap:has(.card_visual)").first();
+      await card.scrollIntoViewIfNeeded();
+      const visual = card.locator(".card_visual");
+      const box = (await visual.boundingBox())!;
+      for (const [x, y] of [
+        [box.x + box.width / 2, box.y + box.height / 2],
+        [box.x + 4, box.y + box.height / 2],
+      ]) {
+        await page.mouse.move(x, y);
+        await page.waitForTimeout(250);
+        const same = await page.evaluate(
+          ([px, py]) => {
+            const target = document.elementFromPoint(px, py);
+            const cardButton = target
+              ?.closest(".card_wrap")
+              ?.querySelector(".button_wrap");
+            return (
+              !!cardButton && target?.closest(".button_wrap") === cardButton
+            );
+          },
+          [x, y],
+        );
+        assert.ok(same, `(${x}, ${y}) lands on the card's button`);
+        assert.equal(
+          await translateOf(card.locator(".button_wrap")),
+          "none",
+          `card button at (${x}, ${y})`,
+        );
+      }
+      // A site whose tokens.css has no such token looks like 1.3.
+      await page.evaluate(() =>
+        document.documentElement.style.removeProperty("--button-hover-lift"),
+      );
+      await dropToken(page, "--button-hover-lift");
+      await page.mouse.move(0, 0);
+      await button.scrollIntoViewIfNeeded();
+      await button.hover();
+      await page.waitForTimeout(250);
+      assert.equal(await translateOf(button), "none", "older tokens.css");
+    });
+    await it("Button: a button the site places with translate keeps it on hover", async () => {
+      await page.goto(`${origin}/test/button-placed`);
+      const placed = page.locator(".placed");
+      for (const lift of ["none", "0 -0.25em"]) {
+        await page.evaluate(
+          (value) =>
+            document.documentElement.style.setProperty(
+              "--button-hover-lift",
+              value,
+            ),
+          lift,
+        );
+        await page.mouse.move(0, 0);
+        await page.waitForTimeout(250);
+        const before = await translateOf(placed);
+        await placed.hover();
+        await page.waitForTimeout(250);
+        assert.equal(await translateOf(placed), before, `lift ${lift}`);
+      }
+    });
+    // The strip clips a lifted button, and moves it out from under the
+    // pointer; its play button sits outside the strip and still lifts.
+    await it("Button: no lift inside a Marquee's strip; its play button still lifts", async () => {
+      await page.goto(`${origin}/test/marquee-parts`);
+      await page.evaluate(() =>
+        document.documentElement.style.setProperty(
+          "--button-hover-lift",
+          "0 -0.25em",
+        ),
+      );
+      const toggle = page.locator("[data-marquee-toggle]");
+      await toggle.click();
+      const strip = page.locator(".marquee_panel:not([inert]) .button_wrap");
+      await strip.hover();
+      await page.waitForTimeout(250);
+      assert.equal(await translateOf(strip), "none", "in the strip");
+      await page.mouse.move(0, 0);
+      assert.ok((await hoverY(toggle)) < 0, "the play button lifts");
+    });
+    await it("SkipLink: shows at once on focus, without sliding", async () => {
+      for (const reducedMotion of ["no-preference", "reduce"] as const) {
+        await page.emulateMedia({ reducedMotion });
+        await page.goto(`${origin}/`);
+        for (let i = 0; i < 5; i++) {
+          if (
+            await page.evaluate(() =>
+              document.activeElement?.matches(".skip-link"),
+            )
+          )
+            break;
+          await page.keyboard.press("Tab");
+        }
+        const now = await page.evaluate(() => {
+          const skip = document.querySelector<HTMLElement>(".skip-link")!;
+          return {
+            focused: document.activeElement === skip,
+            animations: skip.getAnimations().length,
+            translate: getComputedStyle(skip).translate,
+          };
+        });
+        assert.ok(now.focused, `focused (${reducedMotion})`);
+        assert.equal(now.animations, 0, `no animation (${reducedMotion})`);
+        await page.waitForTimeout(300);
+        assert.equal(
+          await translateOf(page.locator(".skip-link")),
+          now.translate,
+          `no slide (${reducedMotion})`,
+        );
+      }
+      await page.emulateMedia({ reducedMotion: null });
+    });
+    await it("Button: --button-radius set to --radius-round makes a pill", async () => {
+      await page.goto(`${origin}/components`);
+      const button = page
+        .locator("main .button_wrap:not(.link, .skip-link)")
+        .first();
+      await button.evaluate((el) =>
+        el.style.setProperty("--button-radius", "var(--radius-round)"),
+      );
+      const [radius, height] = await button.evaluate((el) => [
+        parseFloat(getComputedStyle(el).borderTopLeftRadius),
+        el.getBoundingClientRect().height,
+      ]);
+      assert.ok(radius >= height / 2, `${radius} against ${height}`);
+    });
+
     // /components → /style-guide → /components, swapped in place.
     await page.goto(`${origin}/components`);
     // A swap keeps the window; a reload would start a new one.
@@ -2132,6 +3100,71 @@ try {
         .locator("[data-marquee-toggle]")
         .evaluate((button: HTMLButtonElement) => button.click());
       assert.notEqual(await marquee.getAttribute("data-state"), before);
+    });
+    await it("ClientRouter: Counter counts to its value", async () => {
+      const served = await page.evaluate(
+        async () =>
+          new DOMParser()
+            .parseFromString(
+              await (await fetch("/components")).text(),
+              "text/html",
+            )
+            .querySelector(".counter_wrap")?.textContent,
+      );
+      const counter = page.locator(".counter_wrap").first();
+      await counter.scrollIntoViewIfNeeded();
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector(".counter_wrap")
+            ?.classList.contains("is-done"),
+        null,
+        { timeout: 5000 },
+      );
+      assert.ok(served, "the served page has a Counter");
+      assert.equal(await counter.textContent(), served);
+    });
+    const swapTo = async (path: string) => {
+      await page.locator(`.footer_link[href="${path}"]`).click();
+      await page.waitForURL(`**${path}`);
+      await page.waitForTimeout(500);
+    };
+    await it("ClientRouter: a Counter swapped away mid-count stops there, and leaves no tick", async () => {
+      const before = errors.length;
+      // There and back, for Counters that haven't started.
+      await swapTo("/style-guide");
+      await swapTo("/components");
+      try {
+        const counter = page.locator(".counter_wrap").first();
+        await counter.evaluate((el: HTMLElement) => {
+          el.style.setProperty("--count-duration", "2000ms");
+          Reflect.set(window, "leftCounter", el);
+        });
+        await counter.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(300);
+        assert.equal(
+          await counter.locator(".counter_tick").count(),
+          1,
+          "counting",
+        );
+        await swapTo("/style-guide");
+        await page.waitForTimeout(2000);
+        // The old element, off the page: its frames were cancelled mid-count.
+        const left = await page.evaluate(() => {
+          const old = Reflect.get(window, "leftCounter") as Element;
+          return [
+            old.isConnected,
+            old.classList.contains("is-done"),
+            old.querySelectorAll(".counter_tick").length,
+          ];
+        });
+        assert.deepEqual(left, [false, false, 1]);
+        assert.equal(await page.locator(".counter_tick").count(), 0);
+        assert.equal(errors.length, before, errors.slice(before).join("\n"));
+      } finally {
+        // The checks after this one start on /components, pass or fail.
+        await swapTo("/components");
+      }
     });
     await it("ClientRouter: Compare follows its handle", async () => {
       const input = page.locator("input[data-compare]").first();
@@ -2235,6 +3268,36 @@ try {
       );
     });
 
+    // A file input in a send="json" form stops the build. It goes before the
+    // CSP rebuild, which replaces dist, and the page is deleted in a finally so
+    // a failed assertion can't leave it to break that rebuild.
+    await it("Form send=json with a file input stops the build", async () => {
+      const bad = join(site, "src/pages/test/form-json-file.astro");
+      writeFileSync(
+        bad,
+        `---
+import Form from "@/components/form/Form.astro";
+---
+<Form action="/api/json" send="json"><input type="file" name="cv" /></Form>
+`,
+      );
+      try {
+        const built = spawnSync("npm", ["run", "build"], {
+          cwd: site,
+          encoding: "utf8",
+          timeout: 300_000,
+        });
+        assert.equal(built.signal, null, "the build timed out");
+        assert.notEqual(built.status, 0, "the build should stop");
+        assert.ok(
+          (built.stdout + built.stderr).includes('send="json"'),
+          built.stdout + built.stderr,
+        );
+      } finally {
+        rmSync(bad, { force: true });
+      }
+    });
+
     // The same site with the CSP on, and without ClientRouter, which Astro's
     // CSP doesn't support. Anything the policy blocks fails the check.
     edit(
@@ -2274,7 +3337,9 @@ try {
         "/components",
         "/test/tabs-scripts",
         "/test/form-scripts",
+        "/test/form-json",
         "/test/marquee-video",
+        "/test/counter",
         "/test/code",
       ]) {
         await csp.goto(`${origin}${path}`);
@@ -2323,6 +3388,22 @@ try {
       assert.equal(
         color,
         `rgb(${[0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`,
+      );
+    });
+    await it("without ClientRouter, a Modal's copy in a Marquee stays shut on a plain # link", async () => {
+      await csp.goto(`${origin}/test/modal-marquee`);
+      await csp.evaluate(() => {
+        (window as any).opened = 0;
+        document.addEventListener("modal-open", () => (window as any).opened++);
+      });
+      await csp.locator("#hash").click();
+      await csp.waitForTimeout(300);
+      assert.equal(await csp.evaluate(() => (window as any).opened), 0);
+      assert.equal(
+        await csp.evaluate(
+          () => document.querySelectorAll("dialog[open]").length,
+        ),
+        0,
       );
     });
     // ClientRouter prefetches on its own; without it, the config has to.

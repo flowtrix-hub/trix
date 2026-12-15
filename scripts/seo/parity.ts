@@ -7,8 +7,8 @@
  *
  * Old URLs come from the old site's sitemap and a crawl from its home page.
  * Redirects are followed live, or read from a CSV (`old,new` per line — the
- * Webflow 301 export, or the project's own list) when the new site is a local
- * build that cannot serve them.
+ * Webflow 301 export, or the project's own list) or a `_redirects` file when
+ * the new site is a local build that cannot serve them.
  *
  * Usage
  *   node scripts/seo/parity.ts --old https://old-site.com --new https://staging.example.com
@@ -21,7 +21,14 @@
 
 import { readFileSync } from "node:fs";
 import type { Page } from "playwright-core";
-import { args, launch, output, serve } from "../measure/browser.ts";
+import {
+  args,
+  launch,
+  norm,
+  output,
+  redirectsFrom,
+  serve,
+} from "../measure/browser.ts";
 
 const opts = args();
 const closers: (() => void)[] = [];
@@ -44,25 +51,10 @@ if (!oldOrigin || !newOrigin) {
 }
 const max = Number(opts.max ?? 1000);
 
-/** One form for every path: no .html, no index, no trailing slash. */
-const norm = (path: string) =>
-  ("/" + path.replace(/^\/+/, ""))
-    .replace(/\/index(\.html)?$/, "/")
-    .replace(/\.html$/, "")
-    .replace(/(.)\/$/, "$1");
-
-const redirects = new Map<string, string>();
-if (typeof opts.redirects === "string")
-  for (const line of readFileSync(opts.redirects, "utf8").split(/\r?\n/)) {
-    const [from, to] = line
-      .split(/[,\t]/)
-      .map((c) => c?.trim().replace(/^"|"$/g, ""));
-    if (!from?.startsWith("/") || !to) continue;
-    redirects.set(
-      norm(from),
-      to.startsWith("http") ? norm(new URL(to).pathname) : norm(to),
-    );
-  }
+const redirects =
+  typeof opts.redirects === "string"
+    ? redirectsFrom(readFileSync(opts.redirects, "utf8"), opts.redirects).map
+    : new Map<string, string>();
 
 type Seo = {
   status: number;

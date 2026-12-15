@@ -117,7 +117,8 @@ and screen reader ready, state in the URL, working without JavaScript. Ask
 before allowing a package; `npm run check` fails on one that isn't in
 `package.json` → `trix.allow` (`TRIX.md` → Behaviour: our own code). A list
 visitors filter, search, sort or page is `Interactive/Filter`, never a script
-of its own.
+of its own. A number that counts up is `Interactive/Counter`, never a script of
+its own.
 
 ## Finishing
 

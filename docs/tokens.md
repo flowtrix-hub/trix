@@ -384,6 +384,7 @@ Fluid values interpolate between **Mobile** (320px viewport) and **Desktop** (14
 | `--reveal-ease` | `cubic-bezier(0.33, 1, 0.68, 1)` |
 | `--reveal-distance` | `1.5rem` |
 | `--reveal-stagger` | `100ms` |
+| `--count-duration` | `1600ms` |
 
 ## Components — button
 
@@ -396,6 +397,7 @@ Fluid values interpolate between **Mobile** (320px viewport) and **Desktop** (14
 | `--button-large-padding-block` | `1em` |
 | `--button-large-padding-inline` | `2em` |
 | `--button-radius` | `0.5em` |
+| `--button-hover-lift` | `none` |
 | `--button-gap` | `0.5em` |
 | `--button-line-height` | `1.2` |
 | `--button-font-weight` | `inherit` |
@@ -412,6 +414,7 @@ Fluid values interpolate between **Mobile** (320px viewport) and **Desktop** (14
 | `--field-padding-block` | `0.75em` |
 | `--field-padding-inline` | `1em` |
 | `--field-radius` | `var(--radius-small) → 0.5rem` |
+| `--field-underline` | `0` |
 
 ## Components — card
 
