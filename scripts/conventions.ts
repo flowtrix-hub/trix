@@ -134,11 +134,11 @@ for (const { path, text } of sources) {
   }
 }
 
-// The attributes of an opening tag, up to its `>`: quoted values and one level
+// The attributes of an opening tag, up to its `>`: quoted values and two levels
 // of `{…}` are stepped over, so a `>` in them (`set:html={a > b}`) does not end
-// the tag. `openTag` is the pattern of an opening tag that has a body: one
-// ending in `/>` is self-closing and has none.
-const attrs = String.raw`(?:[^>"'{]|"[^"]*"|'[^']*'|\{[^{}]*\})*`;
+// the tag, nor does `define:vars={{ id }}`. `openTag` is the pattern of an
+// opening tag that has a body: one ending in `/>` is self-closing and has none.
+const attrs = String.raw`(?:[^>"'{]|"[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\})*`;
 const openTag = (name: string) => `<${name}\\b${attrs}(?<!\\/)>`;
 const styleBlock = new RegExp(`${openTag("style")}([\\s\\S]*?)</style>`, "g");
 
@@ -517,10 +517,10 @@ for (const { path, text } of sources) {
 // parser would not. Every other string in an expression's code is read, not
 // only one the markup prints (`{tags.includes("very long tag name") && …}`, a
 // class list built in a `.map(…)` callback); move a string that is code, such
-// as a class list or a lookup key, into the frontmatter. A tag is read with one
-// level of `{…}` in its attributes (`<Card icon={<Icon />}>`); two levels
-// (`icon={<Icon label={a ? <b>y</b> : null} />}`) cut the tag short: move the
-// inner expression into a frontmatter const.
+// as a class list or a lookup key, into the frontmatter. A tag is read with two
+// levels of `{…}` in its attributes (`<Card icon={<Icon label={x} />}>`);
+// three (`icon={<A x={<B y={<C />} />} />}`) cut the tag short: move the inner
+// expression into a frontmatter const.
 const blank = (s: string) => s.replace(/[^\n]/g, " ");
 // A string keeps its words between two NULs; `${…}` is blanked, a quote
 // becomes `’` (so "Let's" stays one word) and `<>{}$\` spaces, so a tag around
@@ -538,22 +538,22 @@ const code = (s: string) =>
             .replace(/["'`]/g, "’")
             .replace(/[<>{}$\\]/g, " ")}\0`,
   );
-// A tag, the fragment's `<>` and `</>` among them, past one level of `{…}`
-// in its attributes (`<Card icon={<Icon />}>`).
-const element =
-  /<(\/?)([A-Za-z][\w.:-]*|(?=>))((?:[^>"'{]|"[^"]*"|'[^']*'|\{[^{}]*\})*)>/g;
+// A tag, the fragment's `<>` and `</>` among them, past two levels of `{…}`
+// in its attributes (`<Card icon={<Icon label={x} />}>`).
+const element = new RegExp(`<(\\/?)([A-Za-z][\\w.:-]*|(?=>))(${attrs})>`, "g");
 const voids =
   /^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/;
+const tagOrComment = new RegExp(
+  String.raw`<[A-Za-z]${attrs}>|/\*[\s\S]*?\*/`,
+  "g",
+);
 const strip = (t: string, from: number, to: number): string => {
   for (let i = t.indexOf("{", from); i >= 0 && i < to; i = t.indexOf("{", i)) {
     const end = exprEnd(t, i + 1);
     // A comment, not a `/*` in a tag's attribute (`accept="image/*"`).
     const body = t
       .slice(i, end)
-      .replace(
-        /<[A-Za-z](?:[^>"'{]|"[^"]*"|'[^']*'|\{[^{}]*\})*>|\/\*[\s\S]*?\*\//g,
-        (m) => (m[0] === "/" ? blank(m) : m),
-      );
+      .replace(tagOrComment, (m) => (m[0] === "/" ? blank(m) : m));
     const first = body.search(/<[A-Za-z>]/);
     const last = body.lastIndexOf(">");
     if (first < 0 || last < first) {
@@ -624,9 +624,10 @@ for (const { path, text: source } of sources) {
     for (const m of node.matchAll(/\0([^\0]*)\0/g))
       parts.push([from + m.index + 1, m[1]]);
     for (const [at, part] of parts) {
-      const words = part
-        .split(/\s+/)
-        .filter((w) => WORD.test(w) && !/^&#?\w+;$/.test(w));
+      // Each word as the source writes it: `code()` turned its quotes to `’`.
+      const words = [...part.matchAll(/\S+/g)]
+        .filter(([w]) => WORD.test(w) && !/^&#?\w+;$/.test(w))
+        .map((w) => source.slice(at + w.index, at + w.index + w[0].length));
       if (words.length >= 3 && !stack.at(-1)?.skip)
         cmsProblem(
           `${path}:${lineOf(text, at + part.search(/\S/))}  hardcoded copy "${words.join(" ").replace(/[{}]/g, "").slice(0, 40)}" — make it a prop whose default is this text (TRIX.md → CMS-ready, rule 1)`,
@@ -742,6 +743,12 @@ for (const { path } of sources) {
   for (const item of items) {
     // The reader names an unnamed type after its prop: `items: { … }`.
     const prop = /^(\w+): \{ … \}$/.exec(item.name)?.[1];
+    // That prop, or field, holds a list of them, or one.
+    const list = [...props, ...items.flatMap((i) => i.fields)].some(
+      (p) =>
+        p.name === prop &&
+        p.types.some((t) => /\[\]|\b(?:Readonly)?Array</.test(t)),
+    );
     const subject = prop
       ? `the item type of "${prop}"`
       : `item type ${item.name}`;
@@ -752,7 +759,7 @@ for (const { path } of sources) {
         item.unreadable === "schema"
           ? `${path}  ${subject} comes from a schema and can't be read — write its fields out as a named type, ${how}`
           : item.unreadable === "form"
-            ? `${path}  ${subject} sits in a wrapper the reader can't follow and could not be read — write it as \`Name[]\` over a named type, ${how}`
+            ? `${path}  ${subject} sits in a wrapper the reader can't follow and could not be read — write it as ${list ? "`Name[]` over a named type" : "a named type"}, ${how}`
             : `${path}  ${prop ? `the item type of "${prop}" is written inline and` : `item type ${item.name}`} could not be read — export it as a named type written over several lines, ${how}`,
       );
     for (const { name, doc } of item.fields)

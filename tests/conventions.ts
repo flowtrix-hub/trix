@@ -363,7 +363,8 @@ copyCase(
 
 // Rule 9 reads the strings an expression prints, each on its own, and counts a
 // number as a word: a lone number, a two-word label (an apostrophe in it
-// included) and a string compared with `===` on either side are not copy. The
+// included) and a string compared with `===` on either side are not copy; a
+// longer one is named with its apostrophe as written. The
 // text around a string is one node. Code between two tags of one expression,
 // after its last tag or in a `//` comment is not copy; nor is a tag with `/*`,
 // `{a > b}` or a tag of its own in an attribute, and copy after it is still
@@ -378,6 +379,7 @@ const { render, featured, label, open, kind, href, onClick, isButton, show, x, a
     <button>{open ? "Close menu" : "Open menu"}</button>
     <p>{label ?? "Let's talk"}</p>
     <button>{open ? "Don't show" : "Show"}</button>
+    <p>{open ? "Don't show it" : ""}</p>
     {kind === "a very long enum value" && <b>{kind}</b>}
     {"a very long enum value" === kind && <b>{kind}</b>}
     <p><strong>98%</strong> <span>2024</span></p>
@@ -413,6 +415,7 @@ copyCase(
   [
     ["Our most", "Our most popular plan"],
     ["Read the", "Read the full guide"],
+    ["Don't show it", "Don't show it"],
     ["10,000+", "10,000+ users served"],
     ["Two words {", "Two words two more"],
     ["Starting at", "Starting at per month"],
@@ -521,6 +524,37 @@ copyCase(
   ],
   "a self-closing style or script hides nothing: the copy after it is named, its px is not CSS",
 );
+
+// `define:vars={{ … }}` holds two levels of braces: the script and style it
+// sits on are still code to rule 9, and a px length in that style still fails
+// rule 3.
+copyCase(
+  {
+    DefineVarsProbe: `---
+const { id, accent } = Astro.props;
+---
+<div id={id} class="define-vars_wrap"></div>
+<script define:vars={{ id }}>const el = document.getElementById(id); if (el) el.dataset.state = "ready";</script>
+<style define:vars={{ accent }}>
+  .define-vars_wrap { grid-template-areas: "a b c" "d e f"; }
+</style>
+<p>Copy after them here</p>
+`,
+  },
+  /DefineVarsProbe/,
+  [
+    `src/components/content/DefineVarsProbe.astro:9  hardcoded copy "Copy after them here"`,
+  ],
+  "a define:vars script and style are code; the copy after them is named",
+);
+writeFileSync(
+  join(copyDir, "DefineVarsPxProbe.astro"),
+  '<i class="define-vars-px_wrap"></i>\n<style define:vars={{ accent }}>\n  .define-vars-px_wrap { width: 12px; }\n</style>\n',
+);
+({ ok, out } = check());
+assert.ok(!ok, "a px length in a define:vars style fails");
+assert.match(out, /DefineVarsPxProbe\.astro {2}12px — use rem/);
+rmSync(join(copyDir, "DefineVarsPxProbe.astro"));
 
 // An ordinary `<style>` with a px length still fails rule 3.
 writeFileSync(
@@ -799,6 +833,24 @@ assert.doesNotMatch(
 );
 rmSync(srcPath);
 rmSync(pickPath);
+// A component saved with a BOM and CRLF line endings is read all the same.
+const bomDocPath = join(copyDir, "BomDocProbe.astro");
+writeFileSync(
+  bomDocPath,
+  "\uFEFF" +
+    "---\ninterface Props {\n  first?: string;\n  second?: string;\n}\nconst { first, second } = Astro.props;\n---\n<p>{first}{second}</p>\n".replaceAll(
+      "\n",
+      "\r\n",
+    ),
+);
+({ ok, out } = check());
+for (const name of ["first", "second"])
+  assert.match(
+    out,
+    new RegExp(`BomDocProbe\\.astro {2}prop "${name}" has no doc comment`),
+    `a BOM and CRLF component's undocumented prop "${name}" is named`,
+  );
+rmSync(bomDocPath);
 // An item type's fields are checked as fields of that type, not as props.
 const itemPath = join(copyDir, "ItemProbe.astro");
 writeFileSync(
@@ -838,6 +890,7 @@ const unreadPaths = [
   join(copyDir, "LostProbe.astro"),
   join(copyDir, "InlineProbe.astro"),
   join(copyDir, "SchemaProbe.astro"),
+  join(copyDir, "WrapperProbe.astro"),
 ];
 const listProbe = (imports: string) => `---
 ${imports}
@@ -893,7 +946,53 @@ const { posts = {} } = Astro.props;
 <ul>{Object.keys(posts).length}</ul>
 `,
 );
+// A wrapper it can't follow is named, with `Name[]` only for a list; a generic
+// object type and `NonNullable` around one are read.
+writeFileSync(
+  unreadPaths[4],
+  `---
+export type Card = {
+  /** The card's title. */
+  title: string;
+};
+export type Responsive<T> = {
+  /** On small screens. */
+  sm?: T;
+  /** On large screens. */
+  lg?: T;
+};
+type Cols = 1 | 2;
+interface Props {
+  /** One card. */
+  one?: Pick<Card, "title">;
+  /** The cards. */
+  many?: Pick<Card, "title">[];
+  /** The columns. */
+  columns?: Responsive<Cols>;
+  /** The call to action. */
+  cta?: NonNullable<Card>;
+}
+const { one, many = [], columns, cta } = Astro.props;
+---
+<ul>{many.length}{one}{columns}{cta}</ul>
+`,
+);
 ({ ok, out } = check());
+assert.match(
+  out,
+  /WrapperProbe\.astro {2}the item type of "one" sits in a wrapper the reader can't follow and could not be read — write it as a named type, one field to a line/,
+  `a wrapper around one is named without Name[]\n${out}`,
+);
+assert.match(
+  out,
+  /WrapperProbe\.astro {2}the item type of "many" sits in a wrapper the reader can't follow and could not be read — write it as `Name\[\]` over a named type, one field to a line/,
+  `a wrapper in a list is named with Name[]\n${out}`,
+);
+assert.doesNotMatch(
+  out,
+  /WrapperProbe\.astro {2}.*"(columns|cta)"/,
+  `a generic object type and NonNullable are read\n${out}`,
+);
 for (const probe of ["OneLineProbe", "LostProbe"])
   assert.match(
     out,
