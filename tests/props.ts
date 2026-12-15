@@ -371,7 +371,7 @@ assert.deepEqual(
   [["Tip", 1, undefined]],
   "a tuple's rest element is Tip, not an unreadable wrapper",
 );
-for (const type of ["Map<Tip, string>", "Record<Tip, string>"]) {
+for (const type of ["Map<Tip, string>"]) {
   const read = parseProps(
     `---\n${tip}interface Props {\n  tips?: ${type};\n}\n---\n`,
   );
@@ -385,6 +385,24 @@ for (const type of ["Map<Tip, string>", "Record<Tip, string>"]) {
     [["tips: { … }", 0, "form"]],
     `${type}: the key is no item; the prop is one it could not read`,
   );
+}
+// A Record's key extends PropertyKey, so it is never an item, however it is
+// built: its words count as referenced, and no unreadable item comes of it.
+for (const key of [
+  "Tip",
+  "Exclude<keyof Tip, 'a'>",
+  "Extract<keyof Tip, string>",
+  "Lowercase<keyof Tip & string>",
+]) {
+  const read = parseProps(
+    `---\n${tip}interface Props {\n  x?: Record<${key}, string>;\n}\n---\n`,
+  );
+  assert.deepEqual(
+    read.props.map((p) => p.name),
+    ["x"],
+    `Record<${key}, string>: Tip stays out of the props`,
+  );
+  assert.deepEqual(read.items, [], `Record<${key}, string>: a plain key`);
 }
 for (const [type, body] of [
   ["{ a: Tip }", ""],

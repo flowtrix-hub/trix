@@ -343,7 +343,13 @@ function shapeOf(type: string): Shape {
     ) {
       const args = splitTop(m[2], ",");
       // The element is the item; a map's key is no item, but names a type.
+      // A Record's key extends PropertyKey, so it can never be an object:
+      // plain, however it is built.
       for (const key of args.slice(0, element[m[1]])) {
+        if (m[1] === "Record") {
+          add({ ...nothing(), inside: words(key) });
+          continue;
+        }
         const k = shapeOf(key);
         add({
           ...nothing(),
