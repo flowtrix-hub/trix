@@ -834,6 +834,32 @@ try {
     );
     assert.equal(block.split("\n")[1].split("*/").length, 2, block);
   });
+  it("write: the block exports its image type over several lines", () => {
+    const block = readFileSync(blockPath, "utf8");
+    assert.match(
+      block,
+      /export type BlogEntryImage = \{\n  \/\*\*[^\n]+\*\/\n  src: [^\n]+;\n  \/\*\*[^\n]+\*\/\n  alt: string;\n\};/,
+      block,
+    );
+    assert.match(block, /\n  image\?: BlogEntryImage;/, block);
+  });
+  it("write: the conventions check names neither scaffolded block", () => {
+    let out = "";
+    try {
+      out = execFileSync("node", ["scripts/conventions.ts"], {
+        cwd: tmp,
+        encoding: "utf8",
+        stdio: "pipe",
+      });
+    } catch (e) {
+      out = `${(e as any).stdout ?? ""}${(e as any).stderr ?? ""}`;
+    }
+    assert.ok(!out.includes("BlogEntry"), out);
+    assert.ok(!out.includes("CaseStudiesEntry"), out);
+  });
+  it("astro check accepts the scaffolded project", () => {
+    execFileSync("npx", ["astro", "check"], { cwd: tmp, stdio: "pipe" });
+  });
   it("write: a second run keeps an edited block, and writes the page again", () => {
     writeFileSync(blockPath, "// the owner's own block\n");
     rmSync(pagePath);
