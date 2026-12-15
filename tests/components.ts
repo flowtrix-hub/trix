@@ -2837,6 +2837,7 @@ import Form from "@/components/form/Form.astro";
           encoding: "utf8",
           timeout: 300_000,
         });
+        assert.equal(built.signal, null, "the build timed out");
         assert.notEqual(built.status, 0, "the build should stop");
         assert.ok(
           (built.stdout + built.stderr).includes('send="json"'),
