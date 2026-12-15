@@ -19,19 +19,29 @@ const skills = join(
 );
 
 describe("eval inputs", () => {
+  let found = 0;
+  let named = 0;
   for (const skill of readdirSync(skills)) {
     const evals = join(skills, skill, "evals");
     if (!existsSync(join(evals, "evals.json"))) continue;
     const { evals: list } = JSON.parse(
       readFileSync(join(evals, "evals.json"), "utf8"),
     );
+    found++;
     for (const e of list)
-      for (const f of e.files ?? [])
+      for (const f of e.files ?? []) {
+        named++;
         it(`${skill} eval ${e.id}: ${f} exists`, () => {
           assert.ok(
             existsSync(join(evals, "files", f)),
             `${skill}/evals/files/${f} is missing`,
           );
         });
+      }
   }
+  // The loop above checks nothing if every evals.json or `files` list is gone.
+  it("finds evals.json files and input folders to check", () => {
+    assert.ok(found > 0, "no evals.json under .agents/skills");
+    assert.ok(named > 0, "no eval names an input folder in `files`");
+  });
 });
