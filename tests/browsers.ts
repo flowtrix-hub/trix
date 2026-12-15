@@ -374,6 +374,15 @@ const PAGE_FACTS = `async () => {
     scrollTo(0, y);
     await new Promise((r) => setTimeout(r, 30));
   }
+  // A Counter mid-count reads as low contrast, and one the steps passed over
+  // never started; it runs on frames, not animations. Each gets its turn in
+  // view, then up to 5s in all to finish.
+  for (const counter of document.querySelectorAll(".counter_wrap:not(.is-done)")) {
+    counter.scrollIntoView({ block: "center" });
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  for (let t = 0; t < 5000 && document.querySelector(".counter_wrap:not(.is-done)"); t += 50)
+    await new Promise((r) => setTimeout(r, 50));
   scrollTo(0, 0);
   await new Promise((r) => setTimeout(r, 300));
   // Reveals still fading in read as low contrast; wait for every finite one —

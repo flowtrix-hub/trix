@@ -388,8 +388,10 @@ Chrome, Firefox, WebKit and Safari.
   (`?category=design`), so it can be shared and survives a reload and the back
   button.
 - **Smooth:** motion animates only `transform` and `opacity`, and reads layout
-  before writing it. Nothing switches motion off site-wide: every rule that
-  moves something puts that movement inside
+  before writing it. One exception: `Counter` changes its digits, in a box
+  already at its final width, so nothing around it moves; the final number is
+  in the HTML and nothing changes under reduced motion. Nothing switches motion
+  off site-wide: every rule that moves something puts that movement inside
   `@media (prefers-reduced-motion: no-preference)`. A plain fade may stay
   outside. A script checks the same query before it animates or scrolls
   smoothly.

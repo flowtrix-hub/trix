@@ -384,6 +384,7 @@ Fluid values interpolate between **Mobile** (320px viewport) and **Desktop** (14
 | `--reveal-ease` | `cubic-bezier(0.33, 1, 0.68, 1)` |
 | `--reveal-distance` | `1.5rem` |
 | `--reveal-stagger` | `100ms` |
+| `--count-duration` | `1600ms` |
 
 ## Components — button
 

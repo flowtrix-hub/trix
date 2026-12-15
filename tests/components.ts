@@ -1312,6 +1312,124 @@ try {
         await calm.close();
       }
     });
+    await it("Counter: the HTML holds the final number, NaN renders nothing", async () => {
+      const bare = await browser.newContext({ javaScriptEnabled: false });
+      try {
+        const plain = await bare.newPage();
+        await plain.goto(`${origin}/test/counter`);
+        const text = (selector: string) =>
+          plain.locator(selector).textContent();
+        assert.equal(await text("#c-plain"), "$1,200+");
+        assert.equal(await text("#c-de"), "1.200");
+        assert.equal(await text("#c-dec"), "4.5");
+        assert.equal(await plain.locator("#c-nan").count(), 0);
+        assert.equal(await plain.locator(".counter_tick").count(), 0);
+      } finally {
+        await bare.close();
+      }
+    });
+    await it("Counter: counts up, never down, to the exact text, in a box that keeps its width", async () => {
+      const fresh = await browser.newPage({
+        viewport: { width: 1280, height: 800 },
+      });
+      fresh.on("pageerror", (error) => errors.push(error.message));
+      try {
+        // There is no <html> yet when an init script runs; there is by the
+        // time the page's own (deferred) scripts do.
+        await fresh.addInitScript(() =>
+          document.addEventListener(
+            "readystatechange",
+            () =>
+              document.documentElement.style.setProperty(
+                "--count-duration",
+                "1000ms",
+              ),
+            { once: true },
+          ),
+        );
+        await fresh.goto(`${origin}/test/counter`);
+        const seen = await fresh.evaluate(async () => {
+          const counter = document.querySelector("#c-plain")!;
+          const values: number[] = [];
+          const widths: number[] = [];
+          // 1000ms to count; a counter that never ends fails, not hangs.
+          const end = performance.now() + 4000;
+          while (
+            !counter.classList.contains("is-done") &&
+            performance.now() < end
+          ) {
+            const tick = counter.querySelector(".counter_tick");
+            if (tick) values.push(Number(tick.textContent!.replace(/\D/g, "")));
+            widths.push(counter.getBoundingClientRect().width);
+            await new Promise(requestAnimationFrame);
+          }
+          return {
+            done: counter.classList.contains("is-done"),
+            values,
+            widths,
+            ticks: counter.querySelectorAll(".counter_tick").length,
+            text: counter.textContent,
+            opacity: getComputedStyle(counter.querySelector(".counter_final")!)
+              .opacity,
+          };
+        });
+        assert.ok(seen.done, "is-done within 4s");
+        assert.ok(
+          seen.values.every((v, i) => i === 0 || v >= seen.values[i - 1]),
+          `only rises: ${seen.values.join(" ")}`,
+        );
+        assert.ok(
+          new Set(seen.values).size >= 3,
+          `distinct values: ${seen.values.join(" ")}`,
+        );
+        assert.ok(
+          seen.widths.every((w) => Math.abs(w - seen.widths[0]) <= 0.5),
+          `widths: ${[...new Set(seen.widths)].join(" ")}`,
+        );
+        assert.equal(seen.ticks, 0);
+        assert.equal(seen.text, "$1,200+");
+        assert.equal(seen.opacity, "1");
+      } finally {
+        await fresh.close();
+      }
+    });
+    await it("Counter: under reduced motion nothing moves", async () => {
+      const calm = await browser.newPage({
+        viewport: { width: 1280, height: 800 },
+        reducedMotion: "reduce",
+      });
+      calm.on("pageerror", (error) => errors.push(error.message));
+      try {
+        await calm.goto(`${origin}/test/counter`);
+        await calm.waitForTimeout(300);
+        assert.equal(await calm.locator(".counter_tick").count(), 0);
+        const counters = await calm
+          .locator(".counter_wrap")
+          .evaluateAll((all) =>
+            all.map((counter) => [
+              counter.classList.contains("is-done"),
+              getComputedStyle(counter.querySelector(".counter_final")!)
+                .opacity,
+            ]),
+          );
+        assert.equal(counters.length, 4);
+        for (const counter of counters) assert.deepEqual(counter, [true, "1"]);
+        assert.equal(await calm.locator("#c-plain").textContent(), "$1,200+");
+      } finally {
+        await calm.close();
+      }
+    });
+    await it("Counter: without --count-duration it still ends", async () => {
+      await page.goto(`${origin}/test/counter`);
+      await dropToken(page, "--count-duration");
+      await page.locator("#c-far").scrollIntoViewIfNeeded();
+      await page.waitForFunction(
+        () => document.querySelector("#c-far")?.classList.contains("is-done"),
+        null,
+        { timeout: 3000 },
+      );
+      assert.equal(await page.locator("#c-far").textContent(), "500");
+    });
     await it("a Slider without arrows or dots draws no controls, and its row still scrolls", async () => {
       await page.goto(`${origin}/test/slider-bare`);
       await page.waitForFunction(() =>
@@ -2716,6 +2834,29 @@ try {
         .evaluate((button: HTMLButtonElement) => button.click());
       assert.notEqual(await marquee.getAttribute("data-state"), before);
     });
+    await it("ClientRouter: Counter counts to its value", async () => {
+      const served = await page.evaluate(
+        async () =>
+          new DOMParser()
+            .parseFromString(
+              await (await fetch("/components")).text(),
+              "text/html",
+            )
+            .querySelector(".counter_wrap")?.textContent,
+      );
+      const counter = page.locator(".counter_wrap").first();
+      await counter.scrollIntoViewIfNeeded();
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector(".counter_wrap")
+            ?.classList.contains("is-done"),
+        null,
+        { timeout: 5000 },
+      );
+      assert.ok(served, "the served page has a Counter");
+      assert.equal(await counter.textContent(), served);
+    });
     await it("ClientRouter: Compare follows its handle", async () => {
       const input = page.locator("input[data-compare]").first();
       await input.scrollIntoViewIfNeeded();
@@ -2889,6 +3030,7 @@ import Form from "@/components/form/Form.astro";
         "/test/form-scripts",
         "/test/form-json",
         "/test/marquee-video",
+        "/test/counter",
         "/test/code",
       ]) {
         await csp.goto(`${origin}${path}`);

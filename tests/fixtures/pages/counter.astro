@@ -1,0 +1,19 @@
+---
+import Layout from "@/layouts/BaseLayout.astro";
+import Section from "@/components/wrapper/Section.astro";
+import Heading from "@/components/typography/Heading.astro";
+import Counter from "@/components/interactive/Counter.astro";
+---
+
+<Layout title="Counter">
+  <Section>
+    <Heading>
+      Over <Counter id="c-plain" value={1200} prefix="$" suffix="+" /> sold
+    </Heading>
+    <p><Counter id="c-de" value={1200} locale="de-DE" /></p>
+    <p><Counter id="c-dec" value={4.5} /></p>
+    <p><Counter id="c-nan" value={NaN} /></p>
+    <div style="height: 3000px"></div>
+    <p><Counter id="c-far" value={500} /></p>
+  </Section>
+</Layout>
