@@ -230,11 +230,15 @@ const { render = true, title = "Hi", items = [] } = Astro.props;
   it("the first run passes the site's own Prettier: proseWrap and .editorconfig", () => {
     for (const [name, config, editor] of [
       [
-        "wrap",
+        "proseWrap",
         { path: ".prettierrc", text: '{ "proseWrap": "always" }\n' },
         "",
       ],
-      ["width", undefined, "root = true\n\n[*]\nmax_line_length = 60\n"],
+      [
+        "proseWrap and .editorconfig width",
+        undefined,
+        "root = true\n\n[*]\nmax_line_length = 60\n",
+      ],
     ] as const) {
       const root = join(tmp, name);
       put(
