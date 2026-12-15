@@ -57,4 +57,5 @@ platform's identifier.
   platform's own scripts go.
 - Every old URL answers at its own address, or by a redirect the owner agreed
   to.
-- `verify.ts` and `compare-pages.mjs` both pass, then `visual-check.mjs source` for every width.
+- `verify.ts` and `compare-pages.mjs` both pass, then `visual-check.mjs source`
+  for every width.

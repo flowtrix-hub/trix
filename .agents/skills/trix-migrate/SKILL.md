@@ -376,9 +376,9 @@ node .agents/skills/trix-migrate/scripts/compare-pages.mjs --live <url> --local 
 node .agents/skills/trix-upgrade/visual-check.mjs source --old <live url> --pages <path>
 ```
 
-It counts what a visitor sees: nothing `hidden`, in a closed dialog or in a
-`<template>`, and no `<option>` text. Words and form fields count inside
-`<main>` when both pages have one; otherwise the whole page counts, and a
+`compare-pages.mjs` counts what a visitor sees: nothing `hidden`, in a closed
+dialog or in a `<template>`, and no `<option>` text. Words and form fields count
+inside `<main>` when both pages have one; otherwise the whole page counts, and a
 cookie banner or footer form on one side only shows as a difference. With
 `--shots`, it also saves screenshots of both pages in `.trix/compare/<slug>/`,
 at 1440px and 390px. Then check every item:
@@ -431,9 +431,10 @@ alone until the review is done and its changes are made.
 ## Phase 4: Remaining pages
 
 Every other page follows, one at a time, each through the pilot's steps and
-its sign-off. Each page's sign-off runs the same `source` check for its path. A need the pilot never settled is decided once, written into
-`PROJECT.md`, and applied on every page from then on. When a page reaches
-content parity, mark it signed off under `PROJECT.md` → **Pages**.
+its sign-off. Each page's sign-off runs the same `source` check for its path.
+A need the pilot never settled is decided once, written into `PROJECT.md`, and
+applied on every page from then on. When a page reaches content parity, mark it
+signed off under `PROJECT.md` → **Pages**.
 
 ### Markup fixes
 

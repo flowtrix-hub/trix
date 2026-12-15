@@ -435,6 +435,11 @@ async function sourceCheck() {
 
   const tolerance = Number(text("tolerance") || 24);
   const maxDiff = text("max-diff") ? Number(text("max-diff")) : undefined;
+  if (Number.isNaN(tolerance) || Number.isNaN(maxDiff)) {
+    stop(
+      `${Number.isNaN(tolerance) ? "--tolerance" : "--max-diff"} takes a number.`,
+    );
+  }
   const blocked = list("block");
   const sharp = (await import("sharp")).default;
   const decode = (buffer) =>
@@ -446,9 +451,9 @@ async function sourceCheck() {
     mkdirSync(folder, { recursive: true });
   }
 
-  const browser = await chrome();
+  const chromium = await chrome();
   const pageOn = async (side) => {
-    const context = await browser.newContext();
+    const context = await chromium.newContext();
     if (side === "source" && blocked.length) {
       await context.route("**/*", (route) => {
         const host = new URL(route.request().url()).hostname;
@@ -467,6 +472,7 @@ async function sourceCheck() {
       response = await open(page, url, width);
     } catch (error) {
       // Chrome throws on an error status with an empty body, as parity knows.
+      if (!/ERR_HTTP_RESPONSE_CODE_FAILURE/.test(error.message)) throw error;
       const http = await fetch(url, { method: "HEAD" }).then(
         (r) => r.status,
         () => 0,
@@ -550,8 +556,8 @@ async function sourceCheck() {
           let held;
           let before;
           if (refresh || !kept(file)) {
-            rmSync(`${SOURCE}/${file}`, { force: true });
-            rmSync(metaOf(file), { force: true });
+            // Overwritten only once the retake has worked: a failed one
+            // must leave the kept shot as it was.
             const got = await shoot(
               oldPage,
               oldOrigin + pair.old,
@@ -571,7 +577,10 @@ async function sourceCheck() {
             writeFileSync(metaOf(file), JSON.stringify(held, null, 2));
           } else {
             held = JSON.parse(readFileSync(metaOf(file), "utf8"));
-            if (JSON.stringify(held.selectors) !== JSON.stringify(wanted)) {
+            if (
+              JSON.stringify([...held.selectors].sort()) !==
+              JSON.stringify([...wanted].sort())
+            ) {
               throw new Error(
                 "source masks changed since the shot was taken: rerun with --refresh",
               );
@@ -615,7 +624,7 @@ async function sourceCheck() {
       }
     }
   } finally {
-    await browser.close();
+    await chromium.close();
     for (const close of closers) close();
   }
 

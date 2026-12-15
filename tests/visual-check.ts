@@ -363,7 +363,17 @@ await it("source: pages come from the inventory, or the command stops", () => {
 });
 
 await it("source: kept source shots stand in for a site that's gone", async () => {
-  const cwd = masked();
+  // The masked block exists on the source side only, so the stored run scores
+  // 0 only if the stored rects are left out of the diff.
+  const cwd = project(
+    { "index.html": page(`<div class="live" style="${BLOCK}#f00"></div>`) },
+    { "index.html": page() },
+    {
+      ".trix/visual.json": JSON.stringify({
+        "*": { source: [".live", ".nope"], trix: [] },
+      }),
+    },
+  );
   assert.equal(source(cwd, ...SITES, "--pages", "/").status, 0);
   const kept = join(cwd, ".trix/visual/source");
   const stored = JSON.parse(
@@ -371,19 +381,30 @@ await it("source: kept source shots stand in for a site that's gone", async () =
   );
   assert.equal(stored.height, 1000);
   assert.ok(
-    stored.selectors.includes(".ad") && stored.unmatched[0] === ".nope",
+    stored.selectors.includes(".live") && stored.unmatched[0] === ".nope",
   );
-  assert.ok(stored.rects.length >= 2);
+  assert.equal(stored.rects.length, 1);
 
   const gone = ["--new-dir", "new", "--widths", "390", "--pages", "/"];
   const again = source(cwd, ...gone);
   assert.equal(again.status, 0, again.stderr + again.stdout);
   assert.equal(report(cwd).rows[0].score, 0);
   assert.deepEqual(report(cwd).rows[0].unmatched, [".nope"]);
+  assert.deepEqual(
+    await pixel(join(cwd, ".trix/visual/diff/index--390.png"), 150, 150),
+    [200, 200, 200],
+  );
+
+  // The same selectors in another order are not a change.
+  writeFileSync(
+    join(cwd, ".trix/visual.json"),
+    JSON.stringify({ "*": { source: [".nope", ".live"], trix: [] } }),
+  );
+  assert.equal(source(cwd, ...gone).status, 0);
 
   writeFileSync(
     join(cwd, ".trix/visual.json"),
-    JSON.stringify({ "*": { source: [".ad", ".other"], trix: [".ad"] } }),
+    JSON.stringify({ "*": { source: [".live", ".other"], trix: [] } }),
   );
   const changed = source(cwd, ...gone);
   assert.equal(changed.status, 1);
@@ -394,6 +415,26 @@ await it("source: kept source shots stand in for a site that's gone", async () =
   const refreshed = source(cwd, ...gone, "--refresh");
   assert.equal(refreshed.status, 1);
   assert.match(refreshed.stderr, /old site/i);
+
+  // A retake that fails leaves the kept shot as it was.
+  const png = join(kept, "index--390.png");
+  const meta = join(kept, "index--390.json");
+  const [pngBefore, metaBefore] = [readFileSync(png), readFileSync(meta)];
+  mkdirSync(join(cwd, "empty"));
+  const failed = source(cwd, "--old-dir", "empty", ...gone, "--refresh");
+  assert.equal(failed.status, 1);
+  assert.equal(report(cwd).rows[0].status, "failed");
+  assert.ok(readFileSync(png).equals(pngBefore), "the kept PNG changed");
+  assert.ok(readFileSync(meta).equals(metaBefore), "the kept JSON changed");
+});
+
+await it("source: a bad --tolerance or --max-diff stops", () => {
+  const cwd = project({ "index.html": page() }, { "index.html": page() });
+  for (const flag of ["--tolerance", "--max-diff"]) {
+    const run = source(cwd, ...SITES, "--pages", "/", flag, "abc");
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, new RegExp(`${flag} takes a number`));
+  }
 });
 
 await it("source and capture ask npx for the dev server only when the Trix side needs it", () => {
@@ -439,7 +480,10 @@ await it("source and capture ask npx for the dev server only when the Trix side 
     env,
   });
   assert.equal(capture.status, 1);
-  if (!/Found no Chrome/.test(capture.stderr)) {
+  if (/Found no Chrome/.test(capture.stderr)) {
+    // capture's own browser lookup comes before the server's, so it can't reach base().
+    console.log("  skip capture reaches base(): no Chrome at a BROWSERS path");
+  } else {
     assert.ok(existsSync(marker), "capture did not look the dev server up");
     assert.match(capture.stderr, /Nothing answered at http:\/\/127\.0\.0\.1:9/);
   }
