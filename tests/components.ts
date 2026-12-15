@@ -248,8 +248,8 @@ const unbroken = "Supercalifragilistic".repeat(12);
     <Tag id="t-neutral" tone="neutral">Step one</Tag>
     <ul><Tag id="t-li" tag="li">Item</Tag></ul>
   </div>
-  <div class="theme-dark"><Badge id="b-dark">Live</Badge></div>
-  <div class="theme-brand"><Badge id="b-brand">Live</Badge></div>
+  <div class="theme-dark"><Badge id="b-dark">Live</Badge><Tag id="t-dark">Feature</Tag></div>
+  <div class="theme-brand"><Badge id="b-brand">Live</Badge><Tag id="t-brand">Feature</Tag></div>
   <div id="empty"><Badge>{""}</Badge><Tag>{undefined}</Tag><Badge render={false}>x</Badge></div>
   <div id="narrow" style="width: 12rem">
     <Badge>{long}</Badge><Tag>{long}</Tag>
@@ -601,14 +601,16 @@ try {
           probe.remove();
           return { role, color: getComputedStyle(el).color, expected };
         });
-      const light = await colors("#b-green");
-      const dark = await colors("#b-dark");
-      const brand = await colors("#b-brand");
-      for (const theme of [light, dark, brand]) {
-        assert.ok(theme.role, "the theme sets --positive-text");
-        assert.equal(theme.color, theme.expected);
+      for (const part of ["b", "t"]) {
+        const light = await colors(`#${part}-green`);
+        const dark = await colors(`#${part}-dark`);
+        const brand = await colors(`#${part}-brand`);
+        for (const theme of [light, dark, brand]) {
+          assert.ok(theme.role, "the theme sets --positive-text");
+          assert.equal(theme.color, theme.expected, `${part}: theme colour`);
+        }
+        assert.notEqual(dark.color, light.color, `${part}: dark differs`);
       }
-      assert.notEqual(dark.color, light.color, "dark differs from light");
       // Brand sets the same green as light, so only the role is compared.
     });
     await it("an empty Badge or Tag prints nothing", async () => {
@@ -1137,12 +1139,19 @@ try {
     await it("Tabs: its noscript is inside its root, and render false prints none", async () => {
       for (const path of ["tabs-scripts", "tabs-two"]) {
         await page.goto(`${origin}/test/${path}`);
-        const outside = await page.evaluate(
-          () =>
+        const [outside, roots, missing] = await page.evaluate(() => {
+          const wraps = [...document.querySelectorAll(".tabs_wrap")];
+          return [
             document.querySelectorAll("noscript").length -
-            document.querySelectorAll(".tabs_wrap noscript").length,
-        );
+              document.querySelectorAll(".tabs_wrap noscript").length,
+            wraps.length,
+            wraps.filter((root) => !root.querySelector(":scope > noscript"))
+              .length,
+          ];
+        });
         assert.equal(outside, 0, `${path}: a noscript sits outside .tabs_wrap`);
+        assert.ok(roots > 0, `${path}: has a Tabs`);
+        assert.equal(missing, 0, `${path}: every Tabs has its own noscript`);
       }
       await page.goto(`${origin}/test/tabs-off`);
       assert.equal(await page.locator("noscript").count(), 0);
@@ -1155,22 +1164,23 @@ try {
       try {
         const plain = await bare.newPage();
         await plain.goto(`${origin}/test/tabs-scripts`);
-        const [bar, panels, gap] = await plain.evaluate(() => {
-          const root = document.querySelector(".tabs_wrap")!;
-          const shown = [...root.querySelectorAll(".tabs_panel")];
-          return [
-            getComputedStyle(root.querySelector(".tabs_bar")!).display,
-            shown.map((panel) => getComputedStyle(panel).display),
-            root.getBoundingClientRect().bottom -
-              shown.at(-1)!.getBoundingClientRect().bottom,
-          ];
-        });
-        assert.equal(bar, "none");
-        assert.ok(panels.length > 1 && panels.every((d) => d === "block"));
-        assert.ok(
-          Math.abs(gap as number) <= 1,
-          `${gap}px below the last panel`,
+        const roots = await plain.evaluate(() =>
+          [...document.querySelectorAll(".tabs_wrap")].map((root) => {
+            const shown = [...root.querySelectorAll(".tabs_panel")];
+            return [
+              getComputedStyle(root.querySelector(".tabs_bar")!).display,
+              shown.map((panel) => getComputedStyle(panel).display),
+              root.getBoundingClientRect().bottom -
+                shown.at(-1)!.getBoundingClientRect().bottom,
+            ] as const;
+          }),
         );
+        assert.ok(roots.length > 1, "more than one Tabs on the page");
+        for (const [bar, panels, gap] of roots) {
+          assert.equal(bar, "none");
+          assert.ok(panels.length > 1 && panels.every((d) => d === "block"));
+          assert.ok(Math.abs(gap) <= 1, `${gap}px below the last panel`);
+        }
       } finally {
         await bare.close();
       }

@@ -39,6 +39,8 @@ if (extra) classes.push(extra);
       align-items: center;
       gap: 0.5em;
       max-width: 100%;
+      /* The badge pads its own line box and is flex: no trim boxes, no pull up
+         as a list item's first child (base.css). */
       margin-top: 0;
       overflow-wrap: anywhere;
       padding: var(--badge-padding-block) var(--badge-padding-inline);

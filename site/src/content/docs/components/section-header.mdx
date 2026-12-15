@@ -38,11 +38,13 @@ so no empty header takes a gap in the section.
 
 The default. From 48rem the title block sits at the start and the action at
 the end of one row, their bottoms aligned; below it they stack, left aligned.
-Write the children as a title block, then the action, in either align: the
-title block in one element, so the action can sit beside it as a unit, a
-`<div>` around the eyebrow, heading and lede, which the header lays out as a
-column, from the start in a split and centred in a centred header. A lone
-`Heading` or `Paragraph` is a title block on its own and is left as it is:
+Write the children as a title block, then the action, in either align. The
+title block comes first: actions first and a title after is not a supported
+order. Put the title block in one element, so the action can sit beside it as
+a unit: a `<div>` around the eyebrow, heading and lede, which the header lays
+out as a column, from the start in a split and centred in a centred header. A
+lone `Heading` or `Paragraph` is a title block on its own and is left as it
+is:
 
 ```astro
 <SectionHeader>
@@ -55,9 +57,9 @@ column, from the start in a split and centred in a centred header. A lone
 ```
 
 The action is a `Button` or a `ButtonWrapper` and is optional: without one,
-the title block fills the header. When a CMS leaves the title empty, the
-actions keep their row. On a right-to-left page the action is on the
-left.
+the title block fills the header. The actions keep their row when the title
+block is not rendered, though an empty wrapper still counts as the first
+child. On a right-to-left page the action is on the left.
 
 ## Centered
 

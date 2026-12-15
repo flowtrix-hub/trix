@@ -32,6 +32,9 @@ if (extra) classes.push(extra);
     .tag_wrap {
       display: inline-block;
       max-width: 100%;
+      /* The pill pads its own line box, so the text style's trim stays off: no
+         trim boxes above and below the text, and no pull up as a list item's
+         first child (base.css). */
       margin-top: 0;
       overflow-wrap: anywhere;
       padding: var(--tag-padding-block) var(--tag-padding-inline);
