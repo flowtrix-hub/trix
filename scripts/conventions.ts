@@ -61,7 +61,7 @@ const files = (dir: string): string[] =>
   });
 
 const sources = files(join(root, "src")).map((p) => ({
-  path: relative(root, p),
+  path: relative(root, p).split("\\").join("/"),
   text: readFileSync(p, "utf8"),
 }));
 const read = (p: string) => readFileSync(join(root, p), "utf8");

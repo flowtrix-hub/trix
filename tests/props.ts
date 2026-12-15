@@ -13,6 +13,7 @@
 
 import assert from "node:assert/strict";
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -20,7 +21,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { parseProps, readComponent } from "../scripts/props.ts";
 
 const shape = (i: { name: string; fields: { name: string }[] }) => ({
@@ -57,6 +58,40 @@ assert.ok(
   section.props.some((p) => p.name === "render"),
   "a component without Pick reads as before",
 );
+
+// A Windows path reads the same as the POSIX one, through `Pick` and an item
+// type alike; and a project kept under a folder named `src` still finds its
+// own `src/`, the last one. HeroHome and Nav are the framework's own to read.
+if (existsSync("packages/create-trix-astro")) {
+  for (const file of [
+    "src/components/content/HeroHome.astro",
+    "src/components/global/Nav.astro",
+  ]) {
+    const abs = resolve(file);
+    assert.deepEqual(
+      readComponent(abs.replaceAll("/", "\\")),
+      readComponent(abs),
+      `a backslashed path reads the same: ${file}`,
+    );
+  }
+  const nested = mkdtempSync(join(tmpdir(), "trix-props-src-"));
+  try {
+    for (const part of ["content/HeroHome", "wrapper/Section"]) {
+      const to = join(nested, "src/site/src/components", `${part}.astro`);
+      mkdirSync(dirname(to), { recursive: true });
+      cpSync(`src/components/${part}.astro`, to);
+    }
+    const hero = readComponent(
+      join(nested, "src/site/src/components/content/HeroHome.astro"),
+    );
+    assert.ok(
+      hero.props.some((p) => p.name === "theme"),
+      "a project inside a folder named src reads Pick from its own Section",
+    );
+  } finally {
+    rmSync(nested, { recursive: true, force: true });
+  }
+}
 
 // An item type's fields are its own: they never join the props, and a field
 // named like a prop leaves that prop's doc alone. A literal alias is no item.

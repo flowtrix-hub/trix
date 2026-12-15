@@ -65,6 +65,49 @@ assert.doesNotMatch(
   "and prints no CMS-ready warning",
 );
 
+// A Windows checkout: `path.relative` answers with backslashes. The rules that
+// read a file by its `src/components/…` path must still find it, and the lines
+// print with forward slashes.
+{
+  const shim = `import path from "node:path";
+import { syncBuiltinESMExports } from "node:module";
+const relative = path.relative;
+path.relative = (...a) => relative(...a).replaceAll("/", "\\\\");
+syncBuiltinESMExports();`;
+  const dir = join(root, "src/components/content");
+  writeFileSync(
+    join(dir, "CopyProbe.astro"),
+    "---\n---\n<h2>Built for teams that ship</h2>\n",
+  );
+  writeFileSync(
+    join(dir, "HtmlProbe.astro"),
+    "---\nconst { heading } = Astro.props;\n---\n<p set:html={heading} />\n",
+  );
+  const run = spawnSync(
+    "node",
+    [
+      "--import",
+      `data:text/javascript,${encodeURIComponent(shim)}`,
+      join(root, "scripts/conventions.ts"),
+    ],
+    { encoding: "utf8" },
+  );
+  const printed = run.stdout + run.stderr;
+  assert.equal(
+    run.status,
+    1,
+    `a Windows checkout runs the CMS-ready rules\n${printed}`,
+  );
+  for (const name of ["CopyProbe", "HtmlProbe"])
+    assert.match(
+      printed,
+      new RegExp(`src/components/content/${name}\\.astro:\\d+ `),
+      `${name} is named with forward slashes`,
+    );
+  rmSync(join(dir, "CopyProbe.astro"));
+  rmSync(join(dir, "HtmlProbe.astro"));
+}
+
 // Rule 8: `set:html` takes slot HTML, never a prop. A prop renamed in the
 // destructure, typed or not, read off `Astro.props`, built into a `const`, or
 // reached through an array callback (`items.map((item) => …)`) still counts;

@@ -316,6 +316,7 @@ const imported = (file: string, src: string) => (name: string) => {
 };
 
 export function readComponent(file: string): Reading {
+  file = file.split("\\").join("/");
   const src = readFileSync(file, "utf8");
   const pick = picked.exec(src);
   const from =

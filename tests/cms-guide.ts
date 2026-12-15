@@ -193,6 +193,28 @@ const { render = true, title = "Hi", items = [] } = Astro.props;
     assert.ok(!between("### Faq", "### Hero").includes("Item fields"));
   });
 
+  it("a CRLF page lists its sections, a BOM before the fence included", () => {
+    const crlf = join(tmp, "crlf");
+    const windows = (text: string) => text.replaceAll("\n", "\r\n");
+    const body = page("Layout", "  <Hero />", hero);
+    put(
+      "src/layouts/BaseLayout.astro",
+      "---\n---\n<main><slot /></main>\n",
+      crlf,
+    );
+    put(
+      "src/components/content/Hero.astro",
+      `---\ninterface Props {\n  /** The page's h1. */\n  title?: string;\n}\nconst { title = "Hi" } = Astro.props;\n---\n<section>{title}</section>\n`,
+      crlf,
+    );
+    put("src/pages/index.astro", windows(body), crlf);
+    put("src/pages/about.astro", "﻿" + windows(body), crlf);
+    assert.match(
+      run(crlf, "docs/cms-import.md"),
+      /^Wrote docs\/cms-import\.md: 2 routes, 1 sections\.$/m,
+    );
+  });
+
   it("each item type has a table of its own, and a field named like a prop keeps the prop's doc", () => {
     const items = join(tmp, "items");
     put(
