@@ -1,0 +1,31 @@
+---
+import Layout from "@/layouts/BaseLayout.astro";
+import Section from "@/components/wrapper/Section.astro";
+import Marquee from "@/components/interactive/Marquee.astro";
+import Img from "@/components/media/Img.astro";
+import logo from "@/assets/logo/logo.svg";
+---
+
+<Layout title="Marquee of logos">
+  <Section>
+    <Marquee label="Clients">
+      <Img
+        src="/og-image.jpg"
+        width={1200}
+        height={630}
+        transparent
+        alt="Photo"
+      />
+      <Img src={logo} transparent alt="Trix" />
+      <a href="/"
+        ><Img
+          src="/og-image.jpg"
+          width={1200}
+          height={630}
+          transparent
+          alt="Home"
+        /></a
+      >
+    </Marquee>
+  </Section>
+</Layout>

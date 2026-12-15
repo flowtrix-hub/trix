@@ -1247,6 +1247,31 @@ try {
       await page.waitForTimeout(300);
       assert.notEqual(await offset(), before);
     });
+    await it("Marquee: every logo, linked or not, takes the strip's height", async () => {
+      await page.goto(`${origin}/test/marquee-logos`);
+      const logos = await page
+        .locator(".marquee_panel")
+        .first()
+        .locator("img")
+        .evaluateAll((imgs) =>
+          imgs.map((img) => {
+            const box = img.getBoundingClientRect();
+            return {
+              height: box.height,
+              width: box.width,
+              background: getComputedStyle(img).backgroundColor,
+              linked: img.parentElement?.tagName === "A",
+            };
+          }),
+        );
+      assert.equal(logos.length, 3);
+      for (const logo of logos) {
+        assert.equal(logo.height, 48);
+        assert.equal(logo.background, "rgba(0, 0, 0, 0)");
+      }
+      const linked = logos.find((logo) => logo.linked);
+      assert.ok(linked && linked.width < 120, `linked width ${linked?.width}`);
+    });
     await it("a Marquee under reduced motion holds still and scrolls, Tab reaching it, until Play", async () => {
       const calm = await browser.newPage({
         viewport: { width: 375, height: 800 },
