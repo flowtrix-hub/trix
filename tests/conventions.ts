@@ -254,6 +254,51 @@ assert.deepEqual(
 );
 rmSync(join(copyDir, "ChromeProbe.astro"));
 
+// Rule 9 reads a file whatever its line endings or leading BOM (a Windows
+// checkout is CRLF), and markup commented out inside `{/* … */}` is not copy.
+const plain = `---
+const { prop } = Astro.props;
+const note = "a frontmatter string of many words";
+---
+<p>{prop}</p>
+`;
+const crlf = (s: string) => s.replace(/\n/g, "\r\n");
+const crlfHeading = `---
+const { prop } = Astro.props;
+const note = "a frontmatter string of many words";
+---
+<p>{prop}</p>
+<h2>Built for teams that ship</h2>
+`;
+const commented = `---
+const { prop } = Astro.props;
+---
+<p>{prop}</p>
+{/* <p class="old">Limited offer ends soon</p> */}
+<p>{prop}</p>
+`;
+const probeFiles = {
+  CrlfProbe: crlf(plain),
+  BomProbe: "\uFEFF" + plain,
+  CrlfHeadingProbe: crlf(crlfHeading),
+  CommentedProbe: commented,
+};
+for (const [name, text] of Object.entries(probeFiles))
+  writeFileSync(join(copyDir, `${name}.astro`), text);
+({ ok, out } = check());
+assert.deepEqual(
+  out
+    .split("\n")
+    .filter((l) => /(Crlf|Bom|CrlfHeading|Commented)Probe\.astro/.test(l))
+    .map((l) => l.trim().replace(/ — .*/, "")),
+  [
+    `src/components/content/CrlfHeadingProbe.astro:${crlfHeading.split("\n").findIndex((l) => l.includes("Built for")) + 1}  hardcoded copy "Built for teams that ship"`,
+  ],
+  "CRLF and BOM frontmatter is not copy, a CRLF heading is named on its line, commented-out markup is not copy",
+);
+for (const name of Object.keys(probeFiles))
+  rmSync(join(copyDir, `${name}.astro`));
+
 // Rule 10: the same block of 3 or more declarations in three components is
 // one warning, whatever the order, spacing or nested blocks; so is a class
 // role (`_badge`) in three content components. Warnings only.

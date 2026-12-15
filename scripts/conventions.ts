@@ -372,7 +372,7 @@ const topLevel = (list: string) => {
 for (const { path, text } of sources) {
   if (!/^src\/components\/.*\.astro$/.test(path)) continue;
   const [, frontmatter = "", markup = ""] =
-    /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text) ?? [];
+    /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/.exec(text) ?? [];
   const markupAt = text.length - markup.length;
   const tainted = new Set<string>();
   // The locals of a destructure's entries (`key: local`, `...rest`).
@@ -487,12 +487,14 @@ for (const { path, text } of sources) {
 // components are not CMS content.
 // ponytail: the first `<` and last `>` of an expression bound the markup, so a
 // comparison before a tag (`a <b`) or a `>` after one reads as markup; a real
-// parser would not.
+// parser would not. Code between two tags of one expression reads as copy too
+// (`{a ? <span/> : b && c ? <span/> : null}` names "b && c"); move the
+// condition into a const.
 const blank = (s: string) => s.replace(/[^\n]/g, " ");
 const strip = (t: string, from: number, to: number): string => {
   for (let i = t.indexOf("{", from); i >= 0 && i < to; i = t.indexOf("{", i)) {
     const end = exprEnd(t, i + 1);
-    const body = t.slice(i, end);
+    const body = t.slice(i, end).replace(/\/\*[\s\S]*?\*\//g, blank);
     const first = body.search(/<[A-Za-z]/);
     const last = body.lastIndexOf(">");
     if (first < 0 || last < first) {
@@ -523,7 +525,7 @@ for (const { path, text: source } of sources) {
   )
     continue;
   let text = source
-    .replace(/^---\n[\s\S]*?\n---\n/, blank)
+    .replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---\r?\n/, blank)
     .replace(/<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1>/g, blank);
   text = strip(text, 0, text.length);
   // ponytail: a tag walker, not a parser; an unclosed tag pops to its match.
