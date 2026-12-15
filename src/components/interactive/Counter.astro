@@ -4,11 +4,13 @@
  * final number is in the HTML, so search engines, screen readers and visitors
  * without scripts get it; the count is a copy laid over it, hidden from
  * assistive technology, in a box already at the final width. Under reduced
- * motion the final number shows at once. A `value` that isn't a finite number
- * renders nothing, and in development the console says so.
+ * motion the final number shows at once, mid-count too. A `value` that isn't
+ * a finite number renders nothing, and in development the console says so; a
+ * `locale` or `format` Intl refuses stops the build, naming them.
  */
 import type { HTMLAttributes } from "astro/types";
 import { SITE_LOCALE } from "@/consts.ts";
+import { decimalsOf, numberFormat } from "@/utils/counter.ts";
 
 type Props = HTMLAttributes<"span"> & {
   /** Set `false` to output nothing. */
@@ -43,12 +45,12 @@ if (!usable && import.meta.env.DEV) {
 
 // Without options, as many decimals as the value is written with, so 4.5
 // counts 0.0, 0.1 … 4.5 rather than jumping a whole number at a time.
-const decimals = String(value).split(".")[1]?.length ?? 0;
+const decimals = decimalsOf(value);
 const options = format ?? {
   minimumFractionDigits: decimals,
   maximumFractionDigits: decimals,
 };
-const text = usable && new Intl.NumberFormat(locale, options).format(value);
+const text = usable && numberFormat(locale, options).format(value);
 ---
 
 {
@@ -75,9 +77,10 @@ const text = usable && new Intl.NumberFormat(locale, options).format(value);
   const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
   mount(".counter_wrap", (counter, signal) => {
-    // The final number already shows: the rule that hides it sits behind
-    // the same query.
-    if (lessMotion.matches) {
+    // The CSS decides: it hides the final number only while scripting is on
+    // and motion allowed. Where the number shows, nothing counts over it.
+    const final = counter.querySelector(".counter_final")!;
+    if (Number(getComputedStyle(final).opacity) >= 1) {
       counter.classList.add("is-done");
       return;
     }
@@ -90,9 +93,15 @@ const text = usable && new Intl.NumberFormat(locale, options).format(value);
     tick.className = "counter_tick";
     tick.setAttribute("aria-hidden", "true");
     tick.textContent = format(0);
-    counter.querySelector(".counter_number")!.append(tick);
+    final.after(tick);
 
     let frame = 0;
+    const finish = () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      tick.remove();
+      counter.classList.add("is-done");
+    };
     const count = () => {
       // An older tokens.css has no --count-duration. Capped inside the five
       // seconds after which WCAG 2.2.2 asks for a way to stop it.
@@ -105,15 +114,12 @@ const text = usable && new Intl.NumberFormat(locale, options).format(value);
       let start: number | undefined;
       const step = (now: number) => {
         start ??= now;
-        // 0/0 is NaN, which ends a zero duration at once.
-        const p = Math.min((now - start) / duration, 1);
+        const p = duration > 0 ? Math.min((now - start) / duration, 1) : 1;
         if (p < 1) {
-          tick.textContent = format(value * (1 - (1 - p) ** 3));
+          // `|| 0`: a negative value would start at "-0".
+          tick.textContent = format(value * (1 - (1 - p) ** 3) || 0);
           frame = requestAnimationFrame(step);
-        } else {
-          tick.remove();
-          counter.classList.add("is-done");
-        }
+        } else finish();
       };
       frame = requestAnimationFrame(step);
     };
@@ -126,6 +132,14 @@ const text = usable && new Intl.NumberFormat(locale, options).format(value);
       { rootMargin: "0px 0px -5% 0px" },
     );
     observer.observe(counter);
+    // Reduced motion turned on mid-count shows the final number at once.
+    lessMotion.addEventListener(
+      "change",
+      () => {
+        if (lessMotion.matches) finish();
+      },
+      { signal },
+    );
     signal.addEventListener("abort", () => {
       observer.disconnect();
       cancelAnimationFrame(frame);

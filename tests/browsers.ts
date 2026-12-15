@@ -375,14 +375,18 @@ const PAGE_FACTS = `async () => {
     await new Promise((r) => setTimeout(r, 30));
   }
   // A Counter mid-count reads as low contrast, and one the steps passed over
-  // never started; it runs on frames, not animations. Each gets its turn in
-  // view, then up to 5s in all to finish.
-  for (const counter of document.querySelectorAll(".counter_wrap:not(.is-done)")) {
+  // never started; it runs on frames, not animations. Each one shown gets its
+  // turn in view, then up to 5s in all to finish. A hidden one (a closed
+  // Accordion, a Tabs panel not shown) can't start, and axe skips it.
+  const counting = () => [...document.querySelectorAll(".counter_wrap:not(.is-done)")]
+    .filter((c) => c.checkVisibility());
+  for (const counter of counting()) {
     counter.scrollIntoView({ block: "center" });
     await new Promise((r) => setTimeout(r, 100));
   }
-  for (let t = 0; t < 5000 && document.querySelector(".counter_wrap:not(.is-done)"); t += 50)
+  for (let t = 0; t < 5000 && counting().length; t += 50)
     await new Promise((r) => setTimeout(r, 50));
+  const stillCounting = counting().length;
   scrollTo(0, 0);
   await new Promise((r) => setTimeout(r, 300));
   // Reveals still fading in read as low contrast; wait for every finite one —
@@ -410,6 +414,7 @@ const PAGE_FACTS = `async () => {
         .map((e) => e.tagName.toLowerCase() + "." + [...e.classList].slice(0, 2).join(".") + " (right " + Math.round(e.getBoundingClientRect().right) + "px)")
     : [];
   return {
+    stillCounting,
     overflow,
     wide,
     dup: [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))],
@@ -470,6 +475,7 @@ async function testPage(driver: Driver, page: Page, path: string) {
     const where = `${path} @${w}`;
     await page.goto(url, w);
     const f = await page.evaluate<{
+      stillCounting: number;
       overflow: number;
       wide: string[];
       dup: string[];
@@ -511,6 +517,10 @@ async function testPage(driver: Driver, page: Page, path: string) {
       f.shownHidden.length === 0,
       f.shownHidden.slice(0, 3).join(", "),
     );
+    if (f.stillCounting)
+      console.log(
+        `  NOTE ${where} — ${f.stillCounting} Counter(s) still counting after 5s; axe reads one mid-count as low contrast`,
+      );
     const axe = await page.evaluate<string[]>(AXE);
     check(where, "WCAG 2.2 AA (axe)", axe.length === 0, axe.join(" || "));
     if (f.has.row) {

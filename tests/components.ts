@@ -40,6 +40,7 @@ import {
   serialize,
 } from "parse5";
 import { sendProblem, toJson } from "../src/utils/form.ts";
+import { decimalsOf, numberFormat } from "../src/utils/counter.ts";
 import {
   hasFileInput,
   slotContent,
@@ -1352,6 +1353,7 @@ try {
           const counter = document.querySelector("#c-plain")!;
           const values: number[] = [];
           const widths: number[] = [];
+          const hidden = new Set<string | null>();
           // 1000ms to count; a counter that never ends fails, not hangs.
           const end = performance.now() + 4000;
           while (
@@ -1359,12 +1361,16 @@ try {
             performance.now() < end
           ) {
             const tick = counter.querySelector(".counter_tick");
-            if (tick) values.push(Number(tick.textContent!.replace(/\D/g, "")));
+            if (tick) {
+              values.push(Number(tick.textContent!.replace(/\D/g, "")));
+              hidden.add(tick.getAttribute("aria-hidden"));
+            }
             widths.push(counter.getBoundingClientRect().width);
             await new Promise(requestAnimationFrame);
           }
           return {
             done: counter.classList.contains("is-done"),
+            hidden: [...hidden],
             values,
             widths,
             ticks: counter.querySelectorAll(".counter_tick").length,
@@ -1374,6 +1380,7 @@ try {
           };
         });
         assert.ok(seen.done, "is-done within 4s");
+        assert.deepEqual(seen.hidden, ["true"], "the tick is aria-hidden");
         assert.ok(
           seen.values.every((v, i) => i === 0 || v >= seen.values[i - 1]),
           `only rises: ${seen.values.join(" ")}`,
@@ -1393,6 +1400,23 @@ try {
         await fresh.close();
       }
     });
+    // Every counter on the page shows its final number, and nothing counts.
+    const allShown = async (on: Page) => {
+      assert.equal(await on.locator(".counter_tick").count(), 0, "no tick");
+      const counters = await on
+        .locator(".counter_wrap")
+        .evaluateAll((all) =>
+          all.map((counter) => [
+            counter.id,
+            counter.classList.contains("is-done"),
+            getComputedStyle(counter.querySelector(".counter_final")!).opacity,
+          ]),
+        );
+      assert.equal(counters.length, 5);
+      for (const [id, done, opacity] of counters)
+        assert.deepEqual([done, opacity], [true, "1"], `#${id}`);
+      assert.equal(await on.locator("#c-plain").textContent(), "$1,200+");
+    };
     await it("Counter: under reduced motion nothing moves", async () => {
       const calm = await browser.newPage({
         viewport: { width: 1280, height: 800 },
@@ -1402,33 +1426,105 @@ try {
       try {
         await calm.goto(`${origin}/test/counter`);
         await calm.waitForTimeout(300);
-        assert.equal(await calm.locator(".counter_tick").count(), 0);
-        const counters = await calm
-          .locator(".counter_wrap")
-          .evaluateAll((all) =>
-            all.map((counter) => [
-              counter.classList.contains("is-done"),
-              getComputedStyle(counter.querySelector(".counter_final")!)
-                .opacity,
-            ]),
-          );
-        assert.equal(counters.length, 4);
-        for (const counter of counters) assert.deepEqual(counter, [true, "1"]);
-        assert.equal(await calm.locator("#c-plain").textContent(), "$1,200+");
+        await allShown(calm);
       } finally {
         await calm.close();
       }
     });
-    await it("Counter: without --count-duration it still ends", async () => {
+    await it("Counter: reduced motion turned on mid-count shows the number at once", async () => {
+      const fresh = await browser.newPage({
+        viewport: { width: 1280, height: 800 },
+      });
+      fresh.on("pageerror", (error) => errors.push(error.message));
+      try {
+        await fresh.goto(`${origin}/test/counter`);
+        await fresh.waitForTimeout(300);
+        assert.equal(
+          await fresh.locator("#c-plain .counter_tick").count(),
+          1,
+          "counting",
+        );
+        await fresh.emulateMedia({ reducedMotion: "reduce" });
+        await fresh.waitForTimeout(100);
+        await allShown(fresh);
+      } finally {
+        await fresh.close();
+      }
+    });
+    // A browser without the `scripting` media feature shows the number too.
+    await it("Counter: where the CSS shows the final number, nothing counts over it", async () => {
+      const fresh = await browser.newPage({
+        viewport: { width: 1280, height: 800 },
+      });
+      fresh.on("pageerror", (error) => errors.push(error.message));
+      try {
+        await fresh.addInitScript(() =>
+          document.addEventListener(
+            "readystatechange",
+            () => {
+              const style = document.createElement("style");
+              style.textContent = ".counter_final { opacity: 1; }";
+              document.head.append(style);
+            },
+            { once: true },
+          ),
+        );
+        await fresh.goto(`${origin}/test/counter`);
+        await fresh.waitForTimeout(300);
+        await allShown(fresh);
+      } finally {
+        await fresh.close();
+      }
+    });
+    // Counts for the 1600ms fallback: still going at 400ms, done by 3000ms.
+    const fallsBack = async (setup: () => Promise<unknown>) => {
       await page.goto(`${origin}/test/counter`);
-      await dropToken(page, "--count-duration");
-      await page.locator("#c-far").scrollIntoViewIfNeeded();
+      await setup();
+      const far = page.locator("#c-far");
+      const done = () =>
+        far.evaluate((counter) => counter.classList.contains("is-done"));
+      await far.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(400);
+      assert.equal(await done(), false, "still counting at 400ms");
       await page.waitForFunction(
         () => document.querySelector("#c-far")?.classList.contains("is-done"),
         null,
         { timeout: 3000 },
       );
-      assert.equal(await page.locator("#c-far").textContent(), "500");
+      assert.equal(await far.textContent(), "500");
+    };
+    await it("Counter: without --count-duration it still ends", () =>
+      fallsBack(() => dropToken(page, "--count-duration")));
+    await it("Counter: an unparsable --count-duration counts for 1600ms", () =>
+      fallsBack(() =>
+        page.evaluate(() =>
+          document.documentElement.style.setProperty(
+            "--count-duration",
+            "banana",
+          ),
+        ),
+      ));
+    await it("Counter: a negative value starts at 0, not -0", async () => {
+      await page.goto(`${origin}/test/counter`);
+      const shown = await page.evaluate(async () => {
+        const counter = document.querySelector("#c-neg")!;
+        const texts: string[] = [];
+        new MutationObserver((records) => {
+          for (const record of records)
+            for (const node of record.addedNodes)
+              texts.push(node.textContent ?? "");
+        }).observe(counter, { childList: true, subtree: true });
+        counter.scrollIntoView({ block: "center" });
+        const end = performance.now() + 4000;
+        while (
+          !counter.classList.contains("is-done") &&
+          performance.now() < end
+        )
+          await new Promise(requestAnimationFrame);
+        return texts;
+      });
+      assert.equal(shown[0], "0", shown.slice(0, 5).join(" "));
+      assert.equal(await page.locator("#c-neg").textContent(), "-50");
     });
     await it("a Slider without arrows or dots draws no controls, and its row still scrolls", async () => {
       await page.goto(`${origin}/test/slider-bare`);
@@ -1967,6 +2063,17 @@ try {
       assert.deepEqual(pageRange(1, 12, 0, 2), [1, 2, "…", 11, 12]);
     });
 
+    await it("Counter: decimals as the value is written, exponent form too; a format Intl refuses names itself", async () => {
+      assert.deepEqual(
+        [4.5, 1200, 1.5e21, 1.5e-7, 1e-25].map(decimalsOf),
+        [1, 0, 0, 8, 20],
+      );
+      assert.throws(() => numberFormat("en_US", {}), /<Counter>.*"en_US"/);
+      assert.throws(
+        () => numberFormat("en-US", { style: "currency" }),
+        /<Counter>.*"style":"currency"/,
+      );
+    });
     await it("Form's JSON body: groups become arrays, values stay strings, a file is refused", async () => {
       assert.deepEqual(
         toJson([
@@ -2856,6 +2963,48 @@ try {
       );
       assert.ok(served, "the served page has a Counter");
       assert.equal(await counter.textContent(), served);
+    });
+    const swapTo = async (path: string) => {
+      await page.locator(`.footer_link[href="${path}"]`).click();
+      await page.waitForURL(`**${path}`);
+      await page.waitForTimeout(500);
+    };
+    await it("ClientRouter: a Counter swapped away mid-count stops there, and leaves no tick", async () => {
+      const before = errors.length;
+      // There and back, for Counters that haven't started.
+      await swapTo("/style-guide");
+      await swapTo("/components");
+      try {
+        const counter = page.locator(".counter_wrap").first();
+        await counter.evaluate((el: HTMLElement) => {
+          el.style.setProperty("--count-duration", "2000ms");
+          Reflect.set(window, "leftCounter", el);
+        });
+        await counter.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(300);
+        assert.equal(
+          await counter.locator(".counter_tick").count(),
+          1,
+          "counting",
+        );
+        await swapTo("/style-guide");
+        await page.waitForTimeout(2000);
+        // The old element, off the page: its frames were cancelled mid-count.
+        const left = await page.evaluate(() => {
+          const old = Reflect.get(window, "leftCounter") as Element;
+          return [
+            old.isConnected,
+            old.classList.contains("is-done"),
+            old.querySelectorAll(".counter_tick").length,
+          ];
+        });
+        assert.deepEqual(left, [false, false, 1]);
+        assert.equal(await page.locator(".counter_tick").count(), 0);
+        assert.equal(errors.length, before, errors.slice(before).join("\n"));
+      } finally {
+        // The checks after this one start on /components, pass or fail.
+        await swapTo("/components");
+      }
     });
     await it("ClientRouter: Compare follows its handle", async () => {
       const input = page.locator("input[data-compare]").first();

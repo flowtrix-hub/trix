@@ -752,7 +752,7 @@ attribute in `src/`.
 | Custom select (`fs-selectcustom`)                                              | `form/Select`, a native select with styling                                                    |
 | Form helpers (`fs-formsubmit`, `fs-inputcounter`)                              | `form/Form`; native `maxlength` and `required`; a component script for the rest                |
 | Copy to clipboard (`fs-copyclip`)                                              | a component script calling `navigator.clipboard.writeText`, showing the source's success state |
-| Number count (`fs-numbercount`)                                                | a component script on `IntersectionObserver`                                                   |
+| Number count (`fs-numbercount`)                                                | `interactive/Counter`: `prefix` and `suffix`; `format` for the source's separators             |
 | Social share (`fs-socialshare`)                                                | a plain link per network, to its share URL                                                     |
 | Cookie consent (`fs-cc`)                                                       | `/trix-consent`, rebuilding the source's banner and its choices                                |
 
