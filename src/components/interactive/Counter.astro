@@ -85,14 +85,26 @@ const text = usable && numberFormat(locale, options).format(value);
       return;
     }
     const value = Number(counter.dataset.value);
-    const { format } = new Intl.NumberFormat(
-      counter.dataset.locale,
-      JSON.parse(counter.dataset.format!),
-    );
+    let format: Intl.NumberFormat["format"];
+    let zero: string;
+    try {
+      // `negative`: a count toward a negative value never shows "-0". The
+      // site's own `signDisplay` still wins.
+      ({ format } = new Intl.NumberFormat(counter.dataset.locale, {
+        signDisplay: "negative",
+        ...JSON.parse(counter.dataset.format!),
+      }));
+      zero = format(0);
+    } catch {
+      // This browser's Intl refuses what the build's accepted: no count, and
+      // the number already in the HTML shows.
+      counter.classList.add("is-done");
+      return;
+    }
     const tick = document.createElement("span");
     tick.className = "counter_tick";
     tick.setAttribute("aria-hidden", "true");
-    tick.textContent = format(0);
+    tick.textContent = zero;
     final.after(tick);
 
     let frame = 0;
@@ -116,8 +128,7 @@ const text = usable && numberFormat(locale, options).format(value);
         start ??= now;
         const p = duration > 0 ? Math.min((now - start) / duration, 1) : 1;
         if (p < 1) {
-          // `|| 0`: a negative value would start at "-0".
-          tick.textContent = format(value * (1 - (1 - p) ** 3) || 0);
+          tick.textContent = format(value * (1 - (1 - p) ** 3));
           frame = requestAnimationFrame(step);
         } else finish();
       };

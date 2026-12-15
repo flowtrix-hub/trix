@@ -1504,7 +1504,8 @@ try {
           ),
         ),
       ));
-    await it("Counter: a negative value starts at 0, not -0", async () => {
+    // -0.5 is written with one decimal, so its first frames round to zero.
+    await it("Counter: a negative value never shows -0", async () => {
       await page.goto(`${origin}/test/counter`);
       const shown = await page.evaluate(async () => {
         const counter = document.querySelector("#c-neg")!;
@@ -1523,8 +1524,31 @@ try {
           await new Promise(requestAnimationFrame);
         return texts;
       });
-      assert.equal(shown[0], "0", shown.slice(0, 5).join(" "));
-      assert.equal(await page.locator("#c-neg").textContent(), "-50");
+      assert.ok(shown.length > 3, `frames: ${shown.join(" ")}`);
+      const negativeZero = shown.filter(
+        (text) => /^[-\u2212]/.test(text) && !/[1-9]/.test(text),
+      );
+      assert.deepEqual(negativeZero, [], shown.slice(0, 8).join(" "));
+      assert.equal(await page.locator("#c-neg").textContent(), "-0.5");
+    });
+    await it("Counter: where this browser's Intl refuses the options, the number shows", async () => {
+      const fresh = await browser.newPage({
+        viewport: { width: 1280, height: 800 },
+      });
+      fresh.on("pageerror", (error) => errors.push(error.message));
+      try {
+        // What the build's Intl accepted, an older browser's may not.
+        await fresh.addInitScript(() => {
+          Intl.NumberFormat = function () {
+            throw new RangeError("refused");
+          } as unknown as typeof Intl.NumberFormat;
+        });
+        await fresh.goto(`${origin}/test/counter`);
+        await fresh.waitForTimeout(300);
+        await allShown(fresh);
+      } finally {
+        await fresh.close();
+      }
     });
     await it("a Slider without arrows or dots draws no controls, and its row still scrolls", async () => {
       await page.goto(`${origin}/test/slider-bare`);
