@@ -107,15 +107,22 @@ player is ever built from loose text; the dev server says so.
 
 Until it is pressed, the frame shows `poster` and a play control, and nothing
 loads from YouTube. The press puts the player in the frame and starts it.
-Without JavaScript the control is a link to the video on YouTube.
+Without JavaScript the control is a link to the video on YouTube. In a
+[`Modal`](/docs/components/modal), closing it stops the player and shows the
+poster again; in a `Slider`, moving to another slide doesn't stop it.
+
+`youtube` takes `undefined` as well, so an optional field from a CMS goes
+straight in, as `youtube={entry.data.video}`. With no value, and no `src`,
+nothing is output, and the dev server says so.
 
 Give `poster` a still from the video, imported from `src/assets`, so it is
 optimised and sized. A `public/` path is served as it is, with no width or
 height, and `npm run test:browsers` fails it for that. Without a poster the
 frame shows a tint. Trix never fetches YouTube's own thumbnail: that is a
 request to Google before anyone pressed play. For the same reason the dev
-server names a poster on one of YouTube's hosts (youtube.com, youtu.be,
-ytimg.com, googlevideo.com); use a local image instead.
+server names a poster on one of YouTube's hosts (youtube.com,
+youtube-nocookie.com, youtu.be, ytimg.com, googlevideo.com); use a local image
+instead.
 
 `title`, the video's name, names the player and the play control,
 `Play video: <title>`. Without it, or when it is empty, the control is

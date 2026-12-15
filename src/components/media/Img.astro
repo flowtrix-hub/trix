@@ -50,7 +50,7 @@ type Props = ImgFields &
     quality?: ImageQuality;
     /** Opens the picture larger in a dialog when pressed. Without scripts, the link opens the picture's file. */
     lightbox?: boolean;
-    /** With `lightbox`: words shown under the larger picture; they also name its dialog. */
+    /** With `lightbox`: words shown under the larger picture; without `alt`, they also name its link and dialog. */
     caption?: string;
     /** Label the close button announces. Defaults to `Close`. */
     closeLabel?: string;
@@ -277,7 +277,7 @@ if (opens) {
       </a>
       <Modal
         id={id}
-        label={caption || alt}
+        label={alt || caption}
         variant="lightbox"
         closeLabel={closeLabel}
       >

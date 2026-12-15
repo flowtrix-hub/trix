@@ -124,11 +124,13 @@ const Main = hasMenu ? "nav" : "div";
     fit();
     wide.addEventListener("change", fit, { signal });
 
-    // Following a link shuts the menu; the navigation itself goes ahead.
+    // Following a link shuts the menu; the navigation itself goes ahead. A
+    // link that opens a Modal is left to the browser, which shuts the menu
+    // for a dialog elsewhere and keeps it open behind one inside it.
     menu.addEventListener("click", ({ target }) => {
       if (
         target instanceof Element &&
-        target.closest("a") &&
+        target.closest("a:not([data-modal-open])") &&
         menu.matches(":popover-open")
       )
         menu.hidePopover();

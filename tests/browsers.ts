@@ -705,7 +705,7 @@ async function testPage(driver: Driver, page: Page, path: string) {
       }`,
         ),
       );
-    }
+    } else console.log(`  SKIP ${where} — modal: no opener a visitor can see`);
   }
   if (has.lightbox) {
     await fresh();
@@ -743,7 +743,7 @@ async function testPage(driver: Driver, page: Page, path: string) {
       }`,
         ),
       );
-    }
+    } else console.log(`  SKIP ${where} — lightbox: no link a visitor can see`);
   }
   if (has.slider) {
     await fresh();

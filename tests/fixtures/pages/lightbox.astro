@@ -6,6 +6,8 @@ import Img from "@/components/media/Img.astro";
 import Marquee from "@/components/interactive/Marquee.astro";
 import Slider from "@/components/interactive/Slider.astro";
 import Modal from "@/components/interactive/Modal.astro";
+import Dropdown from "@/components/interactive/Dropdown.astro";
+import Button from "@/components/Button.astro";
 import bg from "@/assets/shared/graphics/background.svg";
 import tall from "./_tall.jpg";
 
@@ -73,5 +75,18 @@ const LONG =
       <Img {...OG} alt="Plain slide" />
       {[1, 2, 3].map((n) => <Img {...OG} alt={`Slide ${n}`} lightbox />)}
     </Slider>
+  </Section>
+  <Section id="nested">
+    <Button id="open-outer" data-modal-open="outer">Photos</Button>
+    <Modal id="outer" label="Photos">
+      <div id="inner">
+        <Img src={tall} alt="Inner" lightbox caption="Inside a Modal" />
+      </div>
+    </Modal>
+    <div id="group">
+      <Dropdown variant="menu" label="More photos">
+        <Img {...OG} alt="In a group" lightbox />
+      </Dropdown>
+    </div>
   </Section>
 </Layout>

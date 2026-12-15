@@ -154,9 +154,9 @@ if (
       announce("modal-close");
     });
 
-    // The dialog fills the screen, so the dialog itself is the space around
-    // the content. Pressing and releasing there closes it; a drag that only
-    // starts or ends there does not.
+    // The dialog fills the screen, so the dialog itself, with a lightbox's
+    // body, is the space around the content. Pressing and releasing there
+    // closes it; a drag that only starts or ends there does not.
     dialog.addEventListener("pointerdown", ({ target }) => {
       downOnSelf = around.includes(target);
     });
@@ -164,8 +164,13 @@ if (
       if (downOnSelf && around.includes(target)) dialog.close();
       downOnSelf = false;
     });
+    // Only its own close controls: a dialog inside it, such as a lightbox's,
+    // has its own.
     dialog.addEventListener("click", ({ target }) => {
-      if (target instanceof Element && target.closest("[data-modal-close]"))
+      if (
+        target instanceof Element &&
+        target.closest("[data-modal-close]")?.closest("dialog") === dialog
+      )
         dialog.close();
     });
 
@@ -307,7 +312,8 @@ if (
       background: none;
     }
 
-    .modal_wrap.lightbox .modal_body :is(img, video) {
+    /* Not a YouTube Video's poster, which covers its frame. */
+    .modal_wrap.lightbox .modal_body :is(img, video):not(.video_poster) {
       width: auto;
       height: auto;
       margin-inline: auto;

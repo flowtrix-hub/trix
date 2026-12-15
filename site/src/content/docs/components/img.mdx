@@ -53,9 +53,10 @@ its caption leaves it open. A long caption scrolls with the wheel or a finger,
 over the picture, the caption or the space around them.
 
 A lightbox needs a name: `alt`, or `caption`, the words shown under the larger
-picture, which also name its dialog. With neither, nothing would name the link,
-so the picture renders plain and the dev server says why. `closeLabel` words
-the close button for screen readers, `Close` unless set.
+picture. `alt` names the link and the dialog when it is given, so a long
+caption isn't read twice; without it, `caption` does. With neither, nothing
+would name the link, so the picture renders plain and the dev server says why.
+`closeLabel` words the close button for screen readers, `Close` unless set.
 
 Nothing large loads until the picture opens. Without JavaScript the picture is
 a link to its file — for a photo imported from `src/assets`, a copy at most
@@ -75,7 +76,10 @@ A lightboxed picture fills its column, as a plain one does, or keeps its own
 width with `variant="densities"`. A utility that narrows the picture, such as
 `max-width-small`, keeps it where a plain one sits, in a start, centred or
 end-aligned column; only the link's click area and focus ring span the
-column's width.
+column's width. In a `Marquee`, only the strip's own pictures open: its copy,
+which keeps the loop seamless, doesn't respond to presses, as its links don't.
+In a `Modal`, or in `Nav`'s phone menu, the lightbox opens above it and closes
+back to it.
 
 Every page with an `Img`, or with a `Card` or `Video`, which use it, carries the
 lightbox's and the dialog's CSS, about 1 KB compressed, whether or not a picture

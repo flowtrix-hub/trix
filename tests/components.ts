@@ -1220,6 +1220,88 @@ try {
       );
       await page.setViewportSize({ width: 1280, height: 800 });
     });
+    // A site puts these in its Nav by hand; here the fixture's are moved in.
+    const navMoveIn = (selector: string) =>
+      page.evaluate((selector) => {
+        const item = document.createElement("li");
+        item.append(document.querySelector(selector)!);
+        document.querySelector(".nav_links")!.append(item);
+      }, selector);
+    const navOpen = async () => {
+      await page.click(".nav_toggle");
+      await page.waitForSelector('.nav_toggle[aria-expanded="true"]');
+    };
+    await it("Nav: a lightbox in the phone menu opens in view and closes as usual, the menu open behind it", async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      try {
+        for (const [where, selector] of [
+          ["in the menu", "#public .image_lightbox"],
+          ["in a menu Dropdown", "#group .dropdown_wrap"],
+        ] as const) {
+          await page.goto(
+            `${origin}/test/lightbox?${where.replaceAll(" ", "-")}`,
+          );
+          await navMoveIn(selector);
+          await navOpen();
+          if (selector.includes("dropdown"))
+            await page.click(".nav_links .dropdown_toggle");
+          const link = page.locator(".nav_links .image_open");
+          const id = (await link.getAttribute("data-modal-open"))!;
+          await link.click();
+          await page.waitForFunction(
+            (id) => (document.getElementById(id) as HTMLDialogElement).open,
+            id,
+            { timeout: 5000 },
+          );
+          // Past the menu's own closing fade, had it begun one.
+          await page.waitForTimeout(400);
+          const seen = await page.evaluate((id) => {
+            const { width, height } = document
+              .getElementById(id)!
+              .getBoundingClientRect();
+            const menu = document.querySelector(".nav_menu")!;
+            return { width, height, menu: menu.matches(":popover-open") };
+          }, id);
+          assert.ok(
+            seen.width > 0 && seen.height > 0,
+            `${where}: the dialog is ${seen.width}×${seen.height}`,
+          );
+          assert.ok(seen.menu, `${where}: the menu stays open`);
+          await page.locator(`#${id} .modal_close`).click();
+          await page.waitForFunction(
+            (id) =>
+              !(document.getElementById(id) as HTMLDialogElement).open &&
+              document.activeElement ===
+                document.querySelector(".nav_links .image_open"),
+            id,
+            { timeout: 5000 },
+          );
+        }
+        // (guard) A link in the menu to a Modal elsewhere on the page: the
+        // browser closes the menu as the dialog opens, as Nav used to.
+        await page.goto(`${origin}/test/lightbox?nav-page`);
+        await navMoveIn("#hrefless");
+        await navOpen();
+        await page.click("#hrefless");
+        await page.waitForFunction(
+          () =>
+            (document.getElementById("hrefless-modal") as HTMLDialogElement)
+              .open,
+          null,
+          { timeout: 5000 },
+        );
+        assert.equal(
+          await page
+            .locator(".nav_menu")
+            .evaluate((menu) => menu.matches(":popover-open")),
+          false,
+          "a Modal outside the menu closes it",
+        );
+        await page.keyboard.press("Escape");
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
+    });
     await it("tab labels in any script: the page opens at the top", async () => {
       await page.goto(`${origin}/test/tabs-scripts`);
       await page.waitForTimeout(300);
@@ -1338,6 +1420,22 @@ try {
           .evaluate((video: HTMLVideoElement) => video.paused),
         true,
       );
+    });
+    await it("a YouTube Video in a Marquee takes the strip's height, as a file Video does", async () => {
+      await page.goto(`${origin}/test/marquee-video`);
+      const [file, youtube] = await page.evaluate(() =>
+        ["video", ".video.youtube"].map((selector) => {
+          const { width, height } = document
+            .querySelector(`.marquee_panel:first-child > ${selector}`)!
+            .getBoundingClientRect();
+          return { width, height };
+        }),
+      );
+      for (const key of ["width", "height"] as const)
+        assert.ok(
+          Math.abs(file[key] - youtube[key]) <= 0.5,
+          `${key}: ${youtube[key]} against ${file[key]}`,
+        );
     });
 
     // No test reaches the network: youtube-nocookie.com gets a stub, and every
@@ -1466,6 +1564,7 @@ try {
         "https://youtu.be/still.jpg",
         "https://rr1---sn-a.googlevideo.com/still",
         "https://I.YTIMG.COM./vi/M7lc1UVf-VE/0.jpg",
+        "https://www.youtube-nocookie.com/still.jpg",
       ])
         assert.ok(youtubeHost(url), url);
       for (const url of [
@@ -1477,6 +1576,40 @@ try {
         "https://cdn.example/i.ytimg.com/still.jpg",
       ])
         assert.equal(youtubeHost(url), undefined, url);
+    });
+    await it("Video youtube: youtubeId reads the id from every common address, and from nothing else", async () => {
+      const { youtubeId } = await import("../src/utils/youtube.ts");
+      for (const value of [
+        "M7lc1UVf-VE",
+        " M7lc1UVf-VE ",
+        "https://www.youtube.com/watch?v=M7lc1UVf-VE&t=42s",
+        "https://www.youtube.com/watch?list=PL1&v=M7lc1UVf-VE",
+        "https://m.youtube.com/watch?v=M7lc1UVf-VE",
+        "youtube.com/watch?v=M7lc1UVf-VE",
+        "https://youtu.be/M7lc1UVf-VE?si=abc",
+        "https://www.youtube.com/embed/M7lc1UVf-VE",
+        "https://www.youtube-nocookie.com/embed/M7lc1UVf-VE?rel=0",
+        "https://www.youtube.com/shorts/M7lc1UVf-VE",
+        "https://www.youtube.com/live/M7lc1UVf-VE",
+      ])
+        assert.equal(youtubeId(value), "M7lc1UVf-VE", value);
+      for (const value of [
+        "",
+        "not a video",
+        "M7lc1UVf-VE1",
+        "https://vimeo.com/76979871",
+        "https://www.youtube.com/watch?v=<script>",
+        "https://evil.example/watch?v=M7lc1UVf-VE",
+        "https://music.youtube.com/watch?v=M7lc1UVf-VE",
+        "https://www.youtube.com.evil.example/watch?v=M7lc1UVf-VE",
+        "https://i.ytimg.com/vi/M7lc1UVf-VE/0.jpg",
+        "javascript:alert(1)",
+        "https://www.youtube.com/embed/videoseries?list=PL1",
+        "https://www.youtube.com/embed/live_stream?channel=UC1",
+        "videoseries",
+        "live_stream",
+      ])
+        assert.equal(youtubeId(value), undefined, value);
     });
     await it("Video youtube: Enter on the play control loads the player", async () => {
       await page.route(ytbExternal, ytbAnswer);
@@ -1584,6 +1717,101 @@ try {
         await page.evaluate(() =>
           document.documentElement.style.removeProperty("--button-hover-lift"),
         );
+        await page.unroute(ytbExternal, ytbAnswer);
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
+    });
+    // (guard) Runs as it did; `npm run check` is what an optional field broke.
+    await it("Video youtube: an optional CMS field left empty outputs nothing, a filled one the player", async () => {
+      await page.route(ytbExternal, ytbAnswer);
+      try {
+        await page.goto(`${origin}/test/video-youtube`);
+        assert.equal(await page.locator("#cms > :not(script)").count(), 1);
+        assert.equal(
+          await page.locator("#cms > [data-video-youtube]").count(),
+          1,
+        );
+      } finally {
+        await page.unroute(ytbExternal, ytbAnswer);
+      }
+    });
+    const ytbOpen = async (id: string) => {
+      await page.locator(`#open-${id}`).click();
+      await page.waitForFunction(
+        (id) => (document.getElementById(id) as HTMLDialogElement).open,
+        id,
+        { timeout: 5000 },
+      );
+    };
+    await it("Video youtube: in a Modal, closing it stops the player, and the poster and play control come back", async () => {
+      await page.route(ytbExternal, ytbAnswer);
+      try {
+        await page.goto(`${origin}/test/video-youtube`);
+        for (const round of [1, 2]) {
+          await ytbOpen("film");
+          await page.locator("#film .video_play").click();
+          await page.locator("#film iframe").waitFor({ timeout: 5000 });
+          await page.locator("#film .modal_close").click();
+          // The dialog's close event comes a task after it shuts.
+          await page.waitForFunction(
+            () =>
+              !(document.getElementById("film") as HTMLDialogElement).open &&
+              !document.querySelector("#film iframe"),
+            null,
+            { timeout: 5000 },
+          );
+          assert.deepEqual(
+            await page
+              .locator("#film .video")
+              .evaluate((frame) => [...frame.children].map((el) => el.tagName)),
+            ["IMG", "A"],
+            `round ${round}`,
+          );
+        }
+      } finally {
+        await page.unroute(ytbExternal, ytbAnswer);
+      }
+    });
+    await it("Video youtube: in a Modal, the lightbox variant's included, its poster covers the frame", async () => {
+      await page.route(ytbExternal, ytbAnswer);
+      try {
+        for (const [width, height] of [
+          [1440, 900],
+          [390, 844],
+        ]) {
+          await page.setViewportSize({ width, height });
+          for (const id of ["film-large", "film"]) {
+            await page.goto(`${origin}/test/video-youtube?${id}-${width}`);
+            await ytbOpen(id);
+            // Layout boxes: the hover scale and the opening slide move both.
+            const seen = await page.evaluate((id) => {
+              const frame = document.querySelector<HTMLElement>(
+                `#${id} .video`,
+              )!;
+              const poster = frame.querySelector<HTMLElement>(".video_poster")!;
+              return {
+                frame: [0, 0, frame.clientWidth, frame.clientHeight],
+                poster: [
+                  poster.offsetLeft,
+                  poster.offsetTop,
+                  poster.offsetWidth,
+                  poster.offsetHeight,
+                ],
+                fit: getComputedStyle(poster).objectFit,
+              };
+            }, id);
+            const at = `${id} at ${width}`;
+            assert.ok(seen.frame[2] > 0, `${at}: the frame has width`);
+            assert.deepEqual(
+              seen.poster,
+              seen.frame,
+              `${at}: the poster's box`,
+            );
+            assert.equal(seen.fit, "cover", `${at}: object-fit`);
+            await page.keyboard.press("Escape");
+          }
+        }
+      } finally {
         await page.unroute(ytbExternal, ytbAnswer);
         await page.setViewportSize({ width: 1280, height: 800 });
       }
@@ -3318,13 +3546,15 @@ try {
             [
               "#raster dialog",
               "#svg dialog",
+              "#public dialog",
               "#long .modal_close",
               "#raster .modal_close",
             ].map((selector) =>
               document.querySelector(selector)!.getAttribute("aria-label"),
             ),
           ),
-          ["Short caption", "Background", "Schließen", "Close"],
+          // Named by alt; by the caption only when there is no alt.
+          ["A tall test picture", "Background", "A dome", "Schließen", "Close"],
         );
       } finally {
         await page.setViewportSize({ width: 1280, height: 800 });
@@ -3645,6 +3875,25 @@ try {
       } finally {
         await page.setViewportSize({ width: 1280, height: 800 });
       }
+    });
+    await it("Img lightbox: inside a Modal, its close button shuts only the lightbox, and focus goes back to its link", async () => {
+      await page.goto(`${origin}/test/lightbox`);
+      const outer = () =>
+        page.evaluate(
+          () => (document.getElementById("outer") as HTMLDialogElement).open,
+        );
+      await page.locator("#open-outer").click();
+      await page.waitForFunction(
+        () => (document.getElementById("outer") as HTMLDialogElement).open,
+        null,
+        { timeout: 5000 },
+      );
+      const id = await lbxOpen(page, "#inner");
+      await page.locator(`#${id} .modal_close`).click();
+      await page.waitForTimeout(300);
+      assert.equal(await outer(), true, "the outer Modal stays open");
+      await lbxShut(page, "#inner", id);
+      await page.keyboard.press("Escape");
     });
     await it("text laid out as a row or a grid by Trix's classes has no gap from its trim; block text keeps the trim", async () => {
       await page.goto(`${origin}/test/text-rows`);

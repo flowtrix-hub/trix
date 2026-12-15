@@ -4,7 +4,7 @@ import type { HTMLAttributes } from "astro/types";
 import Button from "@/components/Button.astro";
 import Img from "@/components/media/Img.astro";
 import { uid } from "@/utils/unique-id.ts";
-import { youtubeHost } from "@/utils/youtube.ts";
+import { youtubeHost, youtubeId } from "@/utils/youtube.ts";
 import { PAUSE_BUTTONS } from "@/consts.ts";
 
 type VideoRatio = "2-1" | "16-9" | "3-2" | "5-4" | "1-1" | "4-5" | "2-3";
@@ -74,7 +74,7 @@ type Source =
   | {
       poster?: ImageMetadata | string;
       /** A YouTube video's id or address. Nothing loads from YouTube until the play control is pressed. */
-      youtube: string;
+      youtube: string | undefined;
       /** The video's name: it names the play control and the player. */
       title?: string;
       /** What screen readers call the play control. Defaults to `Play video`; with `title`, `Play video: <title>`. */
@@ -118,46 +118,6 @@ const {
   class: utilities,
   ...passed
 } = Astro.props as AllProps;
-
-const ID = /^[\w-]{11}$/;
-const HOSTS = [
-  "youtube.com",
-  "www.youtube.com",
-  "m.youtube.com",
-  "youtube-nocookie.com",
-  "www.youtube-nocookie.com",
-];
-
-// The 11-character id in a YouTube id or address, or nothing: no iframe is
-// ever built from loose text.
-function youtubeId(value: string): string | undefined {
-  let candidate: string | null | undefined = value.trim();
-  if (!ID.test(candidate)) {
-    let url: URL;
-    try {
-      url = new URL(
-        /^[a-z][a-z\d+.-]*:/i.test(candidate)
-          ? candidate
-          : `https://${candidate}`,
-      );
-    } catch {
-      return undefined;
-    }
-    const [, first, second] = url.pathname.split("/");
-    if (url.hostname === "youtu.be") candidate = first;
-    else if (!HOSTS.includes(url.hostname)) candidate = undefined;
-    else if (url.pathname === "/watch") candidate = url.searchParams.get("v");
-    else if (["embed", "shorts", "live"].includes(first)) candidate = second;
-    else candidate = undefined;
-  }
-  // A playlist's and a channel's live embed are 11 characters too.
-  return candidate &&
-    ID.test(candidate) &&
-    candidate !== "videoseries" &&
-    candidate !== "live_stream"
-    ? candidate
-    : undefined;
-}
 
 const id = youtube ? youtubeId(youtube) : undefined;
 const { title, ...rest } = passed;
@@ -344,6 +304,15 @@ const videoAttributes = {
   // loads from YouTube. Pressing it is the visitor's consent: the player takes
   // the frame's place.
   mount<HTMLElement>("[data-video-youtube]", (frame, signal) => {
+    // In a dialog, closing it stops the player and brings the poster and the
+    // control back. Its own `close`: a Modal's `modal-close` also bubbles up
+    // from a dialog inside it.
+    const before = [...frame.childNodes];
+    frame
+      .closest("dialog")
+      ?.addEventListener("close", () => frame.replaceChildren(...before), {
+        signal,
+      });
     frame.querySelector<HTMLElement>(".video_play")?.addEventListener(
       "click",
       (event) => {
@@ -400,25 +369,32 @@ const videoAttributes = {
       }
     }
 
+    /* As wide as its place, as a <video> is: a container lines its children
+       up at the start, and the frame would shrink to the play control. With
+       no weight, so a Marquee's strip sizes it as it does a <video>. */
+    :where(.video.youtube) {
+      width: 100%;
+    }
+
     .video.youtube {
       --button-hover-lift: none; /* as Card: a lifted button would shrink its stretched target */
       position: relative;
       isolation: isolate;
       display: grid;
-      /* As wide as its place, as a <video> is: a container lines its children
-         up at the start, and the frame would shrink to the play control. */
-      width: 100%;
       place-items: center;
       overflow: hidden;
     }
 
+    /* Covering the frame, in a Modal's body too. */
     .video.youtube > :is(.video_poster, iframe) {
       position: absolute;
       inset: 0;
       z-index: -1;
       width: 100%;
       height: 100%;
+      max-height: none;
       border: 0;
+      object-fit: cover;
     }
 
     .video_play::after {
