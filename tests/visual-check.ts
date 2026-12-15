@@ -128,19 +128,33 @@ await it("norm and redirectsFrom read parity's CSV and a _redirects file", async
   assert.equal(norm("/a/index.html"), "/a");
   assert.equal(norm("b.html"), "/b");
   assert.equal(norm("/c/"), "/c");
-  const { map, wildcards } = redirectsFrom(
-    '"/old",/new\n"/old page", "/new page"\n/x\thttps://site.com/y/\n# note\n/blog/* /news/:splat 301\n/a /b 301',
+  // The file decides: a CSV splits on commas or tabs outside quotes...
+  const csv = redirectsFrom(
+    '"/old",/new\n"/old page", "/new page"\n/x\thttps://site.com/y/',
+    "redirects.csv",
   );
   assert.deepEqual(
-    [...map],
+    [...csv.map],
     [
       ["/old", "/new"],
       ["/old page", "/new page"],
       ["/x", "/y"],
-      ["/a", "/b"],
     ],
   );
-  assert.equal(wildcards, 1);
+  // ...and `_redirects`, in any folder, on spaces, so a Netlify condition
+  // with a comma stays one field.
+  const rules = redirectsFrom(
+    "# note\n/blog/* /news/:splat 301\n/a /b 301\n/ /us 302 Country=us,ca",
+    "public\\_redirects",
+  );
+  assert.deepEqual(
+    [...rules.map],
+    [
+      ["/a", "/b"],
+      ["/", "/us"],
+    ],
+  );
+  assert.equal(rules.wildcards, 1);
 });
 
 // ---- source: the rebuild against the source -------------------------------

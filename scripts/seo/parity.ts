@@ -53,7 +53,7 @@ const max = Number(opts.max ?? 1000);
 
 const redirects =
   typeof opts.redirects === "string"
-    ? redirectsFrom(readFileSync(opts.redirects, "utf8")).map
+    ? redirectsFrom(readFileSync(opts.redirects, "utf8"), opts.redirects).map
     : new Map<string, string>();
 
 type Seo = {

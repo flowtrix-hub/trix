@@ -127,23 +127,29 @@ export const norm = (path: string) =>
     .replace(/(.)\/$/, "$1");
 
 /**
- * Reads a redirect list: a CSV (`old,new`, quoted or not, tab or comma) or a
- * `_redirects` file (`from to [status]`). A rule with a `*` or a `/:name`
- * segment is counted in `wildcards` and left out of `map`.
+ * Reads a redirect list, its format decided by `file`, the path it was read
+ * from. A file named `_redirects`, in any folder, holds `from to [status]
+ * [conditions]` rules split on spaces, so a condition such as `Country=us,ca`
+ * stays whole. Anything else is a CSV (`old,new`, quoted or not, tab or
+ * comma), split outside quotes, so a quoted path may hold a space. A rule with
+ * a `*` or a `/:name` segment is counted in `wildcards` and left out of `map`.
  */
-export function redirectsFrom(text: string): {
+export function redirectsFrom(
+  text: string,
+  file: string,
+): {
   map: Map<string, string>;
   wildcards: number;
 } {
+  const rules = /(^|[\\/])_redirects$/.test(file);
   const map = new Map<string, string>();
   let wildcards = 0;
   for (const line of text.split(/\r?\n/)) {
-    // A comma or tab outside quotes makes a CSV row, so a quoted path may
-    // hold a space; any other line is a `_redirects` rule, split on spaces.
-    const csv = line.split(/[,\t](?=(?:[^"]*"[^"]*")*[^"]*$)/);
-    const [from, to] = (csv.length > 1 ? csv : line.trim().split(/\s+/)).map(
-      (c) => c.trim().replace(/^"|"$/g, ""),
-    );
+    const [from, to] = (
+      rules
+        ? line.trim().split(/\s+/)
+        : line.split(/[,\t](?=(?:[^"]*"[^"]*")*[^"]*$)/)
+    ).map((c) => c.trim().replace(/^"|"$/g, ""));
     if (!from?.startsWith("/") || !to) continue;
     if (/\*|\/:/.test(from + to)) {
       wildcards++;

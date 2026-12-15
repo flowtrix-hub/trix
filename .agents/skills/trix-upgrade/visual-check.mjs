@@ -333,7 +333,7 @@ async function sourceCheck() {
     text("redirects") ||
     (existsSync("public/_redirects") ? "public/_redirects" : "");
   const { map, wildcards } = redirectFile
-    ? redirectsFrom(readFileSync(redirectFile, "utf8"))
+    ? redirectsFrom(readFileSync(redirectFile, "utf8"), redirectFile)
     : { map: new Map(), wildcards: 0 };
   const pairs = [...new Set(paths.map(norm))].map((old) => {
     const to = map.get(old);
