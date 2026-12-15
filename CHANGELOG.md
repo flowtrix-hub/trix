@@ -1,5 +1,66 @@
 # Changelog
 
+## 1.3.1 — 2026-12-15
+
+The CMS-ready checks, tools, components and docs now do what they say.
+
+- Sites made on 1.3.0 have `CMS_READY = true`: the copy and HTML-prop checks
+  now read strings, numbers, fragments and every callback parameter, so
+  `npm run check` may name copy it missed before. Sites upgraded with
+  `/trix-upgrade` start at `false` and see these as warnings.
+- **The checks and tools run on Windows paths and CRLF pages.** A checkout
+  with backslash paths, or pages written with CRLF line endings or a BOM, gets
+  the same answers from `npm run check`, the prop reader and `cms:guide` as one
+  with LF. A project inside a folder named `src` resolves `@/` to its own
+  `src`.
+- **The hardcoded-copy check reads strings, numbers and fragments.** A string
+  the markup prints (`{featured ? "Our most popular plan" : ""}`), a number
+  that counts toward the three words (`10,000+ users served`) and the text in
+  a `<>…</>` fragment are named. A lone number is never copy, and neither is
+  a short label such as `{open ? "Close menu" : "Open menu"}` or a string
+  compared with `===`, `!==`, `==` or `!=`.
+- **The no-HTML-props check follows every parameter.** A `set:html` that takes
+  a value from a destructured or typed callback parameter, from `reduce`'s
+  accumulator, or from a `const` inside the callback is named.
+- **A self-closing `<style />` or `<script />` no longer hides what follows
+  it** from the px and copy checks, and a modifier such as `badge--on` counts
+  with its role in the repeated-CSS warning.
+- **The prop reader reads more item types, or says it can't.** Item types
+  written as readonly arrays, `ReadonlyArray`, `Record`, `Set`,
+  template-literal aliases and through `export *` are read. A prop typed as a
+  schema (`z.infer`) or `CollectionEntry` is named as one the reader can't
+  read: write its fields out as a named type, one field to a line, here or in a
+  file imported by its path. A scalar `CollectionEntry` or `z.infer` prop now
+  shows as an item with no fields.
+- **`npm run snapshot:diff` lists escaping-only files on their own.** A page
+  that differs only in how it escapes text (`'` against `&#39;`) is listed
+  under `Same page after parsing`, apart from `changed:`. The exit code is 1
+  for any byte difference, so the proof still fails on every change.
+- **`npm run cms:guide` formats its first run** with the site's own Prettier
+  settings and `.editorconfig`, and keeps the line endings of the file it
+  writes.
+- **The CMS scaffold passes the checks it ships with.** The entry block exports
+  its image type (`BlogEntryImage`), written over several lines with a doc
+  comment per field, so a new block passes `npm run check` and `astro check`.
+- **`Nav` hides its menu button and menu** when there are no links and no
+  `cta`, and drops the `Main` landmark label with them. New props
+  `themeDarkLabel` and `themeLightLabel` pass the theme switch's names through.
+- **`SectionHeader` keeps an action-first row.** A `ButtonWrapper` that is the
+  first child stays in a row, and a lone first `Button` no longer stretches.
+- **The docs-site props tables show item fields.** Each item type gets its own
+  Field, Type and Description table under the props table.
+- **More tests.** `Tag`'s theme roles and every `Tabs` fallback on a page are
+  tested, and `npm run test:evals` checks that the eval inputs the migrate and
+  style-guide evals name exist (they now do). The comments in `Tag` and
+  `Badge` say why the text style's trim stays off.
+- **Docs mended.** The inventory step says where new components are recorded
+  (`PROJECT.md` → Decisions), `/trix-cms-ready`'s retag check also looks for
+  selectors on the new tag and through a parent, the "What `npm run check`
+  checks" paragraph in `TRIX.md` is back in order, and the roadmap gains a
+  Phase 5.
+- The installer is 0.4.3: its README names `Badge`, `Tag` and `SectionHeader`.
+  A maintainer publishes it from Actions → Publish installer.
+
 ## 1.3.0 — 2026-12-15
 
 Every Trix site is ready for a CMS from its first section.

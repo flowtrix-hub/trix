@@ -68,6 +68,9 @@ for Trix's.
 page as a run of sections, the checks that keep it so, `/trix-cms-ready` for
 older sites, and `Badge`, `Tag` and `SectionHeader` in the library.
 
+1.3.1 tightens 1.3.0: stricter source checks, a prop reader that says when it
+can't read a type, and the docs and tests around them.
+
 ## Later
 
 - Raised by that review, not decided:
