@@ -2104,8 +2104,9 @@ try {
       for (const { max, now } of await readouts())
         assert.equal(now, `${max}px at a 1440px wide screen`);
       await setWidth(880);
-      const stop = 1440;
-      const t = (880 - 320) / (stop - 320);
+      const stop = Number(await tools.getAttribute("data-stop"));
+      const low = Number(await range.getAttribute("min"));
+      const t = (880 - low) / (stop - low);
       for (const { max, min, now } of await readouts())
         assert.equal(
           now,
@@ -2116,8 +2117,8 @@ try {
       assert.equal(await range.inputValue(), "1920");
       const sizes = await page
         .locator(".style-guide-type_row")
-        .evaluateAll((rows: HTMLElement[]) =>
-          rows.map((row) => [
+        .evaluateAll((rows) =>
+          (rows as HTMLElement[]).map((row) => [
             Number(row.dataset.max),
             row.querySelector<HTMLElement>(".style-guide-type_sample")!.style
               .fontSize,
