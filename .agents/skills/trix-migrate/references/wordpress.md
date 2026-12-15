@@ -89,4 +89,5 @@ Counts must match `X-WP-Total` for every type.
 - Every post type's count matches; every old permalink resolves (directly or
   by redirect).
 - Per-page SEO metadata matches the REST `yoast_head_json` / Rank Math head.
-- `verify.ts` and `compare-pages.mjs` both pass.
+- `verify.ts` and `compare-pages.mjs` both pass, then `visual-check.mjs source`
+  for every width.

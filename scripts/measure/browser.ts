@@ -8,7 +8,12 @@ import { createServer, type Server } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { dirname, extname, join, normalize, resolve } from "node:path";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { chromium, type Browser, type Page } from "playwright-core";
+import {
+  chromium,
+  type Browser,
+  type Page,
+  type Response,
+} from "playwright-core";
 
 /** Viewports every measurement is taken at. 320 and 1440 are the Trix fluid range. */
 export const WIDTHS = [320, 375, 768, 992, 1280, 1440, 1920];
@@ -24,14 +29,17 @@ export async function launch(): Promise<Browser> {
   );
 }
 
-/** Loads a page and waits for fonts, lazy content and entrance animations to settle. */
+/**
+ * Loads a page and waits for fonts, lazy content and entrance animations to
+ * settle. Returns the response, so a caller can tell a 404 from a page.
+ */
 export async function open(
   page: Page,
   url: string,
   width = 1440,
-): Promise<void> {
+): Promise<Response | null> {
   await page.setViewportSize({ width, height: 900 });
-  await page.goto(url, { waitUntil: "load", timeout: 60_000 });
+  const response = await page.goto(url, { waitUntil: "load", timeout: 60_000 });
   await page
     .waitForLoadState("networkidle", { timeout: 10_000 })
     .catch(() => {});
@@ -44,6 +52,7 @@ export async function open(
     await document.fonts.ready;
   });
   await page.waitForTimeout(400);
+  return response;
 }
 
 const TYPES: Record<string, string> = {
@@ -108,6 +117,42 @@ export async function serve(
   const address = server.address();
   const port = typeof address === "object" && address ? address.port : 0;
   return { origin: `http://127.0.0.1:${port}`, server };
+}
+
+/** One form for every path: no .html, no index, no trailing slash. */
+export const norm = (path: string) =>
+  ("/" + path.replace(/^\/+/, ""))
+    .replace(/\/index(\.html)?$/, "/")
+    .replace(/\.html$/, "")
+    .replace(/(.)\/$/, "$1");
+
+/**
+ * Reads a redirect list: a CSV (`old,new`, quoted or not, tab or comma) or a
+ * `_redirects` file (`from to [status]`). A rule with a `*` or a `/:name`
+ * segment is counted in `wildcards` and left out of `map`.
+ */
+export function redirectsFrom(text: string): {
+  map: Map<string, string>;
+  wildcards: number;
+} {
+  const map = new Map<string, string>();
+  let wildcards = 0;
+  for (const line of text.split(/\r?\n/)) {
+    const [from, to] = line
+      .trim()
+      .split(/\s*[,\t]\s*|\s+/)
+      .map((c) => c.replace(/^"|"$/g, ""));
+    if (!from?.startsWith("/") || !to) continue;
+    if (/\*|\/:/.test(from + to)) {
+      wildcards++;
+      continue;
+    }
+    map.set(
+      norm(from),
+      /^https?:\/\//.test(to) ? norm(new URL(to).pathname) : norm(to),
+    );
+  }
+  return { map, wildcards };
 }
 
 export function args(): Record<string, string | true> {
