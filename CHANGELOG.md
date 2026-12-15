@@ -54,9 +54,9 @@ The CMS-ready checks, tools, components and docs now do what they say.
 - **The docs-site props tables show item fields.** Each item type gets its own
   Field, Type and Description table under the props table. An item type the
   reader can't read gets a note instead of a table. An item type that is a
-  string or an object (`Select`'s `SelectOption`, `FilterField`'s `Option`)
-  lists the object's fields under a line saying a plain string is accepted
-  too.
+  plain value or an object (`Select`'s `SelectOption`, `FilterField`'s
+  `Option`) lists the object's fields under a line saying a plain value is
+  accepted too.
 - **More tests.** `Tag`'s theme roles and every `Tabs` fallback on a page are
   tested, and `npm run test:evals` checks that the eval inputs the migrate and
   style-guide evals name exist (they now do). The comments in `Tag` and
