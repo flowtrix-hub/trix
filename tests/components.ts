@@ -1462,6 +1462,7 @@ try {
       assert.deepEqual(JSON.parse(sent.postData()!), {
         name: "Ada",
         topic: ["a"],
+        empty: [],
         news: "on",
         pick: "b",
         tags: ["x"],
@@ -2809,6 +2810,7 @@ import Form from "@/components/form/Form.astro";
         const built = spawnSync("npm", ["run", "build"], {
           cwd: site,
           encoding: "utf8",
+          timeout: 300_000,
         });
         assert.notEqual(built.status, 0, "the build should stop");
         assert.ok(

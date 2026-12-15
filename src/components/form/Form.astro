@@ -59,7 +59,7 @@ const problem = fields
       send,
       method: String(method).toLowerCase(),
       demo,
-      hasFile: hasFileInput(fields),
+      hasFile: send === "json" && hasFileInput(fields),
     })
   : undefined;
 if (problem) {
