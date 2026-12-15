@@ -15,10 +15,10 @@ visuals survive content changes, and a shared view takes a page id. Read the
 rules there; they are not repeated here.
 
 `CMS_READY` in `src/consts.ts` is `true` while they hold. `npm run check`
-reads the components (prop docs, no HTML props); `npm run seo` reads the built
-pages (only sections in `<main>`, no JSON-LD in `<body>`, no empty `alt`, one
-h1). Both must be clean before an import. The one exception is a kept
-exception the owner chose: `CMS_READY` is then `false`, `PROJECT.md` says why,
+reads the components (prop docs, no HTML props, no hardcoded copy);
+`npm run seo` reads the built pages (only sections in `<main>`, no JSON-LD in
+`<body>`, no empty `alt`, one h1). Both must be clean before an import. The one
+exception is a kept exception the owner chose: `CMS_READY` is then `false`, `PROJECT.md` says why,
 and the warnings it leaves stay.
 
 ## How a CMS models the site

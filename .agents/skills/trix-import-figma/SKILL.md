@@ -452,7 +452,7 @@ and make each line hold (`TRIX.md` → CMS-ready has the detail):
 - [ ] Scripts read how many items there are from the DOM.
 - [ ] Glows, masks and backgrounds scale with their container, not the copy's length.
 - [ ] A view that several routes share takes each route's page id.
-- [ ] `npm run check` prints no CMS-ready warning left to clear, and `npm run seo` passes.
+- [ ] `npm run check` passes, with no CMS-ready warning left to clear, and `npm run seo` passes.
 
 ## The report
 

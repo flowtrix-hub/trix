@@ -76,8 +76,9 @@ npm run seo
 `seo` reads the build step 2 made. From the two, write one list, grouped by
 file:
 
-- every line under `CMS-ready warnings` in `check`: hardcoded copy, a
-  `set:html` that takes a prop, a prop with no doc comment;
+- every CMS-ready line `check` prints, under `CMS-ready warnings` and, when
+  `CMS_READY` is already `true`, under `Convention problems`: hardcoded copy,
+  a `set:html` that takes a prop, a prop with no doc comment;
 - each page's structure problems from `seo`: something other than a section in
   `<main>`, JSON-LD in `<body>`, an empty `alt` on content, more than one h1.
 

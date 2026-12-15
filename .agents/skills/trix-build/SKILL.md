@@ -148,7 +148,7 @@ A section is done when each line holds (`TRIX.md` → CMS-ready has the detail):
 - [ ] Glows, masks and backgrounds scale with their container, not the copy's length.
 - [ ] A view that several routes share takes each route's page id.
 - [ ] Where `docs/cms-import.md` exists, `npm run cms:guide` has run again since the sections changed.
-- [ ] `npm run check` prints no CMS-ready warning left to clear, and `npm run seo` passes.
+- [ ] `npm run check` passes, with no CMS-ready warning left to clear, and `npm run seo` passes.
 
 Then look at it: 390px and 1440px, every theme the page uses, the grid
 overlay (Shift+G) against the design, and with reduced motion on. A change
