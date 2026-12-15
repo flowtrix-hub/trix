@@ -295,7 +295,11 @@ const clamps = [1, 2, 3, 4].map((n) => `line-clamp-${n}`);
     const size = (set: boolean) => {
       const w = Number(width.value);
       const t =
-        stop > min ? Math.min(1, Math.max(0, (w - min) / (stop - min))) : 0;
+        stop > min
+          ? Math.min(1, Math.max(0, (w - min) / (stop - min)))
+          : w >= stop
+            ? 1
+            : 0;
       for (const { low, high, sample, now } of rows) {
         const px = Math.round((low + (high - low) * t) * 10) / 10;
         if (sample) sample.style.fontSize = set ? `${px / 16}rem` : "";
