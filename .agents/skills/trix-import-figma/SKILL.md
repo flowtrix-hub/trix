@@ -188,13 +188,13 @@ the `themes.css` beside it. The version check meets you in the first line,
 
 | Number           | Lives in                                                            | Role                                                          |
 | ---------------- | ------------------------------------------------------------------- | ------------------------------------------------------------- |
-| the Trix release | `trix.version` in `package.json` only, never copied; `1.2.4` today  | second half of the first line; `Trix unknown` when unreadable |
-| `TESTED_AGAINST` | `convert.mjs`, `"1.2.4"`, set by hand, not read from `package.json` | the last release the converter was checked on                 |
+| the Trix release | `trix.version` in `package.json` only, never copied; `1.3.0` today  | second half of the first line; `Trix unknown` when unreadable |
+| `TESTED_AGAINST` | `convert.mjs`, `"1.3.0"`, set by hand, not read from `package.json` | the last release the converter was checked on                 |
 | `SKILL_VERSION`  | `convert.mjs`, `"1.2.0"`                                            | goes up whenever the conversions or this procedure change     |
 
 A running release whose major or minor differs from `TESTED_AGAINST` adds an
 indented line,
-`note: Trix 1.2.4 is the last release this converter was checked on; …`: look
+`note: Trix 1.3.0 is the last release this converter was checked on; …`: look
 over `tokens.css`, then use the report. It never blocks or changes the exit
 code; a patch-only difference or an unreadable version adds none. The skill's
 number and the Trix release are unrelated and move independently.
@@ -452,7 +452,7 @@ and make each line hold (`TRIX.md` → CMS-ready has the detail):
 - [ ] Scripts read how many items there are from the DOM.
 - [ ] Glows, masks and backgrounds scale with their container, not the copy's length.
 - [ ] A view that several routes share takes each route's page id.
-- [ ] `npm run check` prints no CMS-ready warning left to clear, and `npm run seo` passes.
+- [ ] `npm run check` passes, with no CMS-ready warning left to clear, and `npm run seo` passes.
 
 ## The report
 

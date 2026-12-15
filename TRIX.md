@@ -476,7 +476,8 @@ CSP on.
 8. **No HTML props:** `set:html` never takes a prop's value
    ([CMS-ready](#cms-ready), rule 3).
 9. **No hardcoded copy:** a text node of three or more words in a content,
-   section or chrome component (`src/components/global/`) is a prop's default (rule 1). Warning.
+   section or chrome component (`src/components/global/`) is a prop's default
+   (rule 1).
 10. **No repeated CSS:** the same declarations in three components, or the same
     class role (`price_badge`, `hero__badge`) in three content or section
     components. Warning.
@@ -484,8 +485,8 @@ CSP on.
     one-line doc comment, and so does every field of its types, item types
     included. `class` is the exception.
 
-Rules 8 and 11 are warnings while `CMS_READY` is `false` or unset; 9 and 10
-always are.
+Rules 8, 9 and 11 are warnings while `CMS_READY` is `false` or unset; 10
+always is.
 Warnings print under `CMS-ready warnings (N):` and never fail the run.
 [CMS-ready](#cms-ready) has the detail.
 
@@ -717,8 +718,11 @@ takes a prop's value, however the prop is renamed on the way; HTML from a slot
 is fine, and so is `RichText`. **Prop docs** fails a prop of a content,
 section or chrome component with no one-line doc comment, and a field of its
 types, item types included, because the CMS import guide lists them; `class`
-explains itself and is excepted. While `CMS_READY` is `false`, or when
-`src/consts.ts` doesn't set it, both are warnings. An item type is exported and
+explains itself and is excepted. **Hardcoded copy** fails a text node of three
+or more words in a content, section or chrome component, outside `aria-hidden`
+and `role="img"`, inside a `{render && (…)}` or a `.map(…)` as much as beside
+them: make it a prop whose default is that text. While `CMS_READY` is `false`,
+or when `src/consts.ts` doesn't set it, all three are warnings. An item type is exported and
 written over several lines, each field with its own comment, then used as
 `links?: Link[]`:
 
@@ -731,17 +735,15 @@ export type Link = {
 };
 ```
 
-Two more
-only ever warn. **Hardcoded copy** is a text node of three or more words in a
-content, section or chrome component, outside `aria-hidden` and `role="img"`,
-inside a `{render && (…)}` or a `.map(…)` as much as beside them: make it a prop
-whose default is that text. **Repeated CSS** is the same block
+One more
+only ever warns. **Repeated CSS** is the same block
 of three or more declarations in three components, or the same class role
 (`_badge` in `price_badge`, `__badge` in `hero__badge`) in three content or
 section components, `_wrap` and `__wrap` excepted: share it
 as a component or a variant, or compare the rules and keep a look-alike. A
 shared class name alone is not a copy. Warnings print under `CMS-ready
-warnings (N):` and never fail the run. A new project prints none. The demo's
+warnings (N):` and never fail the run, and errors print under `Convention
+problems`. A new project prints neither. The demo's
 own components are not CMS content, so the copy, class and repeated-CSS checks
 skip them; repeated CSS also leaves out `@property` bodies and `@keyframes`
 steps.
