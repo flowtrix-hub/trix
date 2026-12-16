@@ -78,12 +78,20 @@ logo strips and a screenshot check of the rebuild against the source.
 
 1.5.0 adds a lightbox to `Img`, YouTube to `Video` and a scroll fill to `Nav`.
 
+## Next, in this order
+
+No dates yet.
+
+1. A form backend: a Worker template that receives the site's forms.
+2. Site search.
+3. An i18n starter.
+4. Hybrid rendering with CMS preview, which CMS-ready now makes possible.
+5. Trix as a versioned npm package with a long-term-support line.
+
 ## Later
 
 - Raised by that review, not decided:
-  - Sites: hybrid rendering with CMS preview, site search, a form backend, an
-    i18n starter, an image CDN, and build times measured at thousands of
-    pages.
+  - Sites: an image CDN, and build times measured at thousands of pages.
   - Components: Pagination, Table, Toast, Gallery, DatePicker and thumbnails
     for `Slider`; an `--error` colour role; load-more, dropdown and prompt
     options for `Filter`; an interval and controls over the slides for
@@ -99,9 +107,8 @@ logo strips and a screenshot check of the rebuild against the source.
     rather than a tag, the dev server's address read from `npx astro dev status`
     rather than assumed, and notes that several agents can keep without
     colliding.
-  - Distribution: Trix as a versioned npm package with a long-term-support
-    line, a monorepo template for a family of sites, and Figma variables
-    synced both ways.
+  - Distribution: a monorepo template for a family of sites, and Figma
+    variables synced both ways.
 
 - A published Figma community file mirroring the component library.
 - More headless sources for `cmsLoader`: Contentful, Storyblok, Ghost (files
