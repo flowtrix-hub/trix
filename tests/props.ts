@@ -846,6 +846,34 @@ console.log(JSON.stringify(readComponent(${JSON.stringify(join(site, "src/compon
   rmSync(site, { recursive: true, force: true });
 }
 
+// The audit script finds src/components from its own place, not from the
+// folder it is run in, and prints the same report from either.
+const audit = resolve(".agents/skills/trix-audit-props/audit-props.mjs");
+const elsewhere = mkdtempSync(join(tmpdir(), "trix-audit-"));
+try {
+  const run = (cwd: string) =>
+    spawnSync("node", [audit], { cwd, encoding: "utf8" });
+  const here = run(resolve("."));
+  const away = run(elsewhere);
+  assert.equal(
+    away.status,
+    here.status,
+    `audit-props exits as it does at the root:\n${away.stderr}`,
+  );
+  assert.equal(
+    away.stdout,
+    here.stdout,
+    "audit-props prints the same from another folder",
+  );
+  assert.match(away.stdout, /^\d+ components in src\/components\n/);
+  assert.ok(
+    !away.stdout.includes("\\"),
+    "audit-props labels use forward slashes",
+  );
+} finally {
+  rmSync(elsewhere, { recursive: true, force: true });
+}
+
 console.log(
   "The prop reader follows Pick to the component it is built on, and keeps item fields apart.",
 );

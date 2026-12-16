@@ -14,7 +14,8 @@
  */
 
 import { readdirSync, statSync } from "node:fs";
-import { extname, join, relative } from "node:path";
+import { dirname, extname, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { readComponent } from "../../../scripts/props.ts";
 
 const RENDER_DOC = "Set `false` to output nothing.";
@@ -23,6 +24,14 @@ const given = process.argv.slice(2);
 const root =
   given[0] && !given[0].startsWith("--") ? given[0] : "src/components";
 const asJson = given.includes("--json");
+// The default folder is read from the repo, wherever the script is run from.
+const dir =
+  root === "src/components"
+    ? resolve(
+        dirname(fileURLToPath(import.meta.url)),
+        "../../../src/components",
+      )
+    : root;
 
 // Sorted by code unit so the order is the same on every file system.
 const astroFiles = (dir) =>
@@ -34,8 +43,11 @@ const astroFiles = (dir) =>
       return extname(path) === ".astro" ? [path] : [];
     });
 
-const audited = astroFiles(root)
-  .map((file) => ({ label: relative(root, file), ...readComponent(file) }))
+const audited = astroFiles(dir)
+  .map((file) => ({
+    label: relative(dir, file).split("\\").join("/"),
+    ...readComponent(file),
+  }))
   .filter((c) => c.props.length > 0);
 // A union lays out each branch for its variant; the order checks skip it.
 const single = audited.filter((c) => !c.multiBlock);
