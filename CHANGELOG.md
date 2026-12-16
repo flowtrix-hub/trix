@@ -4,12 +4,13 @@
 
 Fixes for what the reviews of 1.4.0 and 1.5.0 left open, and a setting that
 puts the theme switch back where 1.3.0 took it from. The setting is off, so it
-changes no page's markup. Four things change without any option, each in its
-bullet below: every page with a `Nav` carries a little more CSS and script,
-`Nav`'s phone menu treats a link with `data-modal-open` differently, a
-`_redirects` file's inline comments are read the way Cloudflare reads them, and
-the measure scripts and `audit-props.mjs` write and find their paths
-differently.
+changes no page's markup. Five things change without any option, each in its
+bullet below: every page with a `Nav` carries a little more CSS and script, a
+`#` link in `Nav`'s phone menu to a `Modal` inside the menu now opens it with
+the menu kept open, a link with `data-modal-open` to a `Modal` elsewhere is
+treated differently, a `_redirects` file's inline comments are read the way
+Cloudflare reads them, and the measure scripts and `audit-props.mjs` write and
+find their paths differently.
 
 - **More CSS and script on existing pages.** Every page with a `Nav` carries
   about 0.1 KB more CSS (under 0.1 KB gzipped) and a `Nav` script 127 bytes
@@ -22,11 +23,12 @@ differently.
   page: the 1.5.0 entry said such a link leaves the menu to the browser, which
   shut it as the dialog opened and left focus on the page when the `Modal`
   closed. A plain `#` link to a `Modal` shut the menu in 1.5.0 as well. Now,
-  when the `Modal` closes, focus returns to the menu button, provided the link
-  carries `data-astro-reload` or the site has no `ClientRouter`. With
-  `ClientRouter` on, a link in the phone menu without `data-astro-reload`
-  leaves focus on the page, as in 1.5.0; `Img`'s lightbox link carries the
-  attribute already. A link outside the menu gets focus back either way.
+  when the `Modal` closes, focus returns to the menu button for a link with an
+  `href`, provided the link carries `data-astro-reload` or the site has no
+  `ClientRouter`. With `ClientRouter` on, a `#` link in the phone menu without
+  `data-astro-reload` leaves focus on the page, as in 1.5.0; `Img`'s lightbox
+  link carries the attribute already. A link outside the menu gets focus back
+  either way.
   `modal.mdx` says this, and adds that a `Modal` opens only while everything
   around it is shown, so one inside the phone menu opens from a link in the
   menu, not from a button on the page while the menu is shut.
@@ -35,16 +37,16 @@ differently.
   the call to action, as it sat before 1.3.0; from 48rem it follows them in the
   row. A `Nav` with no links and no call to action has no menu, so the switch
   stays in the bar. `false` leaves the markup as it was on 1.5.0. It is no
-  choice the installer asks. `/trix-upgrade` asks the owner of a site made
-  before 1.3.0 where the switch goes, and `/trix-migrate` sets it from the
-  source.
+  choice the installer asks. `/trix-migrate` sets it from the source.
 - **Tests:** the lightbox in `Nav`'s phone menu and in a `Modal` is pinned for
   each way of closing it (the close button, Escape, a press on the dark
   space), the menu or outer `Modal` staying open; the new setting is tested on
   a phone and from 48rem, with the Tab order.
 - **`/trix-upgrade` is stricter in two places.** For a site made before 1.3.0
-  it asks where the theme switch goes on a phone, and recommends the menu, the
-  place the site had. For a site made before 1.4.0 it searches the CSS for
+  it sets `THEME_IN_MENU` to `true`, so the switch stays where visitors had
+  it, and asks the owner where it goes on a phone, recommending the menu; an
+  unanswered question leaves it there. A site made on 1.3.0 or later is
+  changed in nothing, and the report names the setting as an option. For a site made before 1.4.0 it searches the CSS for
   `--field-radius`, shows the owner a value with two lengths or a slash, which
   no longer applies, and asks which single length keeps the look.
 - **A redirect line can carry a comment.** In a `_redirects` file, the

@@ -139,8 +139,9 @@ const Main = hasMenu ? "nav" : "div";
     wide.addEventListener("change", fit, { signal });
 
     // Following a link shuts the menu; the navigation itself goes ahead. The
-    // exception is a link that opens a Modal inside the menu: the dialog is
-    // part of the menu, and shutting it would leave the dialog with no box.
+    // exception is a link to something inside the menu, by `data-modal-open` or
+    // a `#` address. The usual case is a Modal in the menu: the dialog is part
+    // of the menu, and shutting it would leave the dialog with no box.
     menu.addEventListener("click", ({ target }) => {
       const link = target instanceof Element ? target.closest("a") : null;
       if (!link || !menu.matches(":popover-open")) return;

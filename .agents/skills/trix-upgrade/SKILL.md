@@ -287,13 +287,17 @@ Across 1.3.0, which makes every site CMS-ready (`TRIX.md` → CMS-ready):
   `NotFound`. `src/pages` is the owner's, so the site's pages stay as they
   are and the two components arrive unused: list them under Taken from
   latest.
-- **The theme switch moved out of `Nav`'s phone menu** into the bar. Ask the
-  owner where it goes on a phone: Trix recommends keeping the place the site
-  had, which is the menu. For the menu, set `THEME_IN_MENU = true` in
-  `src/consts.ts`; for the bar, leave it `false`. Where the site edited that
-  part of `Nav`, keep the owner's version and set nothing. Record the answer
-  under Answered, as for any owner choice, and a question left open under
-  Still open.
+- **The theme switch moved out of `Nav`'s phone menu** into the bar. For a
+  site whose base is before 1.3.0, set `THEME_IN_MENU = true` in
+  `src/consts.ts`, so the switch stays where visitors had it, and ask the owner
+  where it goes on a phone: Trix recommends the menu, the place the site had.
+  Only an owner who chooses the bar gets `false`. Until the owner answers, the
+  switch stays in the menu, and the question goes under Still open. Record an
+  answer under Answered, as for any owner choice. Where the site edited that
+  part of `Nav`, keep the owner's version and set nothing. A site whose base is
+  1.3.0 or later already has the switch in the bar: change nothing, and name
+  `THEME_IN_MENU` in the report as an option, since the switch can go back
+  into the phone menu with it.
 - **`Img` without `alt` adds `aria-hidden="true"`.** Nothing to do; it
   changes nothing a visitor meets. List it in the report.
 - **`Card`'s `eyebrow`, `heading` and `text` are plain text.** Where a

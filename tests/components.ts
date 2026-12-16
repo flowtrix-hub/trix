@@ -1306,8 +1306,9 @@ try {
             );
           }
         }
-        // (guard) A link in the menu to a Modal elsewhere on the page: the
-        // browser closes the menu as the dialog opens, as Nav used to.
+        // (guard) A link in the menu to a Modal elsewhere on the page: Nav
+        // shuts the menu itself, so when the Modal closes focus goes back to
+        // the menu button, not to the page.
         await page.goto(`${origin}/test/lightbox?nav-page`);
         await navMoveIn("#hrefless");
         await navOpen();
