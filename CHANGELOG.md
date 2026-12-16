@@ -49,7 +49,7 @@ differently.
   no longer applies, and asks which single length keeps the look.
 - **A redirect line can carry a comment.** In a `_redirects` file, the
   screenshot check against the source and the redirect parity check
-  (`npm run seo`, the migration checks) now drop a `#` after a space and what
+  (`scripts/seo/parity.ts`) now drop a `#` after a space and what
   follows, as Cloudflare's reader does: `/e # note` is no rule, where it was
   read as `/e` to `/#`. A file read as CSV is unchanged, and its path rows are
   pinned for Windows paths.
