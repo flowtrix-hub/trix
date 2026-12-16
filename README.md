@@ -122,8 +122,8 @@ The measuring toolkit they share is in [`scripts/measure/`](scripts/measure/):
 
 ## Roadmap
 
-[ROADMAP.md](ROADMAP.md) — next: Core Web Vitals field data, and more headless
-CMS sources.
+[ROADMAP.md](ROADMAP.md) — next, in this order: a form backend, site search, an
+i18n starter, hybrid rendering with CMS preview, and Trix as an npm package.
 
 ## Credits
 
