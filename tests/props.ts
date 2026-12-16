@@ -870,6 +870,24 @@ try {
     !away.stdout.includes("\\"),
     "audit-props labels use forward slashes",
   );
+  // A folder that is given is the working folder's, even when it is named
+  // src/components: only no argument at all means the repo's.
+  mkdirSync(join(elsewhere, "src/components"), { recursive: true });
+  writeFileSync(
+    join(elsewhere, "src/components/Tiny.astro"),
+    "---\ninterface Props {\n  /** Set `false` to output nothing. */\n  render?: boolean;\n}\n---\n",
+  );
+  for (const arg of ["src/components", "./src/components"]) {
+    const given = spawnSync("node", [audit, arg], {
+      cwd: elsewhere,
+      encoding: "utf8",
+    });
+    assert.match(
+      given.stdout,
+      new RegExp(`^1 components in ${arg.replace(/[./]/g, "\\$&")}\n`),
+      `audit-props reads the working folder's ${arg}`,
+    );
+  }
 } finally {
   rmSync(elsewhere, { recursive: true, force: true });
 }

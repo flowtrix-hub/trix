@@ -21,24 +21,20 @@ import { readComponent } from "../../../scripts/props.ts";
 const RENDER_DOC = "Set `false` to output nothing.";
 
 const given = process.argv.slice(2);
-const root =
-  given[0] && !given[0].startsWith("--") ? given[0] : "src/components";
+const folder = given[0] && !given[0].startsWith("--") ? given[0] : undefined;
+const root = folder ?? "src/components";
 const asJson = given.includes("--json");
-// The default folder is read from the repo, wherever the script is run from.
-const dir =
-  root === "src/components"
-    ? resolve(
-        dirname(fileURLToPath(import.meta.url)),
-        "../../../src/components",
-      )
-    : root;
+// With no folder given, read the repo's own, wherever the script is run from.
+const dir = folder
+  ? resolve(folder)
+  : resolve(dirname(fileURLToPath(import.meta.url)), "../../../src/components");
 
 // Sorted by code unit so the order is the same on every file system.
-const astroFiles = (dir) =>
-  readdirSync(dir)
+const astroFiles = (at) =>
+  readdirSync(at)
     .sort()
     .flatMap((entry) => {
-      const path = join(dir, entry);
+      const path = join(at, entry);
       if (statSync(path).isDirectory()) return astroFiles(path);
       return extname(path) === ".astro" ? [path] : [];
     });
