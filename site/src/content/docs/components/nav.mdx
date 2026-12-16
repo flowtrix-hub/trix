@@ -53,10 +53,14 @@ whether a stand-in or a jump within the page, never gets the mark.
 The bar stays at the top of the window while the page scrolls, as long as
 `STICKY_NAV` in `src/consts.ts` is `true`, as Trix recommends; a link to a
 heading then stops clear of it. With `false` it scrolls away with the page.
-The light and dark [`ThemeToggle`](/docs/components/theme-toggle) sits in the
-bar while `THEME_TOGGLE` is `true` and `COLOR_MODE` is `auto`. Without
-`links`, the bar and the footer link to the home page, and to `/style-guide`
-and `/components` while `DEMO_PAGES` is `true`.
+The light and dark [`ThemeToggle`](/docs/components/theme-toggle) shows while
+`THEME_TOGGLE` is `true` and `COLOR_MODE` is `auto`. It sits in the bar, beside
+the menu button on a phone. With `THEME_IN_MENU` set to `true` in
+`src/consts.ts` it sits instead as the last row of the menu, after the links and
+the button, on a phone, and from 48rem at the end of the row, so Tab reaches it
+last. A Nav with no links and no `cta` has no menu, and keeps it in the bar
+either way. Without `links`, the bar and the footer link to the home page, and
+to `/style-guide` and `/components` while `DEMO_PAGES` is `true`.
 
 `overlap` (on `BaseLayout`) lays the bar over the first section instead of
 pushing it down; a sticky bar stays there as the page scrolls. With

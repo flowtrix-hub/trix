@@ -45,8 +45,13 @@ const LONG =
     </div>
     <div id="plain"><Img src={tall} alt="Plain" /></div>
     <div id="unnamed"><Img src={tall} lightbox caption="" /></div>
-    <a id="hrefless" data-modal-open="hrefless-modal">Open with no address</a>
-    <Modal id="hrefless-modal" label="No address"><p>Inside</p></Modal>
+    <a
+      id="hrefless"
+      href="#hrefless-modal"
+      data-modal-open="hrefless-modal"
+      data-astro-reload>Open a Modal</a
+    >
+    <Modal id="hrefless-modal" label="Hash Modal"><p>Inside</p></Modal>
   </Section>
   <Section id="twins">
     <Img {...OG} alt="Plain twin" />

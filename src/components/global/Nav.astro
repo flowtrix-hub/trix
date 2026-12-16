@@ -4,7 +4,12 @@ import NavLink from "@/components/global/NavLink.astro";
 import ThemeToggle from "@/components/interactive/ThemeToggle.astro";
 import Button from "@/components/Button.astro";
 import logo from "@/assets/logo/logo.svg";
-import { SITE_NAME, STICKY_NAV, THEME_TOGGLE } from "@/consts.ts";
+import {
+  SITE_NAME,
+  STICKY_NAV,
+  THEME_IN_MENU,
+  THEME_TOGGLE,
+} from "@/consts.ts";
 import { type NavItem, defaultLinks } from "@/utils/nav.ts";
 import type { Theme } from "@/styles/generated/tokens.ts";
 
@@ -41,6 +46,8 @@ const {
   themeLightLabel,
 } = Astro.props;
 const hasMenu = links.length > 0 || cta;
+// With no menu the switch has nowhere else to be.
+const inMenu = THEME_IN_MENU && hasMenu;
 // With no menu there is no navigation to name: the wrapper is a plain div.
 const Main = hasMenu ? "nav" : "div";
 ---
@@ -84,10 +91,17 @@ const Main = hasMenu ? "nav" : "div";
                     {cta.label}
                   </Button>
                 )}
+                {THEME_TOGGLE && inMenu && (
+                  <ThemeToggle
+                    class="nav_theme"
+                    darkLabel={themeDarkLabel}
+                    lightLabel={themeLightLabel}
+                  />
+                )}
               </div>
             </>
           )}
-          {THEME_TOGGLE && (
+          {THEME_TOGGLE && !inMenu && (
             <ThemeToggle
               class="nav_theme"
               darkLabel={themeDarkLabel}
@@ -124,16 +138,16 @@ const Main = hasMenu ? "nav" : "div";
     fit();
     wide.addEventListener("change", fit, { signal });
 
-    // Following a link shuts the menu; the navigation itself goes ahead. A
-    // link that opens a Modal is left to the browser, which shuts the menu
-    // for a dialog elsewhere and keeps it open behind one inside it.
+    // Following a link shuts the menu; the navigation itself goes ahead. The
+    // exception is a link that opens a Modal inside the menu: the dialog is
+    // part of the menu, and shutting it would leave the dialog with no box.
     menu.addEventListener("click", ({ target }) => {
-      if (
-        target instanceof Element &&
-        target.closest("a:not([data-modal-open])") &&
-        menu.matches(":popover-open")
-      )
-        menu.hidePopover();
+      const link = target instanceof Element ? target.closest("a") : null;
+      if (!link || !menu.matches(":popover-open")) return;
+      const href = link.getAttribute("href");
+      const id =
+        link.dataset.modalOpen ?? (href?.startsWith("#") ? href.slice(1) : "");
+      if (!menu.contains(document.getElementById(id))) menu.hidePopover();
     });
   });
 </script>
@@ -433,6 +447,14 @@ const Main = hasMenu ? "nav" : "div";
       order: -1;
     }
 
+    /* With THEME_IN_MENU it is the last row of the menu instead, on its own
+       line, whatever button sits above it. */
+    .nav_menu .nav_theme {
+      display: flex;
+      order: 0;
+      margin: 0 var(--site-margin) var(--space-4);
+    }
+
     /* From 48rem the menu is a row in the bar. Nothing in it may clip what
        hangs below. */
     @media (width >= 48rem) {
@@ -504,6 +526,10 @@ const Main = hasMenu ? "nav" : "div";
 
       .nav_theme {
         order: 0;
+      }
+
+      .nav_menu .nav_theme {
+        margin: 0;
       }
     }
   }
