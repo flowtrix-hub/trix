@@ -20,6 +20,7 @@ export const COLOR_MODE: "light" | "dark" | "auto" = "auto";
  */
 export const PHOSPHOR_ICONS: boolean = true;
 export const THEME_TOGGLE: boolean = true;
+export const THEME_IN_MENU: boolean = false;
 export const STICKY_NAV: boolean = true;
 export const SKIP_LINK: boolean = true;
 export const FOCUS_RING: boolean = true;

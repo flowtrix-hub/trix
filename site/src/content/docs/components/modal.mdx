@@ -52,6 +52,15 @@ address when Cmd, Ctrl, Shift or Alt is held, as any link does, so it can open
 in a new tab. Without an `href`, or with a `#` one, every press opens the
 dialog.
 
+A modal opens only while everything around it is shown, so one inside
+[`Nav`](/docs/components/nav)'s phone menu opens from a link in that menu, not
+from a button on the page while the menu is shut.
+
+With `ClientRouter` on, a `#` link in `Nav`'s phone menu that opens a modal
+elsewhere on the page leaves focus on the page when the modal closes. Put
+`data-astro-reload` on that link and focus returns to the menu button. A link
+outside the menu gets focus back either way.
+
 ## Pictures and video
 
 Content longer than the screen scrolls inside the modal. A picture or video

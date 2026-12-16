@@ -155,6 +155,31 @@ await it("norm and redirectsFrom read parity's CSV and a _redirects file", async
     ],
   );
   assert.equal(rules.wildcards, 1);
+  // An inline comment ends a rule, as in wrangler's parseRedirects. A line
+  // that is only a destination comment has no destination and is skipped.
+  const commented = redirectsFrom(
+    "/c /d 301 # moved\n/e # note\n/f /g #note",
+    "_redirects",
+  );
+  assert.deepEqual(
+    [...commented.map],
+    [
+      ["/c", "/d"],
+      ["/f", "/g"],
+    ],
+  );
+  // The CSV branch keeps its rules whatever the path looks like: only a file
+  // named `_redirects` is a rules file, so a Windows path stays CSV.
+  for (const file of [
+    "C:\\site\\redirects.csv",
+    "C:\\site\\my_redirects",
+    "C:\\site\\_redirects.csv",
+    "C:\\site\\_redirects\\parity.csv",
+  ])
+    assert.deepEqual(
+      [...redirectsFrom("/old,/new", file).map],
+      [["/old", "/new"]],
+    );
 });
 
 // ---- source: the rebuild against the source -------------------------------

@@ -436,6 +436,15 @@ import TabLink from "@/components/interactive/TabLink.astro";
     <p>One</p>
   </Tabs>
 </Layout>`,
+  // A Nav with a button, in the site's styles: chrome-custom has none.
+  "chrome-cta.astro": `---
+import "@/styles/global.css";
+import Nav from "@/components/global/Nav.astro";
+---
+<Nav
+  links={[{ label: "Pricing", href: "/pricing" }]}
+  cta={{ label: "Book a call", href: "/book" }}
+/>`,
   "chrome-empty.astro": `---
 import Nav from "@/components/global/Nav.astro";
 ---
@@ -1247,38 +1256,59 @@ try {
             await page.click(".nav_links .dropdown_toggle");
           const link = page.locator(".nav_links .image_open");
           const id = (await link.getAttribute("data-modal-open"))!;
-          await link.click();
-          await page.waitForFunction(
-            (id) => (document.getElementById(id) as HTMLDialogElement).open,
-            id,
-            { timeout: 5000 },
-          );
-          // Past the menu's own closing fade, had it begun one.
-          await page.waitForTimeout(400);
-          const seen = await page.evaluate((id) => {
-            const { width, height } = document
-              .getElementById(id)!
-              .getBoundingClientRect();
-            const menu = document.querySelector(".nav_menu")!;
-            return { width, height, menu: menu.matches(":popover-open") };
-          }, id);
-          assert.ok(
-            seen.width > 0 && seen.height > 0,
-            `${where}: the dialog is ${seen.width}×${seen.height}`,
-          );
-          assert.ok(seen.menu, `${where}: the menu stays open`);
-          await page.locator(`#${id} .modal_close`).click();
-          await page.waitForFunction(
-            (id) =>
-              !(document.getElementById(id) as HTMLDialogElement).open &&
-              document.activeElement ===
+          const menuOpen = () =>
+            page
+              .locator(".nav_menu")
+              .evaluate((menu) => menu.matches(":popover-open"));
+          for (const way of [
+            "the close button",
+            "Escape",
+            "a press on the dark space",
+          ]) {
+            const at = `${where}, closed by ${way}`;
+            if (!(await link.isVisible()))
+              await page.click(".nav_links .dropdown_toggle");
+            await link.click();
+            await page.waitForFunction(
+              (id) => (document.getElementById(id) as HTMLDialogElement).open,
+              id,
+              { timeout: 5000 },
+            );
+            // Past the menu's own closing fade, had it begun one.
+            await page.waitForTimeout(400);
+            const seen = await page.evaluate((id) => {
+              const { width, height } = document
+                .getElementById(id)!
+                .getBoundingClientRect();
+              return { width, height };
+            }, id);
+            assert.ok(
+              seen.width > 0 && seen.height > 0,
+              `${at}: the dialog is ${seen.width}×${seen.height}`,
+            );
+            assert.ok(await menuOpen(), `${at}: the menu stays open`);
+            if (way === "the close button")
+              await page.locator(`#${id} .modal_close`).click();
+            else if (way === "Escape") await page.keyboard.press("Escape");
+            else await page.mouse.click(8, 450);
+            await page.waitForFunction(
+              (id) => !(document.getElementById(id) as HTMLDialogElement).open,
+              id,
+              { timeout: 5000 },
+            );
+            assert.ok(await menuOpen(), `${at}: the menu is still open`);
+            await page.waitForFunction(
+              () =>
+                document.activeElement ===
                 document.querySelector(".nav_links .image_open"),
-            id,
-            { timeout: 5000 },
-          );
+              null,
+              { timeout: 5000 },
+            );
+          }
         }
-        // (guard) A link in the menu to a Modal elsewhere on the page: the
-        // browser closes the menu as the dialog opens, as Nav used to.
+        // (guard) A link in the menu to a Modal elsewhere on the page: Nav
+        // shuts the menu itself, so when the Modal closes focus goes back to
+        // the menu button, not to the page.
         await page.goto(`${origin}/test/lightbox?nav-page`);
         await navMoveIn("#hrefless");
         await navOpen();
@@ -1298,6 +1328,75 @@ try {
           "a Modal outside the menu closes it",
         );
         await page.keyboard.press("Escape");
+        // Nav shut the menu, which gave focus to the toggle; the dialog gives
+        // it back there. (The fixture's link is `data-astro-reload`, as an
+        // Img lightbox's is: ClientRouter would take a # link for a move
+        // along the page and drop focus before the dialog could keep it.)
+        await page.waitForFunction(
+          () =>
+            !(document.getElementById("hrefless-modal") as HTMLDialogElement)
+              .open &&
+            document.activeElement === document.querySelector(".nav_toggle"),
+          null,
+          { timeout: 5000 },
+        );
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
+    });
+    await it("Nav: a # link in the phone menu to a Modal inside the menu opens it in view, the menu open; one to a section shuts the menu", async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      try {
+        await page.goto(`${origin}/test/lightbox?nav-hash`);
+        await navMoveIn("#hrefless");
+        await navMoveIn("#hrefless-modal");
+        // A link by its address alone, not by `data-modal-open`.
+        await page.evaluate(() =>
+          document
+            .getElementById("hrefless")!
+            .removeAttribute("data-modal-open"),
+        );
+        await navOpen();
+        await page.click("#hrefless");
+        await page.waitForFunction(
+          () =>
+            (document.getElementById("hrefless-modal") as HTMLDialogElement)
+              .open,
+          null,
+          { timeout: 5000 },
+        );
+        await page.waitForTimeout(400);
+        const seen = await page.evaluate(() => {
+          const { width, height } = document
+            .getElementById("hrefless-modal")!
+            .getBoundingClientRect();
+          const menu = document.querySelector(".nav_menu")!;
+          return { width, height, menu: menu.matches(":popover-open") };
+        });
+        assert.ok(
+          seen.width > 0 && seen.height > 0,
+          `the dialog is ${seen.width}×${seen.height}`,
+        );
+        assert.ok(seen.menu, "the menu stays open behind it");
+        await page.keyboard.press("Escape");
+        await page.waitForFunction(
+          () => document.activeElement === document.getElementById("hrefless"),
+          null,
+          { timeout: 5000 },
+        );
+        // A link to a place on the page shuts the menu, as it always has.
+        await page.evaluate(() => {
+          const item = document.createElement("li");
+          item.innerHTML = '<a id="to-twins" href="#twins">Twins</a>';
+          document.querySelector(".nav_links")!.append(item);
+        });
+        await page.click("#to-twins");
+        await page.waitForFunction(
+          () => !document.querySelector(".nav_menu")!.matches(":popover-open"),
+          null,
+          { timeout: 5000 },
+        );
+        assert.equal(await page.evaluate(() => location.hash), "#twins");
       } finally {
         await page.setViewportSize({ width: 1280, height: 800 });
       }
@@ -3672,6 +3771,10 @@ try {
     });
     await it("Modal: a modified press on an opener with no href still opens it", async () => {
       await page.goto(`${origin}/test/lightbox`);
+      // The fixture's link also has a `#` address; this one has none.
+      await page
+        .locator("#hrefless")
+        .evaluate((link) => link.removeAttribute("href"));
       await page.locator("#hrefless").click({ modifiers: ["ControlOrMeta"] });
       await page.waitForFunction(
         () =>
@@ -3876,7 +3979,7 @@ try {
         await page.setViewportSize({ width: 1280, height: 800 });
       }
     });
-    await it("Img lightbox: inside a Modal, its close button shuts only the lightbox, and focus goes back to its link", async () => {
+    await it("Img lightbox: inside a Modal, each way of closing shuts only the lightbox, and focus goes back to its link", async () => {
       await page.goto(`${origin}/test/lightbox`);
       const outer = () =>
         page.evaluate(
@@ -3892,6 +3995,20 @@ try {
       await page.locator(`#${id} .modal_close`).click();
       await page.waitForTimeout(300);
       assert.equal(await outer(), true, "the outer Modal stays open");
+      await lbxShut(page, "#inner", id);
+      await lbxOpen(page, "#inner");
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(300);
+      assert.equal(await outer(), true, "Escape leaves the outer Modal open");
+      await lbxShut(page, "#inner", id);
+      await lbxOpen(page, "#inner");
+      await page.mouse.click(8, 450);
+      await page.waitForTimeout(300);
+      assert.equal(
+        await outer(),
+        true,
+        "a press on the dark space leaves the outer Modal open",
+      );
       await lbxShut(page, "#inner", id);
       await page.keyboard.press("Escape");
     });
@@ -4473,7 +4590,11 @@ import Form from "@/components/form/Form.astro";
           encoding: "utf8",
           timeout: 300_000,
         });
-        assert.equal(built.signal, null, "the build timed out");
+        assert.equal(
+          built.signal,
+          null,
+          `the build was stopped by ${built.signal}${(built.error as NodeJS.ErrnoException | undefined)?.code === "ETIMEDOUT" ? " (timed out after 300 s)" : ""}`,
+        );
         assert.notEqual(built.status, 0, "the build should stop");
         assert.ok(
           (built.stdout + built.stderr).includes('send="json"'),
@@ -4483,6 +4604,102 @@ import Form from "@/components/form/Form.astro";
         rmSync(bad, { force: true });
       }
     });
+
+    // The theme switch inside Nav's menu, as `THEME_IN_MENU` puts it. The
+    // default, in the bar, is checked above; this is the same site rebuilt
+    // with the setting on, and put back before the CSP build below.
+    edit(
+      "src/consts.ts",
+      "export const THEME_IN_MENU: boolean = false;",
+      "export const THEME_IN_MENU: boolean = true;",
+    );
+    execFileSync("npm", ["run", "build"], {
+      cwd: site,
+      stdio: ["ignore", "ignore", "inherit"],
+    });
+    await it("THEME_IN_MENU: the theme switch is the last thing in the menu, after the links and the button, and the menu's Tab order follows it", async () => {
+      const focusIn = () =>
+        page.evaluate(() =>
+          document.activeElement?.closest(".nav_theme")
+            ? "theme"
+            : (document.activeElement?.textContent?.trim() ?? ""),
+        );
+      try {
+        for (const [path, text] of [
+          ["img-alt", "Components"],
+          ["chrome-cta", "Book a call"],
+        ]) {
+          const last = page.locator("#nav-menu a", { hasText: text }).first();
+          const theme = page.locator(".nav_theme");
+          await page.setViewportSize({ width: 390, height: 844 });
+          await page.goto(`${origin}/test/${path}`);
+          assert.equal(await theme.count(), 1, `${path}: one switch`);
+          assert.equal(
+            await page.locator("#nav-menu > .nav_theme:last-child").count(),
+            1,
+            `${path}: the menu's last child`,
+          );
+          assert.equal(
+            await page.locator(".nav_main > .nav_theme").count(),
+            0,
+            `${path}: not in the bar`,
+          );
+          await page.click(".nav_toggle");
+          await page.waitForSelector('.nav_toggle[aria-expanded="true"]');
+          let now = (await theme.boundingBox())!;
+          let before = (await last.boundingBox())!;
+          assert.ok(
+            now.y >= before.y + before.height,
+            `${path}: under "${text}" on a phone`,
+          );
+          assert.ok(
+            Math.abs(now.x - before.x) < 1,
+            `${path}: in line with "${text}"`,
+          );
+          await last.focus();
+          await page.keyboard.press("Tab");
+          assert.equal(await focusIn(), "theme", `${path}: Tab on a phone`);
+          await page.keyboard.press("Shift+Tab");
+          assert.equal(await focusIn(), text, `${path}: Shift+Tab, back`);
+          await page.keyboard.press("Escape");
+
+          await page.setViewportSize({ width: 1440, height: 900 });
+          await page.goto(`${origin}/test/${path}`);
+          now = (await theme.boundingBox())!;
+          before = (await last.boundingBox())!;
+          assert.ok(
+            now.x > before.x + before.width,
+            `${path}: after "${text}" when wide`,
+          );
+          assert.ok(
+            Math.abs(now.y + now.height / 2 - (before.y + before.height / 2)) <
+              12,
+            `${path}: on the same row`,
+          );
+          await last.focus();
+          await page.keyboard.press("Tab");
+          assert.equal(await focusIn(), "theme", `${path}: Tab when wide`);
+          await page.keyboard.press("Shift+Tab");
+          assert.equal(await focusIn(), text, `${path}: Shift+Tab when wide`);
+        }
+        // No links and no button, so no menu: the switch stays in the bar.
+        await page.goto(`${origin}/test/chrome-empty`);
+        assert.equal(await page.locator(".nav_menu").count(), 0);
+        assert.equal(await page.locator(".nav_main > .nav_theme").count(), 1);
+        assert.equal(
+          await page.locator(".nav_theme").isVisible(),
+          true,
+          "shown, with no menu to open",
+        );
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
+    });
+    edit(
+      "src/consts.ts",
+      "export const THEME_IN_MENU: boolean = true;",
+      "export const THEME_IN_MENU: boolean = false;",
+    );
 
     // The same site with the CSP on, and without ClientRouter, which Astro's
     // CSP doesn't support. Anything the policy blocks fails the check.

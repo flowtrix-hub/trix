@@ -53,6 +53,10 @@ whatever is still open.
 | Cloudflare logs  | `wrangler.jsonc` → `observability`      | yes             |
 | Weekly checks    | `.github/workflows/ci.yml` → `schedule` | yes             |
 
+`THEME_IN_MENU` in `src/consts.ts` sits beside the theme switch but is no
+choice asked at project creation. `false`, the default, keeps the switch in the
+bar; `true` puts it at the end of Nav's phone menu, as it was before 1.3.0.
+
 The same holds past this list: a cookie banner, analytics, structured data,
 visible breadcrumbs, a lightbox, new URLs. Each is recommended and asked,
 never added on Trix's say.
@@ -330,7 +334,8 @@ the handoff at go-live.
 `COLOR_MODE` in `src/consts.ts` sets it for the whole site:
 
 - `auto`, which Trix recommends, follows the visitor's system setting.
-  `ThemeToggle` in the nav, while `THEME_TOGGLE` is `true`, overrides it and
+  `ThemeToggle` in the nav (in the bar, or in the phone menu with
+  `THEME_IN_MENU`), while `THEME_TOGGLE` is `true`, overrides it and
   remembers the pick; choosing the mode the system already shows clears the
   stored pick. A short script in the head writes the pick on `<html>` as
   `data-mode` before the first paint.

@@ -130,9 +130,11 @@ export const norm = (path: string) =>
  * Reads a redirect list, its format decided by `file`, the path it was read
  * from. A file named `_redirects`, in any folder, holds `from to [status]
  * [conditions]` rules split on spaces, so a condition such as `Country=us,ca`
- * stays whole. Anything else is a CSV (`old,new`, quoted or not, tab or
- * comma), split outside quotes, so a quoted path may hold a space. A rule with
- * a `*` or a `/:name` segment is counted in `wildcards` and left out of `map`.
+ * stays whole, and a `#` after a space starts a comment that ends the rule, as
+ * in Cloudflare's own reader. Anything else is a CSV (`old,new`, quoted or
+ * not, tab or comma), split outside quotes, so a quoted path may hold a space.
+ * A rule with a `*` or a `/:name` segment is counted in `wildcards` and left
+ * out of `map`.
  */
 export function redirectsFrom(
   text: string,
@@ -147,7 +149,10 @@ export function redirectsFrom(
   for (const line of text.split(/\r?\n/)) {
     const [from, to] = (
       rules
-        ? line.trim().split(/\s+/)
+        ? line
+            .replace(/\s+#.*$/, "")
+            .trim()
+            .split(/\s+/)
         : line.split(/[,\t](?=(?:[^"]*"[^"]*")*[^"]*$)/)
     ).map((c) => c.trim().replace(/^"|"$/g, ""));
     if (!from?.startsWith("/") || !to) continue;

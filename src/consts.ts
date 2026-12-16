@@ -97,6 +97,13 @@ export const PHOSPHOR_ICONS: boolean = true;
 export const THEME_TOGGLE: boolean = true;
 
 /**
+ * On a phone, Nav's theme switch sits inside the menu, after the links, as it
+ * did before 1.3.0. `false` keeps it in the bar, beside the menu button. A Nav
+ * with no menu keeps it in the bar either way.
+ */
+export const THEME_IN_MENU: boolean = false;
+
+/**
  * The nav stays at the top of the window while the page scrolls. `false` lets
  * it scroll away with the page, and links to a heading no longer leave room
  * for it.

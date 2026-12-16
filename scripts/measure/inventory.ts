@@ -40,7 +40,11 @@ if (typeof opts.dir === "string") {
           : [];
     });
   fromDir = walk(opts.dir).map(
-    (p) => `/${relative(opts.dir as string, p).replace(/index\.html$/, "")}`,
+    (p) =>
+      `/${relative(opts.dir as string, p)
+        .split("\\")
+        .join("/")
+        .replace(/index\.html$/, "")}`,
   );
 } else if (typeof opts.url === "string") {
   start = opts.url;

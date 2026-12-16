@@ -32,6 +32,11 @@ A name in capitals is its line in `src/consts.ts`. The theme switch is asked
 only while the colour mode is `auto`, and Cloudflare's logs only with
 Cloudflare. The Trix repository is set to every recommendation.
 
+`THEME_IN_MENU` sits beside the theme switch but is no choice asked when a
+project is made. It is `false`, which keeps the switch in the bar; `true` puts
+it at the end of Nav's phone menu, as it was before 1.3.0. A site made before
+1.3.0 sets it when the owner wants the old place.
+
 ## When a project is made
 
 `npm create trix-astro` lists Trix's recommendations, then asks whether to take

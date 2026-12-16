@@ -158,13 +158,14 @@ The owner's choices). Before anything is rebuilt, set each one to what the
 source does, and write each under `PROJECT.md` → **Choices** as "kept from the
 source", with the date. A setting the owner has already answered keeps their
 answer. Each one that differs from Trix's recommendation goes on the list of
-suggestions.
+suggestions. `THEME_IN_MENU` has no Choices line: write it under **Decisions**.
 
 | Setting          | Set to                                                                                                                                     |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `COLOR_MODE`     | `light` or `dark`, whichever the source shows; `auto` only if it follows the visitor's system                                              |
 | `THEME_TOGGLE`   | `true` only if the source has a light and dark switch                                                                                      |
 | `PHOSPHOR_ICONS` | `false`: the source's icons stay its own ([Images and icons](#images-and-icons))                                                           |
+| `THEME_IN_MENU`  | `true` only if the source's phone menu holds the theme switch; `false` if the switch sits in its bar                                       |
 | `STICKY_NAV`     | `true` if the nav stays at the top while the page scrolls; `false` if it scrolls away                                                      |
 | `SKIP_LINK`      | `true` only if the source has a skip link                                                                                                  |
 | `FOCUS_RING`     | `false`: the browser's own ring, with the source's own focus styles moved across with its CSS                                              |
