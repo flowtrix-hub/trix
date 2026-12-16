@@ -78,6 +78,10 @@ logo strips and a screenshot check of the rebuild against the source.
 
 1.5.0 adds a lightbox to `Img`, YouTube to `Video` and a scroll fill to `Nav`.
 
+1.5.1 fixes the review leftovers from 1.4.0 and 1.5.0: a link in `Nav`'s phone
+menu to a `Modal` inside it, a `THEME_IN_MENU` setting for the theme switch,
+and the measure scripts and `audit-props`.
+
 ## Next, in this order
 
 No dates yet.
@@ -95,18 +99,25 @@ No dates yet.
   - Components: Pagination, Table, Toast, Gallery, DatePicker and thumbnails
     for `Slider`; an `--error` colour role; load-more, dropdown and prompt
     options for `Filter`; an interval and controls over the slides for
-    `Slider`.
+    `Slider`; Vimeo and Instagram embeds, captions, and an HLS guide for
+    `Video`.
   - Migrations: components that take the source's class names and CSS as
     their look; a token map built one to one from the source's variables; a
     single switch for consent, and keeping a consent tool the site already
-    has.
+    has; hover states in the screenshot check against the source.
   - Security and delivery: the CSP sent as a header, so `ClientRouter` works
-    under it; redirects that match query strings; serving from a sub-path; a
-    smaller consent script; web vitals and error reporting.
-  - CI and tooling: Lighthouse budgets, Dependabot, actions pinned to a commit
-    rather than a tag, the dev server's address read from `npx astro dev status`
-    rather than assumed, and notes that several agents can keep without
-    colliding.
+    under it, with `report-to` and a collector; a robots `Disallow` that
+    carries the pre-launch `/*` switch; redirects that match query strings;
+    serving from a sub-path; a smaller consent script; web vitals and error
+    reporting.
+  - Motion: a pre-vetted tier of libraries (GSAP, Lenis, Lottie), each still
+    logged.
+  - CI and tooling: Lighthouse budgets, Playwright screenshot baselines and
+    axe on every pull request, GitHub Actions kept current and pinned to a
+    commit rather than a tag, a `.nvmrc`, CODEOWNERS, the dev server's address
+    read from `npx astro dev status` rather than assumed (only the upgrade
+    skill's visual check reads it so far), and notes that several agents can
+    keep without colliding.
   - Distribution: a monorepo template for a family of sites, and Figma
     variables synced both ways.
 

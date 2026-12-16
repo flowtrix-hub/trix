@@ -1,5 +1,64 @@
 # Changelog
 
+## 1.5.1 — 2026-12-16
+
+Fixes for what the reviews of 1.4.0 and 1.5.0 left open, and a setting that
+puts the theme switch back where 1.3.0 took it from. The setting is off, so it
+changes no page. One thing changes without it, in the first bullet: how `Nav`'s
+phone menu treats a link that opens a `Modal`.
+
+- **Fixed:** a `#` link in `Nav`'s phone menu to a `Modal` inside the menu
+  opens it in view, with the menu still open. It used to shut the menu, and
+  the dialog opened with no box. Every other link shuts the menu itself, and
+  that now includes a link to a `Modal` elsewhere on the page: when that
+  `Modal` closes, focus returns to the menu button. The 1.5.0 entry said a
+  link that opens a `Modal` leaves the menu to the browser. That held only for
+  a link with `data-modal-open`; a plain `#` link to a `Modal` shut the menu.
+  With `ClientRouter` on, a plain `#` link still loses focus to the page when
+  the `Modal` closes, because the router handles the address change first, as
+  in 1.5.0. `data-astro-reload` on that link keeps the focus, as `Img`'s
+  lightbox link has it. `modal.mdx` adds that a `Modal` opens only while
+  everything around it is shown, so one inside the phone menu opens from a
+  link in the menu, not from a button on the page while the menu is shut.
+- **`THEME_IN_MENU` is new**, in `src/consts.ts`, off by default. On a phone,
+  `true` puts the theme switch at the end of `Nav`'s menu, after the links and
+  the call to action, as it sat before 1.3.0; from 48rem it follows them in the
+  row. A `Nav` with no links and no call to action has no menu, so the switch
+  stays in the bar. `false` leaves the markup as it was on 1.5.0. It is no
+  choice the installer asks. `/trix-upgrade` asks the owner of a site made
+  before 1.3.0 where the switch goes, and `/trix-migrate` sets it from the
+  source.
+- **Tests:** the lightbox in `Nav`'s phone menu and in a `Modal` is pinned for
+  each way of closing it (the close button, Escape, a press on the dark
+  space), the menu or outer `Modal` staying open; the new setting is tested on
+  a phone and from 48rem, with the Tab order.
+- **`/trix-upgrade` is stricter in two places.** For a site made before 1.3.0
+  it asks where the theme switch goes on a phone, and recommends the menu, the
+  place the site had. For a site made before 1.4.0 it searches the CSS for
+  `--field-radius`, shows the owner a value with two lengths or a slash, which
+  no longer applies, and asks which single length keeps the look.
+- **A redirect line can carry a comment.** In a `_redirects` file, the
+  screenshot check against the source now drops a `#` after a space and what
+  follows, as Cloudflare's reader does: `/e # note` is no rule, where it was
+  read as `/e` to `/#`. A file read as CSV is unchanged, and its path rows are
+  pinned for Windows paths.
+- **The measure scripts' inventory writes forward slashes** in the paths it
+  lists, on Windows too, as the conventions check does.
+- **`audit-props.mjs` runs from any folder.** With no argument it reads the
+  repo's `src/components`, where it used to fail with `ENOENT` outside the
+  repo root. A folder argument is read from the working folder, as before, and
+  its paths are written with forward slashes.
+- **A build stopped by a timeout says so** in `tests/components.ts`, naming
+  the seconds. That is the framework's own suite, not a site's.
+- The roadmap's review leftovers are updated: Dependabot is dropped, since the
+  Update Astro workflow replaced it for packages in 0.7.0, and Vimeo and
+  Instagram embeds, screenshot baselines, a `.nvmrc`, CODEOWNERS, a CSP
+  `report-to` and a pre-vetted tier of motion libraries are listed.
+- `/trix-migrate` maps `fs-numbercount-duration` to `Counter`'s
+  `--count-duration`, with Finsweet's default of 1000ms where the source sets
+  none, so a migrated count keeps its timing instead of taking Trix's 1600ms.
+  It sets `THEME_IN_MENU` from where the source puts its theme switch.
+
 ## 1.5.0 — 2026-12-15
 
 A lightbox for `Img`, YouTube for `Video` and a scroll fill for `Nav`, each off

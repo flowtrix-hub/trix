@@ -56,6 +56,11 @@ A modal opens only while everything around it is shown, so one inside
 [`Nav`](/docs/components/nav)'s phone menu opens from a link in that menu, not
 from a button on the page while the menu is shut.
 
+With `ClientRouter` on, a plain `#id` link loses focus to the page when its
+modal closes, because the router handles the address change first. Put
+`data-astro-reload` on the link and focus returns to it, or to the menu button
+for a link in the phone menu.
+
 ## Pictures and video
 
 Content longer than the screen scrolls inside the modal. A picture or video
