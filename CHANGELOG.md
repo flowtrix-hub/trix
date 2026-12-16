@@ -45,8 +45,9 @@ find their paths differently.
 - **`/trix-upgrade` is stricter in two places.** For a site made before 1.3.0
   it sets `THEME_IN_MENU` to `true`, so the switch stays where visitors had
   it, and asks the owner where it goes on a phone, recommending the menu; an
-  unanswered question leaves it there. A site made on 1.3.0 or later is
-  changed in nothing, and the report names the setting as an option. For a site made before 1.4.0 it searches the CSS for
+  unanswered question leaves it there. A site made on 1.3.0 or later keeps
+  the switch in the bar, and the report names the setting as an option. For a
+  site made before 1.4.0 it searches the CSS for
   `--field-radius`, shows the owner a value with two lengths or a slash, which
   no longer applies, and asks which single length keeps the look.
 - **A redirect line can carry a comment.** In a `_redirects` file, the
