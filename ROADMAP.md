@@ -106,8 +106,8 @@ No dates yet.
     single switch for consent, and keeping a consent tool the site already
     has; hover states in the screenshot check against the source.
   - Security and delivery: the CSP sent as a header, so `ClientRouter` works
-    under it, with `report-to` and a collector; a robots `Disallow` that
-    carries the pre-launch `/*` switch; redirects that match query strings;
+    under it; a CSP `report-to` and a collector for its reports; a robots
+    `Disallow` that carries the pre-launch `/*` switch; redirects that match query strings;
     serving from a sub-path; a smaller consent script; web vitals and error
     reporting.
   - Motion: a pre-vetted tier of libraries (GSAP, Lenis, Lottie), each still

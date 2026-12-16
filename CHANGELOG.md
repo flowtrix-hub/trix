@@ -4,22 +4,32 @@
 
 Fixes for what the reviews of 1.4.0 and 1.5.0 left open, and a setting that
 puts the theme switch back where 1.3.0 took it from. The setting is off, so it
-changes no page. One thing changes without it, in the first bullet: how `Nav`'s
-phone menu treats a link that opens a `Modal`.
+changes no page's markup. Four things change without any option, each in its
+bullet below: every page with a `Nav` carries a little more CSS and script,
+`Nav`'s phone menu treats a link with `data-modal-open` differently, a
+`_redirects` file's inline comments are read the way Cloudflare reads them, and
+the measure scripts and `audit-props.mjs` write and find their paths
+differently.
 
+- **More CSS and script on existing pages.** Every page with a `Nav` carries
+  about 0.1 KB more CSS (under 0.1 KB gzipped) and a `Nav` script 127 bytes
+  larger (73 bytes gzipped), for the phone-menu fix and the theme switch
+  setting.
 - **Fixed:** a `#` link in `Nav`'s phone menu to a `Modal` inside the menu
   opens it in view, with the menu still open. It used to shut the menu, and
-  the dialog opened with no box. Every other link shuts the menu itself, and
-  that now includes a link to a `Modal` elsewhere on the page: when that
-  `Modal` closes, focus returns to the menu button. The 1.5.0 entry said a
-  link that opens a `Modal` leaves the menu to the browser. That held only for
-  a link with `data-modal-open`; a plain `#` link to a `Modal` shut the menu.
-  With `ClientRouter` on, a plain `#` link still loses focus to the page when
-  the `Modal` closes, because the router handles the address change first, as
-  in 1.5.0. `data-astro-reload` on that link keeps the focus, as `Img`'s
-  lightbox link has it. `modal.mdx` adds that a `Modal` opens only while
-  everything around it is shown, so one inside the phone menu opens from a
-  link in the menu, not from a button on the page while the menu is shut.
+  the dialog opened with no box. Every other link shuts the menu itself. That
+  now includes a link with `data-modal-open` to a `Modal` elsewhere on the
+  page: the 1.5.0 entry said such a link leaves the menu to the browser, which
+  shut it as the dialog opened and left focus on the page when the `Modal`
+  closed. A plain `#` link to a `Modal` shut the menu in 1.5.0 as well. Now,
+  when the `Modal` closes, focus returns to the menu button, provided the link
+  carries `data-astro-reload` or the site has no `ClientRouter`. With
+  `ClientRouter` on, a link in the phone menu without `data-astro-reload`
+  leaves focus on the page, as in 1.5.0; `Img`'s lightbox link carries the
+  attribute already. A link outside the menu gets focus back either way.
+  `modal.mdx` says this, and adds that a `Modal` opens only while everything
+  around it is shown, so one inside the phone menu opens from a link in the
+  menu, not from a button on the page while the menu is shut.
 - **`THEME_IN_MENU` is new**, in `src/consts.ts`, off by default. On a phone,
   `true` puts the theme switch at the end of `Nav`'s menu, after the links and
   the call to action, as it sat before 1.3.0; from 48rem it follows them in the
@@ -38,7 +48,8 @@ phone menu treats a link that opens a `Modal`.
   `--field-radius`, shows the owner a value with two lengths or a slash, which
   no longer applies, and asks which single length keeps the look.
 - **A redirect line can carry a comment.** In a `_redirects` file, the
-  screenshot check against the source now drops a `#` after a space and what
+  screenshot check against the source and the redirect parity check
+  (`npm run seo`, the migration checks) now drop a `#` after a space and what
   follows, as Cloudflare's reader does: `/e # note` is no rule, where it was
   read as `/e` to `/#`. A file read as CSV is unchanged, and its path rows are
   pinned for Windows paths.
@@ -55,8 +66,9 @@ phone menu treats a link that opens a `Modal`.
   Instagram embeds, screenshot baselines, a `.nvmrc`, CODEOWNERS, a CSP
   `report-to` and a pre-vetted tier of motion libraries are listed.
 - `/trix-migrate` maps `fs-numbercount-duration` to `Counter`'s
-  `--count-duration`, with Finsweet's default of 1000ms where the source sets
-  none, so a migrated count keeps its timing instead of taking Trix's 1600ms.
+  `--count-duration`, written in `ms`, and sets 1000ms, Finsweet's default,
+  where the source sets none, so a migrated count keeps its timing instead of
+  taking Trix's 1600ms.
   It sets `THEME_IN_MENU` from where the source puts its theme switch.
 
 ## 1.5.0 — 2026-12-15

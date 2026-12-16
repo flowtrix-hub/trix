@@ -56,10 +56,10 @@ A modal opens only while everything around it is shown, so one inside
 [`Nav`](/docs/components/nav)'s phone menu opens from a link in that menu, not
 from a button on the page while the menu is shut.
 
-With `ClientRouter` on, a plain `#id` link loses focus to the page when its
-modal closes, because the router handles the address change first. Put
-`data-astro-reload` on the link and focus returns to it, or to the menu button
-for a link in the phone menu.
+With `ClientRouter` on, a link in `Nav`'s phone menu that opens a modal
+elsewhere on the page leaves focus on the page when the modal closes. Put
+`data-astro-reload` on that link and focus returns to the menu button. A link
+outside the menu gets focus back either way.
 
 ## Pictures and video
 

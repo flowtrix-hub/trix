@@ -158,7 +158,7 @@ The owner's choices). Before anything is rebuilt, set each one to what the
 source does, and write each under `PROJECT.md` → **Choices** as "kept from the
 source", with the date. A setting the owner has already answered keeps their
 answer. Each one that differs from Trix's recommendation goes on the list of
-suggestions.
+suggestions. `THEME_IN_MENU` has no Choices line: write it under **Decisions**.
 
 | Setting          | Set to                                                                                                                                     |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
